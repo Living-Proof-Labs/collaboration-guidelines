@@ -160,8 +160,12 @@ or higher-priority instructions.
   and preserve strict validation and failure exits.
 - Keep README, tool help, and generated reference pages consistent. Generate
   command reference from executable definitions; keep concepts hand-authored.
-  Excerpts and links in a README point at real files; public reports never
-  show fixture or mock runs. Follow
+  Excerpts and links in a README point at real files. Each component repo
+  (evaluators, reporter, verifier, Action) may publish reports from mock or
+  fixture runs that demonstrate its own part, clearly labelled as demo data;
+  robot repos' reports remain real runs only. Pull requests don't publish
+  reports; they attach the whole built HTML site as a workflow artifact that
+  reviewers can download and open, and only main publishes. Follow
   [tool usability and generated documentation](docs/tool-usability.md)
   and the
   [documentation recipe](docs/documentation-recipe.md#consistent-navigation).
@@ -193,6 +197,26 @@ or higher-priority instructions.
 - Propose broadly useful improvements in this repository through an issue or
   pull request. Keep project-specific needs local, and name the shared rule and
   reason when overriding it.
+
+## Keep evaluator boundaries
+
+- Consumers of evaluator results (verifier, reporter, Action) never name, pin,
+  special-case or render a specific evaluator. Anything an evaluator shows, it
+  declares through the evaluator contract. If the contract can't express it,
+  change the contract.
+- The verifier only coordinates, runs and aggregates. All grading lives in the
+  evaluators. No consumer copies evaluator code, keeps a pin or a setting
+  named after one evaluator, or has a page, card or viewer for one evaluator.
+- Each evaluator repository's reports declare only that evaluator.
+- Only an evaluator's high-level results, published through the contract,
+  feed the aggregate. An evaluator that needs its own report renders it
+  itself and ships it with its result; consumers embed it the same way for
+  every evaluator and approve where it may come from, never which evaluator
+  gets one. For a consistent look, the evaluator may depend on the reporter's
+  released reporting interface. The dependency runs from evaluator to
+  reporter, never the other way. Aaron set this rule on 2026-11-30; the
+  proposed design is tracked in
+  [livingproof-evaluator issue 97](https://github.com/Living-Proof-Labs/livingproof-evaluator/issues/97).
 
 ## Release with consumers in mind
 
