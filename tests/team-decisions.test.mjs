@@ -101,3 +101,14 @@ test('README excerpts point at real files and public reports are not fixtures', 
   assert.match(read('AGENTS.md'),
     /Excerpts and links in a README point at real files; public reports never\s+show fixture or mock runs/);
 });
+
+test('consumers of evaluator results never know an evaluator by name', () => {
+  const rule = section(read('AGENTS.md'), 'Keep evaluator boundaries');
+  assert.match(rule, /Consumers of evaluator results \(verifier, reporter, Action\) never name, pin,\s+special-case or render a specific evaluator/);
+  assert.match(rule, /Anything an evaluator shows, it\s+declares through the evaluator contract/);
+  assert.match(rule, /If the contract can't express it,\s+change the contract/);
+  assert.match(rule, /verifier only coordinates, runs and aggregates/);
+  assert.match(rule, /reports declare only that evaluator/);
+  assert.match(rule, /never which evaluator\s+gets one/);
+  assert.match(rule, /dependency runs from evaluator to\s+reporter, never the other way/);
+});

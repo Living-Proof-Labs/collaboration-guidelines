@@ -194,6 +194,26 @@ or higher-priority instructions.
   pull request. Keep project-specific needs local, and name the shared rule and
   reason when overriding it.
 
+## Keep evaluator boundaries
+
+- Consumers of evaluator results (verifier, reporter, Action) never name, pin,
+  special-case or render a specific evaluator. Anything an evaluator shows, it
+  declares through the evaluator contract. If the contract can't express it,
+  change the contract.
+- The verifier only coordinates, runs and aggregates. All grading lives in the
+  evaluators. No consumer copies evaluator code, keeps a pin or a setting
+  named after one evaluator, or has a page, card or viewer for one evaluator.
+- Each evaluator repository's reports declare only that evaluator.
+- Only an evaluator's high-level results, published through the contract,
+  feed the aggregate. An evaluator that needs its own report renders it
+  itself and ships it with its result; consumers embed it the same way for
+  every evaluator and approve where it may come from, never which evaluator
+  gets one. For a consistent look, the evaluator may depend on the reporter's
+  released reporting interface. The dependency runs from evaluator to
+  reporter, never the other way. Aaron set this rule on 2026-11-30; the
+  proposed design is tracked in
+  [livingproof-evaluator issue 97](https://github.com/Living-Proof-Labs/livingproof-evaluator/issues/97).
+
 ## Release with consumers in mind
 
 - Use semantic versioning to communicate compatibility. It protects downstream
