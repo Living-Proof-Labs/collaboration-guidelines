@@ -160,8 +160,12 @@ or higher-priority instructions.
   and preserve strict validation and failure exits.
 - Keep README, tool help, and generated reference pages consistent. Generate
   command reference from executable definitions; keep concepts hand-authored.
-  Excerpts and links in a README point at real files; public reports never
-  show fixture or mock runs. Follow
+  Excerpts and links in a README point at real files. Each component repo
+  (evaluators, reporter, verifier, Action) may publish reports from mock or
+  fixture runs that demonstrate its own part, clearly labelled as demo data;
+  robot repos' reports remain real runs only. Pull requests don't publish
+  reports; they attach the whole built HTML site as a workflow artifact that
+  reviewers can download and open, and only main publishes. Follow
   [tool usability and generated documentation](docs/tool-usability.md)
   and the
   [documentation recipe](docs/documentation-recipe.md#consistent-navigation).

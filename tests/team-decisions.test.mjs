@@ -93,13 +93,24 @@ test('a partial pull request uses Refs, not Closes', () => {
   }
 });
 
-test('README excerpts point at real files and public reports are not fixtures', () => {
-  assert.match(section(read('docs/documentation-recipe.md'), 'Consistent navigation'),
-    /Excerpts and links in a README point at real files[\s\S]{0,200}Public reports\s+never show fixture or mock runs/);
-  assert.match(section(read('docs/releases.md'), 'Integration through released tags'),
-    /Public reports never\s+show fixture or mock runs/);
-  assert.match(read('AGENTS.md'),
-    /Excerpts and links in a README point at real files; public reports never\s+show fixture or mock runs/);
+test('README excerpts point at real files and demo reports are labelled per repo', () => {
+  const demo = /Each\s+component\s+repo\s+\(evaluators,\s+reporter,\s+verifier,\s+Action\)\s+may\s+publish\s+reports\s+from\s+mock\s+or\s+fixture\s+runs\s+that\s+demonstrate\s+its\s+own\s+part,\s+clearly\s+labelled\s+as\s+demo\s+data/;
+  const robots = /[Rr]obot\s+repos'\s+reports\s+remain\s+real\s+runs\s+only/;
+  const pullRequests = /Pull\s+requests\s+don't\s+publish\s+reports[.;]\s+They\s+attach\s+the\s+whole\s+built\s+HTML\s+site\s+as\s+a\s+workflow\s+artifact\s+that\s+reviewers\s+can\s+download\s+and\s+open,\s+and\s+only\s+main\s+publishes/i;
+  const recipe = section(read('docs/documentation-recipe.md'), 'Consistent navigation');
+  const releases = section(read('docs/releases.md'), 'Integration through released tags');
+  const agents = read('AGENTS.md');
+  assert.match(recipe, /Excerpts and links in a README point at real files/);
+  assert.match(agents, /Excerpts and links in a README point at real files/);
+  for (const [file, body] of [['docs/documentation-recipe.md', recipe], ['docs/releases.md', releases], ['AGENTS.md', agents]]) {
+    assert.match(body, demo, file);
+    assert.match(body, robots, file);
+    assert.doesNotMatch(body, /never\s+show\s+fixture\s+or\s+mock\s+runs/, file);
+  }
+  for (const [file, body] of [['docs/releases.md', releases], ['AGENTS.md', agents]]) {
+    assert.match(body, pullRequests, file);
+    assert.doesNotMatch(body, /no\s+reports\s+on\s+pull\s+requests/, file);
+  }
 });
 
 test('consumers of evaluator results never know an evaluator by name', () => {

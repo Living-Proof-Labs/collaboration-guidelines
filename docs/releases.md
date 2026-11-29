@@ -37,8 +37,10 @@ pull request, or an unreleased commit are cleaned up, so a run that passes
 today can stop working later.
 
 The component repositories are the robots, the evaluators, the verifier, and
-the reporter. There are no preview runs of unreleased commits, and there are no
-reports on pull requests in those repositories. Each repository's pull request
+the reporter. There are no preview runs of unreleased commits. Pull requests
+don't publish reports. They attach the whole built HTML site as a workflow
+artifact that reviewers can download and open, and only main publishes. Each
+repository's pull request
 tests that repository's own contract. The author, a person or an agent, covers
 every contract the change touches with that repository's tests.
 
@@ -56,8 +58,14 @@ that already exists.
 For example, a verifier release reaches the robot reports when a pull request
 in livingproof-verification moves the verifier pin to that released tag. The
 pull request run stores the report as a GitHub Actions artifact. After the pull
-request merges, the report is published on GitHub Pages. Public reports never
-show fixture or mock runs.
+request merges, the report is published on GitHub Pages. Each component repo
+(evaluators, reporter, verifier, Action) may publish reports from mock or
+fixture runs that demonstrate its own part, clearly labelled as demo data.
+Robot repos' reports remain real runs only.
+
+Aaron loosened the demo report rule and set the pull request artifact rule on
+2026-11-30: each repo has a purpose to show its results, and mocks avoid
+confusion with unrelated improvements.
 
 Those component repositories cut releases with the shared
 [semantic-release workflow](../.github/workflows/semantic-release.yml)

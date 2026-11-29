@@ -112,8 +112,10 @@ verified live manual. The root directory's primary destinations are rendered
 manuals; Source and Release links are secondary. Until a manual is verified,
 label the source/preview and its availability honestly rather than guessing a URL.
 Excerpts and links in a README point at real files in the repository. Do not
-quote a path or show a snippet for a file that is not there. Public reports
-never show fixture or mock runs.
+quote a path or show a snippet for a file that is not there. Each component
+repo (evaluators, reporter, verifier, Action) may publish reports from mock or
+fixture runs that demonstrate its own part, clearly labelled as demo data.
+Robot repos' reports remain real runs only.
 
 Use these labels in a predictable order, omitting inapplicable offerings:
 
