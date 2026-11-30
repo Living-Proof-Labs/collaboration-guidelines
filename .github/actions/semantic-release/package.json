@@ -15,7 +15,7 @@
     "@semantic-release/commit-analyzer": "13.0.1",
     "@semantic-release/release-notes-generator": "14.1.1",
     "@semantic-release/github": "12.0.11",
-    "semver": "7.8.5"
+    "semver": "7.8.6"
   },
   "devDependencies": {
     "markdownlint-cli": "0.45.0",
