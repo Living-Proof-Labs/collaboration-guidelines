@@ -8,6 +8,10 @@ inputs:
   assets:
     description: Whitespace- or newline-separated file paths or glob patterns for the built release assets.
     required: true
+  asset-policy:
+    description: clobber replaces draft assets; strict verifies the complete set and bytes, uploading only missing files.
+    required: false
+    default: clobber
   token:
     description: GitHub token with contents write permission.
     required: false
@@ -40,6 +44,7 @@ runs:
       env:
         PUBLISH_ACTION_PATH: ${{ github.action_path }}
         PUBLISH_TAG: ${{ inputs.tag }}
+        PUBLISH_ASSET_POLICY: ${{ inputs.asset-policy }}
         PUBLISH_ASSETS: ${{ inputs.assets }}
         PUBLISH_REPOSITORY: ${{ inputs.repository }}
         PUBLISH_NOTES_APPEND_FILE: ${{ inputs.notes-append-file }}
