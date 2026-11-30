@@ -290,11 +290,28 @@ release actually exists. Existing callers retain immediate publication by defaul
 Dry runs never create drafts and return both flags as `false`.
 
 After verification, a caller may use `version` and `git-tag` to build and test
-packages, upload all files and checksums to that draft, then publish it with
-`gh release edit TAG --draft=false`. Use the existing repository token and keep
-the final publication dependent on all package and consumption checks. A failed
-build leaves a draft; do not claim it is publicly released. Recovery must reuse
-and inspect the existing draft, never retarget its tag or create duplicate assets.
+packages, then pass the tag and built assets to the shared
+[publish-draft-release action](../.github/actions/publish-draft-release/action.yml)
+at the same pinned version tag:
+
+```yaml
+- uses: Living-Proof-Labs/collaboration-guidelines/.github/actions/publish-draft-release@v1.0.0
+  with:
+    tag: ${{ needs.release.outputs.git-tag }}
+    assets: |
+      dist/*.whl
+      dist/*.tar.gz
+      dist/SHA256SUMS
+```
+
+The action checks that the release is still a draft, uploads all matched assets
+with `--clobber` (and optionally appends `notes-append-file` to the release
+body), publishes the release (`--draft=false`), and verifies that every
+uploaded asset can be downloaded anonymously with its exact SHA-256 checksum.
+Use the existing repository token and keep the final publication dependent on
+all package and consumption checks. A failed build or download check leaves a
+draft; do not claim it is publicly released. Recovery must reuse and inspect
+the existing draft, never retarget its tag or create duplicate assets.
 
 This repository opts into draft creation. Its tooling publisher first checks
 that the release is still a draft, publishes the tested `amd64` and `arm64`
