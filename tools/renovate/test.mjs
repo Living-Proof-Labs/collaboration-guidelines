@@ -195,9 +195,34 @@ test('native pip-compile links uv hash lock to its five exact input pins', async
   const result = await pipExtract({}, [`${path}/requirements.lock`]);
   assert.equal(result.length, 1);
   assert.equal(result[0].packageFile, `${path}/requirements.in`);
-  assert.equal(result[0].deps.filter(d => d.depType !== 'indirect').length, 5);
-  assert.ok(result[0].deps.some(d => d.depName.toLowerCase() === 'click' && d.currentValue === '==8.3.1'));
-  assert.match(JSON.stringify(result[0]), /requirements\.lock/);
+  const pins = read(`${path}/requirements.in`).split('\n')
+    .map(line => line.trim()).filter(line => line && !line.startsWith('#'))
+    .map(line => {
+      const match = /^([A-Za-z0-9_.-]+)(==[^\s;]+)$/.exec(line);
+      assert.ok(match, `expected an exact input pin: ${line}`);
+      return [match[1].toLowerCase(), match[2]];
+    }).sort();
+  assert.equal(pins.length, 5);
+  const assertPins = deps => {
+    const direct = deps.filter(d => d.depType !== 'indirect');
+    assert.deepEqual(direct.map(d => [d.depName.toLowerCase(), d.currentValue]).sort(), pins);
+    for (const dep of direct) {
+      assert.equal(dep.currentValue, `==${dep.lockedVersion}`, `${dep.depName}: input must match hashed lock`);
+    }
+  };
+  assertPins(result[0].deps);
+  // A stale or incorrectly extracted version must still fail this assertion.
+  const mismatched = structuredClone(result[0].deps);
+  mismatched.find(d => d.depType !== 'indirect').currentValue = '==0.0.0-mismatch';
+  assert.throws(() => assertPins(mismatched), {code: 'ERR_ASSERTION'});
+  // Preserve the correct input constraint and corrupt only each locked version.
+  for (const [index, dep] of result[0].deps.entries()) {
+    if (dep.depType === 'indirect') continue;
+    const staleLock = structuredClone(result[0].deps);
+    staleLock[index].lockedVersion = '0.0.0-mismatch';
+    assert.throws(() => assertPins(staleLock), {code: 'ERR_ASSERTION'});
+  }
+  assert.deepEqual(result[0].lockFiles, [`${path}/requirements.lock`]);
   assert.match(read(`${path}/requirements.lock`), /--hash=sha256:/);
 });
 
