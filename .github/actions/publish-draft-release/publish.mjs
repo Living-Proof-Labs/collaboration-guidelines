@@ -79,9 +79,10 @@ export function resolveAssets(assetsInput, cwd = process.cwd()) {
   return [...byResolvedPath.values()];
 }
 
-export function defaultGh(args, { token } = {}) {
+export function defaultGh(args, { token, encoding = 'utf8' } = {}) {
   return execFileSync('gh', args, {
-    encoding: 'utf8',
+    encoding,
+    maxBuffer: 256 * 1024 * 1024,
     env: { ...process.env, GH_TOKEN: token },
   });
 }
@@ -123,6 +124,46 @@ export async function verifyPublicDownloads(assets, baseUrl, {
   }
 }
 
+// Read every asset page; never treat a truncated list or a metadata digest as
+// verification of the bytes that will become immutable.
+function strictRelease(gh, token, repository, tag, assets, { complete = false, releaseId } = {}) {
+  const release = JSON.parse(gh(['release', 'view', tag, '--repo', repository,
+    '--json', 'apiUrl,isDraft,url,tagName'], { token }));
+  const prefix = `https://api.github.com/repos/${repository}/releases/`;
+  const id = typeof release.apiUrl === 'string' && release.apiUrl.startsWith(prefix)
+    ? release.apiUrl.slice(prefix.length) : '';
+  release.databaseId = /^[1-9][0-9]*$/.test(id) ? Number(id) : NaN;
+  if (!Number.isSafeInteger(release.databaseId) || release.databaseId <= 0
+      || release.tagName !== tag || typeof release.isDraft !== 'boolean'
+      || (!release.isDraft && release.url !== `https://github.com/${repository}/releases/tag/${tag}`)
+      || (releaseId !== undefined && release.databaseId !== releaseId)) {
+    throw new Error('Invalid or changed release identity.');
+  }
+  const pages = JSON.parse(gh(['api', `repos/${repository}/releases/${release.databaseId}/assets`,
+    '--paginate', '--slurp'], { token }));
+  if (!Array.isArray(pages) || !pages.length || !pages.every(Array.isArray)) {
+    throw new Error('Invalid release asset list.');
+  }
+  const expected = new Map(assets.map(asset => [asset.basename, asset]));
+  const seen = new Set();
+  for (const remote of pages.flat()) {
+    const local = expected.get(remote?.name);
+    if (!local || seen.has(remote.name)) throw new Error('Unexpected or duplicate release asset.');
+    seen.add(remote.name);
+    if (remote.state !== 'uploaded' || !Number.isSafeInteger(remote.id) || remote.id <= 0) {
+      throw new Error(`Incomplete release asset: ${remote.name}`);
+    }
+    const bytes = gh(['api', `repos/${repository}/releases/assets/${remote.id}`,
+      '-H', 'Accept: application/octet-stream'], { token, encoding: null });
+    if (!Buffer.isBuffer(bytes) || createHash('sha256').update(bytes).digest('hex') !== local.sha256) {
+      throw new Error(`SHA-256 mismatch for existing asset: ${remote.name}`);
+    }
+  }
+  const missing = assets.filter(asset => !seen.has(asset.basename));
+  if ((complete || !release.isDraft) && missing.length) throw new Error('Missing release assets.');
+  return { ...release, missing };
+}
+
 export async function publishDraftRelease({
   tag,
   assetsInput,
@@ -130,6 +171,7 @@ export async function publishDraftRelease({
   token,
   notesAppendFile = '',
   verifyDownload = 'true',
+  assetPolicy = 'clobber',
   cwd = process.cwd(),
   gh = defaultGh,
   fetchImpl = fetch,
@@ -139,6 +181,7 @@ export async function publishDraftRelease({
 } = {}) {
   validateTag(tag);
   validateRepository(repository);
+  if (!['clobber', 'strict'].includes(assetPolicy)) throw new Error('asset-policy must be clobber or strict.');
   const shouldVerify = parseBoolean(verifyDownload, 'verify-download');
   if (typeof token !== 'string' || !token.trim()) {
     throw new Error('A GitHub token with contents:write permission is required.');
@@ -155,17 +198,26 @@ export async function publishDraftRelease({
     appendNotes = readFileSync(resolvedNotes, 'utf8').trimEnd();
   }
 
-  const before = JSON.parse(gh(['release', 'view', tag, '--repo', repository, '--json', 'isDraft,url'], { token }));
-  if (before?.isDraft !== true) {
-    throw new Error(`Expected an unpublished draft release for ${tag}; refusing to modify a non-draft release.`);
+  const strict = assetPolicy === 'strict';
+  const before = strict
+    ? strictRelease(gh, token, repository, tag, assets)
+    : JSON.parse(gh(['release', 'view', tag, '--repo', repository, '--json', 'isDraft,url'], { token }));
+  const alreadyPublished = strict && before.isDraft === false;
+  if (!alreadyPublished) {
+    if (before?.isDraft !== true) {
+      throw new Error(`Expected an unpublished draft release for ${tag}; refusing to modify a non-draft release.`);
+    }
+    const toUpload = strict ? before.missing : assets;
+    if (toUpload.length) {
+      gh(['release', 'upload', tag, ...toUpload.map(asset => asset.path), '--repo', repository,
+        ...(strict ? [] : ['--clobber'])], { token });
+    }
   }
-
-  gh(['release', 'upload', tag, ...assets.map(asset => asset.path), '--repo', repository, '--clobber'], { token });
 
   const editArgs = ['release', 'edit', tag, '--repo', repository, '--draft=false'];
   let tempDir = null;
   try {
-    if (appendNotes) {
+    if (!alreadyPublished && appendNotes) {
       const currentBody = gh(['release', 'view', tag, '--repo', repository, '--json', 'body', '--jq', '.body'], { token }).trimEnd();
       const combined = currentBody ? `${currentBody}\n\n${appendNotes}\n` : `${appendNotes}\n`;
       tempDir = mkdtempSync(join(tmpdir(), 'publish-draft-release-'));
@@ -173,12 +225,21 @@ export async function publishDraftRelease({
       writeFileSync(notesFile, combined, 'utf8');
       editArgs.push('--notes-file', notesFile);
     }
-    gh(editArgs, { token });
+    if (!alreadyPublished) {
+      if (strict) {
+        const ready = strictRelease(gh, token, repository, tag, assets,
+          { complete: true, releaseId: before.databaseId });
+        if (!ready.isDraft) throw new Error('Release changed before publication; refusing to edit.');
+      }
+      gh(editArgs, { token });
+    }
   } finally {
     if (tempDir) rmSync(tempDir, { recursive: true, force: true });
   }
 
-  const after = JSON.parse(gh(['release', 'view', tag, '--repo', repository, '--json', 'isDraft,url'], { token }));
+  const after = alreadyPublished ? before : strict
+    ? strictRelease(gh, token, repository, tag, assets, { complete: true, releaseId: before.databaseId })
+    : JSON.parse(gh(['release', 'view', tag, '--repo', repository, '--json', 'isDraft,url'], { token }));
   if (after?.isDraft !== false || typeof after?.url !== 'string' || !after.url) {
     throw new Error(`Release ${tag} did not transition to a published release.`);
   }
@@ -203,5 +264,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     token: process.env.GH_TOKEN,
     notesAppendFile: process.env.PUBLISH_NOTES_APPEND_FILE ?? '',
     verifyDownload: process.env.PUBLISH_VERIFY_DOWNLOAD ?? 'true',
+    assetPolicy: process.env.PUBLISH_ASSET_POLICY ?? 'clobber',
   });
 }

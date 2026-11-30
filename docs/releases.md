@@ -309,9 +309,25 @@ with `--clobber` (and optionally appends `notes-append-file` to the release
 body), publishes the release (`--draft=false`), and verifies that every
 uploaded asset can be downloaded anonymously with its exact SHA-256 checksum.
 Use the existing repository token and keep the final publication dependent on
-all package and consumption checks. A failed build or download check leaves a
-draft; do not claim it is publicly released. Recovery must reuse and inspect
-the existing draft, never retarget its tag or create duplicate assets.
+all package and consumption checks. A failed build leaves a draft. A failed
+post-publication download check fails the job but cannot undo publication; report
+that failure accurately. Recovery must reuse and inspect the existing release,
+never retarget its tag or create duplicate assets.
+
+For resumable releases that must never overwrite existing assets, opt into
+`asset-policy: strict`. Supply the **complete** intended asset set, including
+files already staged by earlier jobs. Strict mode refuses unexpected, duplicate,
+incomplete, or byte-different remote assets, uploads only missing files without
+`--clobber`, then checks the complete remote set and downloaded bytes again before
+publication. It reads every asset-list page; an API-reported digest alone is not
+proof. An exact already-published release is verified read-only (notes are not
+appended); a missing or different asset fails. `verify-download: false` only
+skips the final anonymous download, never strict authenticated byte checks.
+Authenticated asset reads are bounded to 256 MiB per file and fail closed above
+that limit. Callers must serialize release writers: GitHub does not offer an
+atomic compare-and-publish operation. A failed post-publication public download
+check cannot undo publication. The default `clobber` policy remains unchanged.
+Adopt strict mode only from a released shared action tag containing this input.
 
 This repository opts into draft creation. Its tooling publisher first checks
 that the release is still a draft, publishes the tested `amd64` and `arm64`

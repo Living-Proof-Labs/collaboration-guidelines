@@ -237,3 +237,231 @@ test('publish-draft-release action.yml pins setup-node by commit SHA', () => {
   assert.match(actionYml, /uses:\s*actions\/setup-node@[0-9a-f]{40}\s+#\s*v4\.4\.0/);
   assert.match(actionYml, /node-version:\s*'24\.22\.3'/);
 });
+
+function strictFixture(dir, { published = false, names = ['SHA256SUMS'], mutateAfterUpload } = {}) {
+  const calls = [];
+  let assets = names.map((name, i) => ({ id: i + 1, name, state: 'uploaded' }));
+  const bytes = new Map(assets.map(asset => [asset.id, readFileSync(join(dir, 'dist', asset.name))]));
+  return {
+    calls, bytes,
+    get assets() { return assets; },
+    gh(args, options) {
+      calls.push(args);
+      if (args[1] === 'view') return JSON.stringify({ apiUrl: 'https://api.github.com/repos/Living-Proof-Labs/example/releases/42', tagName: 'v1.0.0', isDraft: !published,
+        url: 'https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0' });
+      if (args[0] === 'api' && args.includes('--paginate')) {
+        // Deliberately split pages to exercise complete inventory verification.
+        return JSON.stringify([assets.slice(0, 1), assets.slice(1)]);
+      }
+      if (args[0] === 'api') {
+        assert.equal(options.encoding, null);
+        return bytes.get(Number(args[1].split('/').at(-1)));
+      }
+      if (args[1] === 'upload') {
+        assert.ok(!args.includes('--clobber'));
+        for (const path of args.slice(3, args.indexOf('--repo'))) {
+          const asset = { id: assets.length + 1, name: path.split('/').at(-1), state: 'uploaded' };
+          assets.push(asset);
+          bytes.set(asset.id, readFileSync(path));
+        }
+        mutateAfterUpload?.(assets, bytes);
+        return '';
+      }
+      if (args[1] === 'edit') { published = true; return ''; }
+      throw new Error(`Unexpected call: ${args}`);
+    },
+  };
+}
+
+function strictOptions(dir, store, extra = {}) {
+  return { tag: 'v1.0.0', repository: 'Living-Proof-Labs/example', token: 'fixture-token',
+    assetsInput: 'dist/*', assetPolicy: 'strict', verifyDownload: 'false', cwd: dir,
+    gh: store.gh, ...extra };
+}
+
+test('strict resumes matching binary assets, uploads only missing files and checks all pages before publish', async () => {
+  const dir = makeFixtureDir();
+  try {
+    writeFileSync(join(dir, 'dist', 'SHA256SUMS'), Buffer.from([0, 128, 255, 10]));
+    const store = strictFixture(dir);
+    await publishDraftRelease(strictOptions(dir, store));
+    const upload = store.calls.find(args => args[1] === 'upload');
+    assert.equal(upload.slice(3, upload.indexOf('--repo')).length, 2);
+    assert.ok(!upload.some(arg => arg.endsWith('/SHA256SUMS')));
+    assert.equal(store.calls.filter(args => args.includes('--paginate')).length, 3);
+    const editIndex = store.calls.findIndex(args => args[1] === 'edit');
+    assert.equal(store.calls.slice(0, editIndex).filter(args => args.includes('--paginate')).length, 2);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+for (const defect of ['bytes', 'unexpected', 'duplicate', 'incomplete']) {
+  test(`strict refuses ${defect} before any write`, async () => {
+    const dir = makeFixtureDir();
+    try {
+      const store = strictFixture(dir);
+      if (defect === 'bytes') store.bytes.set(1, Buffer.from('wrong'));
+      if (defect === 'unexpected') store.assets.push({ id: 2, name: 'extra', state: 'uploaded' });
+      if (defect === 'duplicate') store.assets.push({ ...store.assets[0] });
+      if (defect === 'incomplete') store.assets[0].state = 'starter';
+      await assert.rejects(publishDraftRelease(strictOptions(dir, store)), /mismatch|Unexpected|Incomplete/);
+      assert.ok(!store.calls.some(args => ['upload', 'edit'].includes(args[1])));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+}
+
+for (const defect of ['missing', 'bytes', 'extra', 'incomplete']) {
+  test(`strict rechecks ${defect} after uploads and refuses publication`, async () => {
+    const dir = makeFixtureDir();
+    try {
+      const store = strictFixture(dir, { mutateAfterUpload(assets, bytes) {
+        if (defect === 'missing') assets.pop();
+        if (defect === 'bytes') bytes.set(1, Buffer.from('changed'));
+        if (defect === 'extra') assets.push({ id: 99, name: 'extra', state: 'uploaded' });
+        if (defect === 'incomplete') assets[1].state = 'starter';
+      } });
+      await assert.rejects(publishDraftRelease(strictOptions(dir, store)), /Missing|mismatch|Unexpected|Incomplete/);
+      assert.ok(!store.calls.some(args => args[1] === 'edit'));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+}
+
+test('strict exact published rerun only reads, checks bytes, and emits the URL without appending notes', async () => {
+  const dir = makeFixtureDir();
+  try {
+    const store = strictFixture(dir, { published: true });
+    writeFileSync(join(dir, 'notes.md'), 'Do not append twice');
+    const output = join(dir, 'output');
+    await publishDraftRelease(strictOptions(dir, store, { assetsInput: 'dist/SHA256SUMS', notesAppendFile: 'notes.md', githubOutputPath: output }));
+    assert.ok(store.calls.every(args => args[0] === 'api' || args[1] === 'view'));
+    assert.match(readFileSync(output, 'utf8'), /^release-url=https:/);
+    store.bytes.set(1, Buffer.from('wrong'));
+    await assert.rejects(publishDraftRelease(strictOptions(dir, store, { assetsInput: 'dist/SHA256SUMS' })), /mismatch/);
+    store.bytes.set(1, readFileSync(join(dir, 'dist', 'SHA256SUMS')));
+    await assert.rejects(publishDraftRelease(strictOptions(dir, store)), /Missing/);
+    assert.ok(store.calls.every(args => args[0] === 'api' || args[1] === 'view'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('strict policy is wired through the actual action CLI and preserves binary authenticated downloads', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { chmodSync } = await import('node:fs');
+  const dir = makeFixtureDir();
+  try {
+    const bytes = Buffer.from([0, 255, 128, 42]);
+    writeFileSync(join(dir, 'dist', 'SHA256SUMS'), bytes);
+    const ghPath = join(dir, 'gh');
+    writeFileSync(ghPath, `#!/usr/bin/env node
+const args = process.argv.slice(2);
+if (args[0] === 'release' && args[1] === 'view') {
+ console.log(JSON.stringify({apiUrl:'https://api.github.com/repos/Living-Proof-Labs/example/releases/42',tagName:'v1.0.0',isDraft:false,url:'https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0'}));
+} else if (args.includes('--paginate')) {
+ console.log(JSON.stringify([[{id:1,name:'SHA256SUMS',state:'uploaded'}]]));
+} else if (args[0] === 'api' && args[1].endsWith('/assets/1')) {
+ process.stdout.write(Buffer.from([0,255,128,42]));
+} else { throw new Error('Mutation or unexpected command: '+args); }
+`);
+    chmodSync(ghPath, 0o755);
+    const action = readFileSync(join(ROOT, '.github/actions/publish-draft-release/action.yml'), 'utf8');
+    assert.match(action, /PUBLISH_ASSET_POLICY: \$\{\{ inputs.asset-policy \}\}/);
+    execFileSync(process.execPath, [join(ROOT, '.github/actions/publish-draft-release/publish.mjs')], {
+      cwd: dir, env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, GH_TOKEN: 'fixture-token',
+        PUBLISH_TAG: 'v1.0.0', PUBLISH_REPOSITORY: 'Living-Proof-Labs/example', PUBLISH_ASSETS: 'dist/SHA256SUMS',
+        PUBLISH_ASSET_POLICY: 'strict', PUBLISH_VERIFY_DOWNLOAD: 'false', PUBLISH_NOTES_APPEND_FILE: '', GITHUB_OUTPUT: join(dir, 'output') },
+    });
+    assert.match(readFileSync(join(dir, 'output'), 'utf8'), /releases\/tag\/v1.0.0/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+for (const changed of ['identity', 'published']) {
+  test(`strict refuses ${changed} release during final validation`, async () => {
+    const dir = makeFixtureDir();
+    try {
+      const store = strictFixture(dir);
+      const original = store.gh;
+      let reads = 0;
+      store.gh = (args, options) => {
+        const result = original(args, options);
+        if (args[1] !== 'view' || ++reads !== 2) return result;
+        const release = JSON.parse(result);
+        if (changed === 'identity') release.apiUrl = 'https://api.github.com/repos/Living-Proof-Labs/example/releases/99';
+        else release.isDraft = false;
+        return JSON.stringify(release);
+      };
+      await assert.rejects(publishDraftRelease(strictOptions(dir, store)), /identity|changed before publication/);
+      assert.ok(!store.calls.some(args => args[1] === 'edit'));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+}
+
+test('strict complete matching draft skips upload; invalid policy makes no API call', async () => {
+  const dir = makeFixtureDir();
+  try {
+    const store = strictFixture(dir);
+    await assert.rejects(publishDraftRelease(strictOptions(dir, store, { assetPolicy: 'unknown' })), /asset-policy/);
+    assert.equal(store.calls.length, 0);
+    await publishDraftRelease(strictOptions(dir, store, { assetsInput: 'dist/SHA256SUMS' }));
+    assert.ok(!store.calls.some(args => args[1] === 'upload'));
+    assert.equal(store.calls.filter(args => args[1] === 'edit').length, 1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('actual CLI accepts an untagged draft display URL and verifies canonical published identity', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { chmodSync } = await import('node:fs');
+  const dir = makeFixtureDir();
+  try {
+    const ghPath = join(dir, 'gh');
+    writeFileSync(ghPath, `#!/usr/bin/env node
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+fs.appendFileSync('calls.jsonl', JSON.stringify(args)+'\\n');
+const published = fs.existsSync('published');
+if (args[0] === 'release' && args[1] === 'view') {
+ console.log(JSON.stringify({apiUrl:'https://api.github.com/repos/Living-Proof-Labs/example/releases/42',tagName:'v1.0.0',isDraft:!published,url:'https://github.com/Living-Proof-Labs/example/releases/tag/'+(published ? 'v1.0.0' : 'untagged-deadbeef')}));
+} else if (args.includes('--paginate')) {
+ console.log(JSON.stringify([[{id:1,name:'SHA256SUMS',state:'uploaded'}]]));
+} else if (args[0] === 'api' && args[1].endsWith('/assets/1')) {
+ process.stdout.write(fs.readFileSync('dist/SHA256SUMS'));
+} else if (args[0] === 'release' && args[1] === 'edit' && args.includes('--draft=false')) {
+ fs.writeFileSync('published','yes');
+} else { throw new Error('Unexpected command: '+args); }
+`);
+    chmodSync(ghPath, 0o755);
+    execFileSync(process.execPath, [join(ROOT, '.github/actions/publish-draft-release/publish.mjs')], {
+      cwd: dir, env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, GH_TOKEN: 'fixture-token',
+        PUBLISH_TAG: 'v1.0.0', PUBLISH_REPOSITORY: 'Living-Proof-Labs/example', PUBLISH_ASSETS: 'dist/SHA256SUMS',
+        PUBLISH_ASSET_POLICY: 'strict', PUBLISH_VERIFY_DOWNLOAD: 'false', PUBLISH_NOTES_APPEND_FILE: '', GITHUB_OUTPUT: join(dir, 'output') },
+    });
+    assert.equal(readFileSync(join(dir, 'output'), 'utf8'), 'release-url=https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0\n');
+    const calls = readFileSync(join(dir, 'calls.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+    assert.equal(calls.filter(args => args[1] === 'edit').length, 1);
+    assert.equal(calls.filter(args => args[1] === 'view').length, 3);
+    assert.ok(!calls.some(args => args[1] === 'upload'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+for (const defect of ['public-url', 'release-id', 'tag']) {
+  test(`strict rejects changed ${defect} after publication`, async () => {
+    const dir = makeFixtureDir();
+    try {
+      const store = strictFixture(dir);
+      const original = store.gh;
+      store.gh = (args, options) => {
+        const result = original(args, options);
+        if (args[1] !== 'view') return result;
+        const release = JSON.parse(result);
+        if (!release.isDraft) {
+          if (defect === 'public-url') release.url = release.url.replace('v1.0.0', 'untagged-deadbeef');
+          if (defect === 'release-id') release.apiUrl = release.apiUrl.replace('/42', '/99');
+          if (defect === 'tag') release.tagName = 'v2.0.0';
+        }
+        return JSON.stringify(release);
+      };
+      const output = join(dir, 'output');
+      await assert.rejects(publishDraftRelease(strictOptions(dir, store, { githubOutputPath: output })), /identity/);
+      assert.equal(store.calls.filter(args => args[1] === 'edit').length, 1);
+      const { existsSync } = await import('node:fs');
+      assert.ok(!existsSync(output));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+}
