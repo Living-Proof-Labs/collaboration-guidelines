@@ -135,7 +135,7 @@ function strictRelease(gh, token, repository, tag, assets, { complete = false, r
   release.databaseId = /^[1-9][0-9]*$/.test(id) ? Number(id) : NaN;
   if (!Number.isSafeInteger(release.databaseId) || release.databaseId <= 0
       || release.tagName !== tag || typeof release.isDraft !== 'boolean'
-      || release.url !== `https://github.com/${repository}/releases/tag/${tag}`
+      || (!release.isDraft && release.url !== `https://github.com/${repository}/releases/tag/${tag}`)
       || (releaseId !== undefined && release.databaseId !== releaseId)) {
     throw new Error('Invalid or changed release identity.');
   }
@@ -237,7 +237,9 @@ export async function publishDraftRelease({
     if (tempDir) rmSync(tempDir, { recursive: true, force: true });
   }
 
-  const after = alreadyPublished ? before : JSON.parse(gh(['release', 'view', tag, '--repo', repository, '--json', 'isDraft,url'], { token }));
+  const after = alreadyPublished ? before : strict
+    ? strictRelease(gh, token, repository, tag, assets, { complete: true, releaseId: before.databaseId })
+    : JSON.parse(gh(['release', 'view', tag, '--repo', repository, '--json', 'isDraft,url'], { token }));
   if (after?.isDraft !== false || typeof after?.url !== 'string' || !after.url) {
     throw new Error(`Release ${tag} did not transition to a published release.`);
   }
