@@ -49,6 +49,29 @@ const run = {
 };
 const runUrl = `https://github.com/${repo}/actions/runs/501`;
 
+const splitEnv = {
+  ...env, DISPATCH_SOURCE_EVENT: 'split-release', GITHUB_EVENT_NAME: 'workflow_run',
+  GITHUB_WORKFLOW_REF: `${repo}/.github/workflows/dispatch-pypi.yml@refs/heads/main`,
+};
+const splitEvent = {
+  action: 'completed', repository,
+  workflow_run: {
+    ...verifiedEvent.workflow_run, id: 412, run_attempt: 2,
+    path: '.github/workflows/release.yml', event: 'workflow_run', status: 'completed',
+    conclusion: 'failure', // Optional docs failed after assembly.
+  },
+};
+const attemptPath = '/actions/runs/412/attempts/2';
+const jobsPath = `${attemptPath}/jobs`;
+const assembly = {
+  name: 'assemble', run_id: 412, run_attempt: 2, head_sha: sha, status: 'completed', conclusion: 'success',
+  started_at: '2026-12-02T01:00:00Z', completed_at: '2026-12-02T01:05:00Z',
+};
+const splitRoutes = {
+  [attemptPath]: splitEvent.workflow_run,
+  [jobsPath]: { total_count: 2, jobs: [assembly, { name: 'docs', conclusion: 'failure' }] },
+};
+
 function mock(overrides = {}) {
   const calls = [];
   const routes = {
@@ -146,6 +169,73 @@ test('refuses inexact events, fork context, injection, unprotected branches, and
   }
 });
 
+test('only explicit split-release mode queues an exact successful assembly despite optional docs failure', async () => {
+  const { calls, fetch } = mock(splitRoutes);
+  await assert.rejects(dispatch({ ...splitEnv, DISPATCH_SOURCE_EVENT: 'standard' }, splitEvent, fetch),
+    /successful verify.yml/);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(await dispatch(splitEnv, splitEvent, fetch), { existing: false, runUrl });
+  assert.deepEqual(calls.map(({ path, method }) => [method, path]), [
+    ['GET', ''], ['GET', releasePath], ['GET', refPath], ['GET', attemptPath], ['GET', jobsPath],
+    ['GET', listPath], ['POST', dispatchPath],
+  ]);
+  assert.equal(calls[4].query.get('per_page'), '100');
+  assert.deepEqual(calls[6].body,
+    { ref: 'main', inputs: { release_tag: tag, source_sha: sha, release_run_id: '500' } });
+});
+
+test('refuses inexact split context before any GitHub API request', async t => {
+  const badRun = fields => ({ ...splitEvent, workflow_run: { ...splitEvent.workflow_run, ...fields } });
+  for (const [name, event = splitEvent, overrides = {}] of [
+    ['unknown opt-in', splitEvent, { DISPATCH_SOURCE_EVENT: 'other' }],
+    ['ordinary push cannot opt in', push, { GITHUB_EVENT_NAME: 'push' }],
+    ['Verify cannot opt in', verifiedEvent],
+    ['nonterminal callback', { ...splitEvent, action: 'requested' }],
+    ['noncanonical caller', splitEvent, { GITHUB_WORKFLOW_REF: env.GITHUB_WORKFLOW_REF }],
+    ['unprotected ref', splitEvent, { GITHUB_REF_PROTECTED: 'false' }],
+    ['bad run id', badRun({ id: '412/../999' })],
+    ['bad attempt', badRun({ run_attempt: 0 })],
+    ['not completed', badRun({ status: 'in_progress' })],
+    ['cancelled', badRun({ conclusion: 'cancelled' })],
+    ['manual release trigger', badRun({ event: 'workflow_dispatch' })],
+    ['different SHA', badRun({ head_sha: head })],
+    ['different repository', badRun({ head_repository: { ...repository, id: 91 } })],
+  ]) {
+    await t.test(name, async () => {
+      const { calls, fetch } = mock(splitRoutes);
+      await assert.rejects(dispatch({ ...splitEnv, ...overrides }, event, fetch));
+      assert.equal(calls.length, 0);
+    });
+  }
+});
+
+test('never posts when the exact same split attempt, unique assembly, or publication time cannot be proven', async t => {
+  for (const [name, route] of [
+    ['later rerun', { [attemptPath]: { ...splitEvent.workflow_run, run_attempt: 3 } }],
+    ['different run', { [attemptPath]: { ...splitEvent.workflow_run, id: 99 } }],
+    ['different conclusion', { [attemptPath]: { ...splitEvent.workflow_run, conclusion: 'success' } }],
+    ['different source', { [attemptPath]: { ...splitEvent.workflow_run, head_sha: head } }],
+    ['truncated job listing', { [jobsPath]: { total_count: 101, jobs: [assembly] } }],
+    ['duplicate assembly', { [jobsPath]: { total_count: 2, jobs: [assembly, assembly] } }],
+    ['missing assembly', { [jobsPath]: { total_count: 0, jobs: [] } }],
+    ...[
+      ['failed assembly', { conclusion: 'failure' }],
+      ['skipped assembly', { conclusion: 'skipped' }],
+      ['different job run', { run_id: 99 }],
+      ['different job attempt', { run_attempt: 3 }],
+      ['different job SHA', { head_sha: head }],
+      ['release posted before assembly', { started_at: '2026-12-02T01:03:00Z' }],
+      ['release posted after assembly', { completed_at: '2026-12-02T01:01:00Z' }],
+    ].map(([label, fields]) => [label, { [jobsPath]: { total_count: 1, jobs: [{ ...assembly, ...fields }] } }]),
+  ]) {
+    await t.test(name, async () => {
+      const { calls, fetch } = mock({ ...splitRoutes, ...route });
+      await assert.rejects(dispatch(splitEnv, splitEvent, fetch), /split release/);
+      assert.ok(calls.every(({ method }) => method === 'GET'));
+    });
+  }
+});
+
 test('requires fresh public visibility on the same repository before any release lookup', async t => {
   for (const [name, fields] of [
     ['privacy changed after the event', { visibility: 'private', private: true }],
@@ -232,6 +322,7 @@ test('the public composite invokes the tested dispatcher with the job token and 
   assert.match(action, /GH_TOKEN: \$\{\{ github\.token \}\}/);
   assert.match(action, /DISPATCH_TAG: \$\{\{ inputs\.tag \}\}/);
   assert.match(action, /DISPATCH_SOURCE_SHA: \$\{\{ inputs\.source-sha \}\}/);
+  assert.match(action, /DISPATCH_SOURCE_EVENT: \$\{\{ inputs\.source-event \}\}/);
   assert.match(action, /run: node "\$DISPATCH_ACTION_PATH\/dispatch\.mjs"/);
   assert.doesNotMatch(action, /checkout|twine|pypa\//);
 });
@@ -251,6 +342,7 @@ test('runs the action command with mocked REST and emits its dispatch receipt', 
     [refPath]: tagRef,
     [listPath]: { workflow_runs: [] },
     [dispatchPath]: { workflow_run_id: 501 },
+    ...splitRoutes,
   };
   await writeFile(fixture, `
     const responses = ${JSON.stringify(fixtures)};
@@ -274,6 +366,16 @@ test('runs the action command with mocked REST and emits its dispatch receipt', 
   await writeFile(event, JSON.stringify({ ...push, repository: { ...repository, visibility: undefined } }));
   await assert.rejects(invoke(), { code: 1, stderr: /explicitly public/ });
   await assert.rejects(readFile(output, 'utf8'), { code: 'ENOENT' });
+  await writeFile(event, JSON.stringify(splitEvent));
+  const { DISPATCH_SOURCE_EVENT, GITHUB_EVENT_NAME, GITHUB_WORKFLOW_REF } = splitEnv;
+  await assert.rejects(invoke({ GITHUB_EVENT_NAME, GITHUB_WORKFLOW_REF }),
+    { code: 1, stderr: /successful verify.yml/ });
+  await assert.rejects(readFile(output, 'utf8'), { code: 'ENOENT' });
+  const split = await invoke({ DISPATCH_SOURCE_EVENT, GITHUB_EVENT_NAME, GITHUB_WORKFLOW_REF });
+  assert.equal(split.stdout, `PyPI workflow queued: ${runUrl}\n`);
+  assert.equal(await readFile(output, 'utf8'), `run-url=${runUrl}\n`);
+  assert.equal(await readFile(summary, 'utf8'), split.stdout);
+  await Promise.all([rm(output), rm(summary)]);
   await writeFile(event, JSON.stringify(push));
   const { stdout } = await invoke();
   assert.equal(stdout, `PyPI workflow queued: ${runUrl}

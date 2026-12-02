@@ -83,6 +83,27 @@ idempotency key. If the POST is interrupted, the action does not retry it.
 Look for the exact run in GitHub before retrying the sender, and never retry
 the sender to repair a failed receiver.
 
+## Split release and publication workflows
+
+For a repository whose protected release is a separate terminal workflow,
+use `source-event: split-release` in a dedicated
+`.github/workflows/dispatch-pypi.yml` relay. Trigger it only on the named
+release workflow completing on main. The action authenticates the platform
+event's exact same-repository `.github/workflows/release.yml` attempt (which
+itself must run from the successful same-repository native Verify event).
+A successful `assemble` job in that attempt must have published the immutable
+release during its execution. An overall failure is acceptable only when the
+verified release assembly still succeeded, for example when optional docs fail.
+Cancellation, incomplete job listings, and other workflow identities refuse.
+
+Keep a separate read-only relay job that proves the original Verify attempt,
+release identity, and package eligibility before the checkout-free queue job.
+Give only that queue job Actions write access. The receiver must independently
+recheck the canonical relay and original release and verification attempts.
+Seal their run IDs and attempt numbers in the protected run titles; do not look
+up the latest retry, trust a caller-entered tag, or hold the publisher open
+while waiting for another workflow. No additional credentials are needed.
+
 ## Keep authentication in the receiver
 
 The target is always the same package repository, on `main`, in
