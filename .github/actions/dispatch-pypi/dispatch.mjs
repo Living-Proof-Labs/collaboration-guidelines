@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: Apache-2.0
+import { appendFile, readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+
+const SHA = /^[a-f0-9]{40}$/;
+const TAG = /^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
+const POSITIVE_ID = /^[1-9][0-9]*$/;
+const MAIN = 'refs/heads/main';
+const REPO = /^Living-Proof-Labs\/[\da-z][\da-z._-]*$/i;
+const WORKFLOW = 'publish-pypi.yml';
+const RELEASE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+
+function requireValue(ok, message) {
+  if (!ok) throw new Error(message);
+}
+
+function fromContext(env, event) {
+  const { GITHUB_REPOSITORY: repo, GITHUB_REPOSITORY_ID: repoId,
+    GITHUB_REF: ref, GITHUB_REF_PROTECTED: protectedRef, GITHUB_SHA: head,
+    GITHUB_WORKFLOW_REF: workflowRef, GITHUB_EVENT_NAME: eventName, GITHUB_RUN_ID: runId,
+    DISPATCH_TAG: tag, DISPATCH_SOURCE_SHA: sourceSha, GH_TOKEN: token } = env;
+  const repository = event.repository;
+  requireValue(REPO.test(repo ?? '') && POSITIVE_ID.test(repoId ?? '') &&
+    repository?.full_name === repo && String(repository.id) === repoId &&
+    repository.fork === false && repository.default_branch === 'main',
+  'Dispatch requires a non-fork Living Proof Labs repository with main as its default branch.');
+  requireValue(ref === MAIN && protectedRef === 'true' &&
+    workflowRef?.startsWith(`${repo}/.github/workflows/`) && workflowRef.endsWith(`@${MAIN}`),
+  'Dispatch requires the protected main workflow in the calling repository.');
+  requireValue(TAG.test(tag ?? '') && tag.length <= 64 && tag !== 'v0.0.0' &&
+    SHA.test(sourceSha ?? '') && SHA.test(head ?? '') && POSITIVE_ID.test(runId ?? '') && token,
+  'Dispatch requires a stable vX.Y.Z tag, an exact source SHA, and the job token.');
+  if (eventName === 'push') {
+    requireValue(event.ref === MAIN && event.after === head && head === sourceSha &&
+      event.deleted === false && event.forced === false,
+    'The verified release source must be the exact ordinary main push.');
+  } else if (eventName === 'workflow_run') {
+    const verify = event.workflow_run;
+    requireValue(event.action === 'completed' && verify?.event === 'push' &&
+      verify.path === '.github/workflows/verify.yml' && verify.conclusion === 'success' &&
+      verify.head_branch === 'main' && verify.head_sha === sourceSha &&
+      String(verify.head_repository?.id) === repoId && verify.head_repository?.full_name === repo,
+    'Dispatch requires the same repository’s successful verify.yml main push at the exact release SHA.');
+  } else {
+    throw new Error('Only an ordinary main push or its successful verify.yml completion may dispatch PyPI.');
+  }
+  return { repo, repoId, tag, sourceSha, head, runId, token };
+}
+
+function makeRequest(fetcher, repo, token) {
+  return async function request(path, body) {
+    const method = body ? 'POST' : 'GET';
+    let response;
+    try {
+      response = await fetcher(`https://api.github.com/repos/${repo}${path}`, {
+        method,
+        redirect: 'error',
+        signal: AbortSignal.timeout(15_000),
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'X-GitHub-Api-Version': '2026-03-10',
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch {
+      throw new Error(`GitHub ${method} failed before a response. Inspect PyPI runs before retrying a dispatch.`);
+    }
+    requireValue(response.status === 200, `GitHub ${method} returned HTTP ${response.status}. Inspect PyPI runs before retrying a dispatch.`);
+    return response.json();
+  };
+}
+
+async function releaseCommit(request, tag) {
+  const ref = await request(`/git/ref/tags/${tag}`);
+  requireValue(ref.ref === `refs/tags/${tag}`, 'GitHub returned a different release tag.');
+  let object = ref.object;
+  for (let depth = 0; object?.type === 'tag' && depth < 4; depth++) {
+    requireValue(SHA.test(object.sha ?? ''), 'GitHub returned an invalid annotated tag.');
+    const annotation = await request(`/git/tags/${object.sha}`);
+    requireValue(annotation.sha === object.sha, 'GitHub returned a different annotated tag.');
+    object = annotation.object;
+  }
+  requireValue(object?.type === 'commit' && SHA.test(object.sha ?? ''), 'The release tag did not resolve to a commit.');
+  return object.sha;
+}
+
+async function previousRun(request, repoId, title, publishedAt) {
+  // GitHub caps filtered workflow-run searches at 1,000 entries. If the cap
+  // prevents proving there was no earlier dispatch, fail closed.
+  for (let page = 1; page <= 10; page++) {
+    const query = new URLSearchParams({
+      event: 'workflow_dispatch', branch: 'main', created: `>=${publishedAt}`,
+      per_page: '100', page: String(page),
+    });
+    const result = await request(`/actions/workflows/${WORKFLOW}/runs?${query}`);
+    requireValue(Array.isArray(result.workflow_runs), 'GitHub returned an invalid PyPI run listing.');
+    const match = result.workflow_runs.find(run => run.display_title === title &&
+      run.actor?.login === 'github-actions[bot]' && run.event === 'workflow_dispatch' &&
+      run.head_branch === 'main' && String(run.head_repository?.id) === repoId);
+    if (match) return match.id;
+    if (result.workflow_runs.length < 100) return undefined;
+  }
+  throw new Error('PyPI run search exceeded its limit. Inspect the receiver before dispatching.');
+}
+
+export async function dispatch(env, event, fetcher = globalThis.fetch) {
+  const { repo, repoId, tag, sourceSha, head, runId, token } = fromContext(env, event);
+  const request = makeRequest(fetcher, repo, token);
+
+  if (sourceSha !== head) {
+    const comparison = await request(`/compare/${sourceSha}...${head}`);
+    requireValue(comparison.status === 'ahead' && comparison.merge_base_commit?.sha === sourceSha,
+      'The release source is not an ancestor of the protected main workflow commit.');
+  }
+  const release = await request(`/releases/tags/${tag}`);
+  requireValue(release.tag_name === tag && release.immutable === true &&
+    release.draft === false && release.prerelease === false &&
+    RELEASE_TIME.test(release.published_at ?? ''),
+  'The exact GitHub release must be public, stable, and immutable.');
+  requireValue(await releaseCommit(request, tag) === sourceSha,
+    'The immutable release tag points to a different commit.');
+
+  const title = `PyPI ${tag} @ ${sourceSha}`;
+  let id = await previousRun(request, repoId, title, release.published_at);
+  const existing = id !== undefined;
+  if (!existing) {
+    const receipt = await request(`/actions/workflows/${WORKFLOW}/dispatches`, {
+      ref: 'main',
+      inputs: { release_tag: tag, source_sha: sourceSha, release_run_id: runId },
+    });
+    id = receipt.workflow_run_id;
+  }
+  requireValue(Number.isSafeInteger(id) && id > 0, 'GitHub did not return a verifiable PyPI run ID; inspect the receiver before retrying.');
+  return { existing, runUrl: `https://github.com/${repo}/actions/runs/${id}` };
+}
+
+async function main() {
+  const event = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, 'utf8'));
+  const { existing, runUrl } = await dispatch(process.env, event);
+  const summary = `PyPI workflow ${existing ? 'already exists' : 'queued'}: ${runUrl}`;
+  await appendFile(process.env.GITHUB_OUTPUT, `run-url=${runUrl}\n`);
+  await appendFile(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);
+  console.log(summary);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}
