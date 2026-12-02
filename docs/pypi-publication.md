@@ -10,7 +10,8 @@ resolve versions, download releases, or replace consumer provenance checks.
 
 [PyPI does not support registering reusable workflows as Trusted Publishers](https://docs.pypi.org/trusted-publishers/troubleshooting/#reusable-workflows-on-github).
 Use the composite action in a job defined directly in the package repository.
-Register that repository's owner, repository name, workflow filename and `pypi`
+Name the caller workflow `publish-pypi.yml`, matching the pending publisher tuples.
+Register that repository's owner, repository name, `publish-pypi.yml` and `pypi`
 environment with PyPI. Do not register this shared repository as the publisher.
 The environment must restrict deployment to protected main. Its name must match
 PyPI registration exactly. Owners configure these settings separately; adopting
@@ -32,6 +33,13 @@ Reuse the package's existing release verification job. Before handing off bytes:
 - Derive that output from the authenticated, tested bytes in this read-only job,
   not a checksum file supplied by an untrusted artifact. Do not accept arbitrary
   run IDs, fork artifacts, or unverified releases as publication inputs.
+
+The only supported directory is `pypi-dist/` directly under `GITHUB_WORKSPACE`.
+The workspace must be a real absolute directory, with no symlink resolution;
+the distribution directory and files must not be symlinks. The verifier and
+PyPA publisher use this same location. No step or background process may write
+these files between verification and upload; the composite places the publisher
+immediately after verification. Callers must not start background writers.
 
 The action requires the complete set of wheel(s) and exactly one `.tar.gz` source
 archive. It refuses missing, extra, duplicate, changed or symlinked files before
@@ -65,7 +73,6 @@ publish-pypi:
         path: pypi-dist/
     - uses: Living-Proof-Labs/collaboration-guidelines/.github/actions/publish-pypi@REVIEWED_GUIDELINES_COMMIT
       with:
-        packages-dir: pypi-dist/
         checksums: ${{ needs.verify-release.outputs.checksums }}
 ```
 

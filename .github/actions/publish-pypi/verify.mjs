@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
-import { lstatSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { lstatSync, readdirSync, realpathSync } from 'node:fs';
+import { isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sha256File } from '../publish-draft-release/publish.mjs';
 
-export function verify(directory, checksums, env = process.env) {
+export function verify(checksums, env = process.env) {
   if (!['push', 'workflow_dispatch'].includes(env.GITHUB_EVENT_NAME)
       || env.GITHUB_REF !== 'refs/heads/main' || env.GITHUB_REF_PROTECTED !== 'true') {
     throw new Error('Publication requires a protected main push or manual main run');
   }
+  const workspace = env.GITHUB_WORKSPACE;
+  if (!workspace || !isAbsolute(workspace) || realpathSync(workspace) !== resolve(workspace)
+      || !lstatSync(workspace).isDirectory()) {
+    throw new Error('Expected a real absolute GitHub workspace root');
+  }
+  const directory = join(workspace, 'pypi-dist');
   const expected = new Map();
   for (const line of checksums.trim().split('\n')) {
     const match = /^([a-f0-9]{64})  ([A-Za-z0-9][A-Za-z0-9_.+-]*\.(?:whl|tar\.gz))$/.exec(line);
@@ -37,5 +43,5 @@ export function verify(directory, checksums, env = process.env) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  verify(process.env.PYPI_PACKAGES_DIRECTORY, process.env.PYPI_CHECKSUMS);
+  verify(process.env.PYPI_CHECKSUMS);
 }
