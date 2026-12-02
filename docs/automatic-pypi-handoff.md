@@ -57,7 +57,7 @@ queue-pypi:
     group: queue-pypi-${{ needs.publish-release.outputs.tag }}
     cancel-in-progress: false
   steps:
-    - uses: Living-Proof-Labs/collaboration-guidelines/.github/actions/dispatch-pypi@RELEASED_GUIDELINES_TAG
+    - uses: Living-Proof-Labs/collaboration-guidelines/.github/actions/dispatch-pypi@RELEASE_TAG
       with:
         tag: ${{ needs.publish-release.outputs.tag }}
         source-sha: ${{ needs.publish-release.outputs.source-sha }}
