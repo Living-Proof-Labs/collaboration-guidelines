@@ -126,8 +126,10 @@ proof. In the read-only preparation job:
    checked-in or embedded source identity when the package supplies it.
 3. Test those files as specified by the consumer, including clean wheel and
    source installs. Stage only those reverified files and compute a checksum
-   output from them. Only the separate `pypi` environment job with the published
-   shared publisher and `id-token: write` can upload them.
+   output from them. Only the separate `pypi` environment job with
+   `id-token: write` can upload them. Put the
+   [shared guard and the direct PyPA publisher](pypi-publication.md) in
+   adjacent steps there.
 
 ## Recover the same immutable release
 
@@ -137,9 +139,11 @@ Treat an API or connectivity error as unknown, not as no files.
 
 - If the version has no files, fix the verified cause (for example the
   Trusted Publisher tuple), then rerun the existing receiver run with its
-  original tag, SHA and release run ID. Re-download and verify the same
-  immutable files. Do not rerun the build, create another GitHub release,
-  or move its tag.
+  original tag, SHA and release run ID if its workflow definition is correct.
+  If the failure was in the workflow definition itself, use a reviewed
+  recovery path rather than rerunning that unchanged definition. Re-download
+  and verify the same immutable files. Do not rerun the build, create another
+  GitHub release, or move its tag.
 - If the complete expected file set is already public with exact hashes,
   verify the public installs and record success. Don't upload again.
 - If only some expected files are public with exact hashes, stop before

@@ -2,20 +2,26 @@
 
 # Publish verified Python distributions
 
-This is the shared component for [the PyPI migration](https://github.com/Living-Proof-Labs/collaboration-guidelines/issues/27).
+These are the shared publication checks for [the PyPI migration](https://github.com/Living-Proof-Labs/collaboration-guidelines/issues/27).
 It extends the existing tested-artifact release approach; it does not build,
 resolve versions, download releases, or replace consumer provenance checks.
 
 ## Keep the publisher in the package repository
 
 [PyPI does not support registering reusable workflows as Trusted Publishers](https://docs.pypi.org/trusted-publishers/troubleshooting/#reusable-workflows-on-github).
-Use the composite action in a job defined directly in the package repository.
+In a job defined directly in the package repository, use the shared
+`verify-pypi` guard, then call the pinned PyPA publisher as the next top-level
+job step. [PyPA does not support nesting its publisher in a composite action](https://github.com/pypa/gh-action-pypi-publish/blob/7245906fb61fa33a13554f9d5fb856fe61758086/README.md#non-goals).
+The legacy `publish-pypi` composite is retained for compatibility
+with existing references. Do not use that wrapper for new or repaired
+callers: its nested Docker action can resolve the enclosing action's
+repository instead of the PyPA image.
 Name the caller workflow `publish-pypi.yml`, matching the pending publisher tuples.
 Register that repository's owner, repository name, `publish-pypi.yml` and `pypi`
 environment with PyPI. Do not register this shared repository as the publisher.
 The environment must restrict deployment to protected main. Its name must match
 PyPI registration exactly. Owners configure these settings separately; adopting
-this action does not create them or establish that they exist.
+the guard does not create them or establish that they exist.
 
 ## Prepare once with read-only permissions
 
@@ -38,12 +44,13 @@ The only supported directory is `pypi-dist/` directly under `GITHUB_WORKSPACE`.
 The workspace must be a real absolute directory, with no symlink resolution;
 the distribution directory and files must not be symlinks. The verifier and
 PyPA publisher use this same location. No step or background process may write
-these files between verification and upload; the composite places the publisher
-immediately after verification. Callers must not start background writers.
+these files between verification and upload. Place the direct publisher
+immediately after the guard, with no intervening steps or background writers.
 
-The action requires the complete set of wheel(s) and exactly one `.tar.gz` source
-archive. It refuses missing, extra, duplicate, changed or symlinked files before
-invoking the publisher. It reuses the shared release publisher's SHA-256 helper.
+The guard requires the complete set of wheel(s) and exactly one `.tar.gz` source
+archive. It refuses missing, extra, duplicate, changed or symlinked files,
+preventing the next step from publishing. It reuses the shared release
+publisher's SHA-256 helper.
 Package-specific compatibility and provenance validation remain in preparation.
 
 ## Add a thin publication job
@@ -51,9 +58,8 @@ Package-specific compatibility and provenance validation remain in preparation.
 The following job assumes the existing `verify-release` job exports `artifact`
 and `checksums` only after all checks pass. The workflow itself uses only a
 protected-main push or manual dispatch; PR checks live in a separate workflow.
-Replace `REVIEWED_GUIDELINES_COMMIT` with the immutable reviewed release commit
-containing this component after it is released. Do not use this placeholder as a
-production dependency.
+Replace `RELEASE_TAG` with the reviewed immutable Guidelines release tag
+containing the guard. Do not use this placeholder as a production dependency.
 
 ```yaml
 publish-pypi:
@@ -71,18 +77,26 @@ publish-pypi:
       with:
         name: ${{ needs.verify-release.outputs.artifact }}
         path: pypi-dist/
-    - uses: Living-Proof-Labs/collaboration-guidelines/.github/actions/publish-pypi@REVIEWED_GUIDELINES_COMMIT
+    - uses: Living-Proof-Labs/collaboration-guidelines/.github/actions/verify-pypi@RELEASE_TAG
       with:
         checksums: ${{ needs.verify-release.outputs.checksums }}
+    # pypa/gh-action-pypi-publish v1.14.3
+    - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
+      with:
+        packages-dir: pypi-dist/
 ```
 
 Keep `contents: read` on preparation and `id-token: write` only on publication.
 Do not check out or execute package code in the OIDC job. The transfer is from
 the same workflow run; no cross-run artifact lookup or credentials are inputs.
-The composite checks the event, main ref and protected-ref context again.
-It supports Linux runners, as required by the pinned PyPA publishing action.
+The guard rechecks the event, main ref and protected-ref context. It never
+publishes or requests an OIDC token. Use a Linux runner for the pinned PyPA
+publisher.
 There is no password, alternate registry, skip-existing or overwrite option.
 If publication is interrupted, inspect public PyPI before authorizing a retry.
+A rerun uses the original workflow revision. If that revision nests the
+publisher, fix the caller and use a reviewed recovery path with the same
+immutable files. Rerunning the old definition will not pick up the repair.
 
 ## Review and adoption
 
