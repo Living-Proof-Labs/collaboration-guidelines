@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +12,10 @@ import { command } from '../.github/actions/check-pypi-metadata/check.mjs';
 
 const action = new URL('../.github/actions/check-pypi-metadata/', import.meta.url);
 const constraints = readFileSync(new URL('uploader-constraints.txt', action), 'utf8');
+const require = createRequire(new URL('../.github/actions/semantic-release/package.json', import.meta.url));
+const manifest = readFileSync(new URL('action.yml', action), 'utf8');
+const workflow = require('yaml').parse(manifest);
+const oidcVariables = ['ACTIONS_ID_TOKEN_REQUEST_TOKEN', 'ACTIONS_ID_TOKEN_REQUEST_URL'];
 const lockSha = '7245906fb61fa33a13554f9d5fb856fe61758086';
 const wheel = 'example-1.2.3-py3-none-any.whl';
 const source = 'example-1.2.3.tar.gz';
@@ -51,8 +56,11 @@ test('passes only already-staged files to locked read-only Twine, not the SHA ma
 
 test('fails closed on OIDC credentials, nonlocal directories, symlinks and unexpected assets', t => {
   const { env, packages, root } = fixture(t);
-  assert.throws(() => command({ ...env, ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'not-a-real-token' }), /OIDC/);
-  assert.throws(() => command({ ...env, ACTIONS_ID_TOKEN_REQUEST_URL: 'https://example.invalid' }), /OIDC/);
+  for (const key of oidcVariables) {
+    for (const value of ['', 'not-a-real-credential']) {
+      assert.throws(() => command({ ...env, [key]: value }), /OIDC/);
+    }
+  }
   assert.throws(() => command({ ...env, METADATA_PACKAGES_DIR: root }), /inside the workspace/);
   symlinkSync(packages, join(env.GITHUB_WORKSPACE, 'alias'));
   assert.throws(() => command({ ...env, METADATA_PACKAGES_DIR: 'alias' }), /real staged directory/);
@@ -65,6 +73,28 @@ test('fails closed on OIDC credentials, nonlocal directories, symlinks and unexp
   assert.throws(() => command(env), /only regular Python distributions/);
 });
 
+test('the first composite step refuses either OIDC variable before external setup', () => {
+  const [first, setup] = workflow.runs.steps;
+  assert.equal(Object.hasOwn(first, 'uses'), false);
+  assert.equal(Object.hasOwn(first, 'if'), false);
+  assert.equal(first.shell, 'bash');
+  assert.match(setup.uses, /^actions\/setup-node@[a-f0-9]{40}$/);
+  const run = env => spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', first.run],
+    { env, encoding: 'utf8' });
+  const clean = run({});
+  assert.equal(clean.status, 0);
+  assert.equal(clean.stdout + clean.stderr, '');
+  for (const key of oidcVariables) {
+    for (const value of ['', 'synthetic-never-log-this-value']) {
+      const refused = run({ [key]: value });
+      assert.equal(refused.status, 1);
+      assert.equal(refused.stdout, '');
+      assert.equal(refused.stderr,
+        'Run metadata checks in preparation, not in a job with OIDC credentials.\n');
+    }
+  }
+});
+
 test('the action entrypoint propagates metadata refusal and uses no credentials or uploader', t => {
   const { env, root } = fixture(t);
   writeFileSync(join(root, 'uv'), '#!/bin/sh\necho "mock metadata refusal" >&2\nexit 17\n', { mode: 0o755 });
@@ -72,7 +102,6 @@ test('the action entrypoint propagates metadata refusal and uses no credentials 
     { env: { ...env, PATH: root }, encoding: 'utf8' });
   assert.equal(result.status, 17);
   assert.match(result.stderr, /mock metadata refusal/);
-  const manifest = readFileSync(new URL('action.yml', action), 'utf8');
   assert.match(manifest, /inputs\.packages-dir/);
   assert.match(manifest, /node "\$METADATA_ACTION_PATH\/check\.mjs"/);
   assert.doesNotMatch(manifest, /secrets|github\.token|checkout|pypa\/gh-action-pypi-publish/);
