@@ -92,6 +92,9 @@ Integration between repositories runs when a pin moves to a released tag that
 already exists. See
 [Integration through released tags](docs/releases.md#integration-through-released-tags).
 
+For Python distributions, use the [repository-scoped PyPI publication component](docs/pypi-publication.md)
+after verifying the exact release bytes.
+
 This repository is licensed under [Apache-2.0](LICENSE). The
 [licensing guide](docs/licensing.md) explains the Apache-2.0-only pattern for
 repositories.
