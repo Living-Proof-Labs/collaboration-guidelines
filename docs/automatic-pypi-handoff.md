@@ -44,7 +44,8 @@ queue-pypi:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.head_sha == needs.publish-release.outputs.source-sha)) &&
+      github.event.workflow_run.head_sha ==
+      needs.publish-release.outputs.source-sha)) &&
     needs.publish-release.result == 'success' &&
     needs.publish-release.outputs.tag != ''
   runs-on: ubuntu-24.04
