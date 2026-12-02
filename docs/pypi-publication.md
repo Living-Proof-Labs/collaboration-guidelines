@@ -31,8 +31,9 @@ Reuse the package's existing release verification job. Before handing off bytes:
   protected release/build. For an existing release, check immutable, published,
   non-prerelease status, exact tag commit, authentic asset digests and checksum
   manifest, and embedded build provenance where the package provides it.
-- Run the package's clean installed tests and `twine check --strict` on the exact
-  wheel(s) and source archive. Never rebuild between validation and publication.
+- Run the package's clean installed tests and the shared
+  `check-pypi-metadata` action on the exact staged wheel(s) and source archive.
+  Never rebuild between validation and publication.
 - Upload only those distributions with the existing pinned artifact action.
   Expose the artifact name and a `checksums` job output in standard SHA256SUMS
   format: lowercase SHA-256, two spaces, basename, one entry per line.
@@ -40,7 +41,18 @@ Reuse the package's existing release verification job. Before handing off bytes:
   not a checksum file supplied by an untrusted artifact. Do not accept arbitrary
   run IDs, fork artifacts, or unverified releases as publication inputs.
 
-The only supported directory is `pypi-dist/` directly under `GITHUB_WORKSPACE`.
+The read-only metadata action uses the versions from the pinned PyPA v1.14.3
+runtime lock to run `twine check --strict`, also refusing metadata warnings.
+Run it after installing the
+repository's pinned `uv` and staging the original distributions.
+Its default input is `pypi-dist`; an alternate staged directory must be in the
+workspace or runner's temporary directory. The action does not download the
+release, verify its checksums again, or install or execute the package.
+Check the PyPA runtime lock and run the old- and new-format metadata fixtures
+before changing the direct uploader pin or the shared constraints.
+
+For publication the only supported directory is `pypi-dist/` directly under
+`GITHUB_WORKSPACE`.
 The workspace must be a real absolute directory, with no symlink resolution;
 the distribution directory and files must not be symlinks. The verifier and
 PyPA publisher use this same location. No step or background process may write
