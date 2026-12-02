@@ -8,6 +8,9 @@ const POSITIVE_ID = /^[1-9][0-9]*$/;
 const MAIN = 'refs/heads/main';
 const REPO = /^Living-Proof-Labs\/[\da-z][\da-z._-]*$/i;
 const WORKFLOW = 'publish-pypi.yml';
+const RELEASE_WORKFLOW = '.github/workflows/release.yml';
+const RELAY_WORKFLOW = '.github/workflows/dispatch-pypi.yml';
+const TERMINAL_RELEASE = new Set(['success', 'failure']);
 const RELEASE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 function requireValue(ok, message) {
@@ -23,7 +26,8 @@ function fromContext(env, event) {
   const { GITHUB_REPOSITORY: repo, GITHUB_REPOSITORY_ID: repoId,
     GITHUB_REF: ref, GITHUB_REF_PROTECTED: protectedRef, GITHUB_SHA: head,
     GITHUB_WORKFLOW_REF: workflowRef, GITHUB_EVENT_NAME: eventName, GITHUB_RUN_ID: runId,
-    DISPATCH_TAG: tag, DISPATCH_SOURCE_SHA: sourceSha, GH_TOKEN: token } = env;
+    DISPATCH_TAG: tag, DISPATCH_SOURCE_SHA: sourceSha, DISPATCH_SOURCE_EVENT: sourceEvent = 'standard',
+    GH_TOKEN: token } = env;
   const repository = event.repository;
   requireValue(REPO.test(repo ?? '') && POSITIVE_ID.test(repoId ?? '') &&
     matchesRepository(repository, repo, repoId),
@@ -40,7 +44,20 @@ function fromContext(env, event) {
   requireValue(TAG.test(tag ?? '') && tag.length <= 64 && tag !== 'v0.0.0' &&
     SHA.test(sourceSha ?? '') && SHA.test(head ?? '') && POSITIVE_ID.test(runId ?? '') && token,
   'Dispatch requires a stable vX.Y.Z tag, an exact source SHA, and the job token.');
-  if (eventName === 'push') {
+  let releaseAttempt;
+  if (sourceEvent === 'split-release') {
+    const run = event.workflow_run;
+    const id = String(run?.id);
+    const attempt = String(run?.run_attempt);
+    requireValue(eventName === 'workflow_run' && event.action === 'completed' &&
+      workflowRef === `${repo}/${RELAY_WORKFLOW}@${MAIN}` &&
+      POSITIVE_ID.test(id) && POSITIVE_ID.test(attempt) &&
+      matchesSplitRelease(run, repo, repoId, sourceSha),
+    'Split dispatch requires the completed same-repository release.yml main attempt in dispatch-pypi.yml.');
+    releaseAttempt = { id, attempt, conclusion: run.conclusion };
+  } else if (sourceEvent !== 'standard') {
+    throw new Error('Dispatch source-event must be standard or split-release.');
+  } else if (eventName === 'push') {
     requireValue(event.ref === MAIN && event.after === head && head === sourceSha &&
       event.deleted === false && event.forced === false,
     'The verified release source must be the exact ordinary main push.');
@@ -54,7 +71,34 @@ function fromContext(env, event) {
   } else {
     throw new Error('Only an ordinary main push or its successful verify.yml completion may dispatch PyPI.');
   }
-  return { repo, repoId, tag, sourceSha, head, runId, token };
+  return { repo, repoId, tag, sourceSha, head, runId, token, releaseAttempt };
+}
+
+function matchesSplitRelease(run, repo, repoId, sourceSha) {
+  return run?.event === 'workflow_run' && run.path === RELEASE_WORKFLOW &&
+    run.status === 'completed' && TERMINAL_RELEASE.has(run.conclusion) &&
+    run.head_branch === 'main' && run.head_sha === sourceSha &&
+    String(run.head_repository?.id) === repoId && run.head_repository?.full_name === repo;
+}
+
+async function requireAssembly(request, releaseAttempt, repo, repoId, sourceSha, publishedAt) {
+  const { id, attempt, conclusion } = releaseAttempt;
+  const path = `/actions/runs/${id}/attempts/${attempt}`;
+  const run = await request(path);
+  requireValue(String(run?.id) === id && String(run.run_attempt) === attempt &&
+    run.conclusion === conclusion && matchesSplitRelease(run, repo, repoId, sourceSha),
+  'GitHub did not confirm the exact completed split release workflow attempt.');
+  const list = await request(`${path}/jobs?per_page=100`);
+  requireValue(Array.isArray(list?.jobs) && list.total_count === list.jobs.length,
+    'GitHub did not return a complete split release attempt jobs list.');
+  const assembly = list.jobs.filter(job => job?.name === 'assemble');
+  const job = assembly[0];
+  requireValue(assembly.length === 1 && String(job.run_id) === id &&
+    String(job.run_attempt) === attempt && job.head_sha === sourceSha &&
+    job.status === 'completed' && job.conclusion === 'success' &&
+    RELEASE_TIME.test(job.started_at ?? '') && RELEASE_TIME.test(job.completed_at ?? '') &&
+    job.started_at <= publishedAt && publishedAt <= job.completed_at,
+  'The split release must have been published during its exact successful assemble job.');
 }
 
 function makeRequest(fetcher, repo, token) {
@@ -116,7 +160,7 @@ async function previousRun(request, repoId, title, publishedAt) {
 }
 
 export async function dispatch(env, event, fetcher = globalThis.fetch) {
-  const { repo, repoId, tag, sourceSha, head, runId, token } = fromContext(env, event);
+  const { repo, repoId, tag, sourceSha, head, runId, token, releaseAttempt } = fromContext(env, event);
   const request = makeRequest(fetcher, repo, token);
   const repository = await request('');
   requireValue(matchesRepository(repository, repo, repoId) &&
@@ -135,6 +179,10 @@ export async function dispatch(env, event, fetcher = globalThis.fetch) {
   'The exact GitHub release must be public, stable, and immutable.');
   requireValue(await releaseCommit(request, tag) === sourceSha,
     'The immutable release tag points to a different commit.');
+
+  if (releaseAttempt) {
+    await requireAssembly(request, releaseAttempt, repo, repoId, sourceSha, release.published_at);
+  }
 
   const title = `PyPI ${tag} @ ${sourceSha}`;
   let id = await previousRun(request, repoId, title, release.published_at);
