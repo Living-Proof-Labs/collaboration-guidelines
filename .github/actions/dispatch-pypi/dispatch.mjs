@@ -14,6 +14,11 @@ function requireValue(ok, message) {
   if (!ok) throw new Error(message);
 }
 
+function matchesRepository(repository, repo, repoId) {
+  return repository?.full_name === repo && String(repository.id) === repoId &&
+    repository.fork === false && repository.default_branch === 'main';
+}
+
 function fromContext(env, event) {
   const { GITHUB_REPOSITORY: repo, GITHUB_REPOSITORY_ID: repoId,
     GITHUB_REF: ref, GITHUB_REF_PROTECTED: protectedRef, GITHUB_SHA: head,
@@ -21,9 +26,14 @@ function fromContext(env, event) {
     DISPATCH_TAG: tag, DISPATCH_SOURCE_SHA: sourceSha, GH_TOKEN: token } = env;
   const repository = event.repository;
   requireValue(REPO.test(repo ?? '') && POSITIVE_ID.test(repoId ?? '') &&
-    repository?.full_name === repo && String(repository.id) === repoId &&
-    repository.fork === false && repository.default_branch === 'main',
+    matchesRepository(repository, repo, repoId),
   'Dispatch requires a non-fork Living Proof Labs repository with main as its default branch.');
+  // GitHub's workflow_run repository schema permits omitting visibility. The
+  // current repository endpoint below must report it for every event.
+  requireValue(repository.private === false &&
+    (repository.visibility === 'public' ||
+      (eventName === 'workflow_run' && !Object.hasOwn(repository, 'visibility'))),
+  'Dispatch requires an explicitly public repository event.');
   requireValue(ref === MAIN && protectedRef === 'true' &&
     workflowRef?.startsWith(`${repo}/.github/workflows/`) && workflowRef.endsWith(`@${MAIN}`),
   'Dispatch requires the protected main workflow in the calling repository.');
@@ -108,6 +118,10 @@ async function previousRun(request, repoId, title, publishedAt) {
 export async function dispatch(env, event, fetcher = globalThis.fetch) {
   const { repo, repoId, tag, sourceSha, head, runId, token } = fromContext(env, event);
   const request = makeRequest(fetcher, repo, token);
+  const repository = await request('');
+  requireValue(matchesRepository(repository, repo, repoId) &&
+    repository.visibility === 'public' && repository.private === false,
+  'GitHub must confirm the same repository is still public before dispatch.');
 
   if (sourceSha !== head) {
     const comparison = await request(`/compare/${sourceSha}...${head}`);

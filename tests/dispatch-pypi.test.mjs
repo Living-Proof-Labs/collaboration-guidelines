@@ -30,7 +30,9 @@ const env = {
   GITHUB_EVENT_NAME: 'push', GITHUB_RUN_ID: '500',
   DISPATCH_TAG: tag, DISPATCH_SOURCE_SHA: sha, GH_TOKEN: 'test-token',
 };
-const repository = { id: repoId, full_name: repo, fork: false, default_branch: 'main' };
+const repository = {
+  id: repoId, full_name: repo, fork: false, default_branch: 'main', visibility: 'public', private: false,
+};
 const push = { ref: env.GITHUB_REF, after: sha, forced: false, deleted: false, repository };
 const verifiedEvent = {
   action: 'completed', repository,
@@ -50,6 +52,7 @@ const runUrl = `https://github.com/${repo}/actions/runs/501`;
 function mock(overrides = {}) {
   const calls = [];
   const routes = {
+    '': repository,
     [releasePath]: release,
     [refPath]: tagRef,
     [listPath]: { workflow_runs: [] },
@@ -59,7 +62,7 @@ function mock(overrides = {}) {
   const fetch = async (url, options) => {
     const parsed = new URL(url);
     assert.equal(parsed.origin, origin);
-    assert.ok(parsed.pathname.startsWith(`${prefix}/`));
+    assert.ok(parsed.pathname === prefix || parsed.pathname.startsWith(`${prefix}/`));
     assert.equal(options.redirect, 'error');
     assert.equal(options.headers.Authorization, 'Bearer test-token');
     assert.equal(options.headers['X-GitHub-Api-Version'], '2026-03-10');
@@ -77,11 +80,11 @@ test('one exact same-repository dispatch on protected main, returns immediately 
   const { calls, fetch } = mock();
   assert.deepEqual(await dispatch(env, push, fetch), { existing: false, runUrl });
   assert.deepEqual(calls.map(({ path, method }) => [method, path]), [
-    ['GET', releasePath], ['GET', refPath], ['GET', listPath], ['POST', dispatchPath],
+    ['GET', ''], ['GET', releasePath], ['GET', refPath], ['GET', listPath], ['POST', dispatchPath],
   ]);
-  assert.deepEqual(calls[3].body,
+  assert.deepEqual(calls[4].body,
     { ref: 'main', inputs: { release_tag: tag, source_sha: sha, release_run_id: '500' } });
-  assert.equal(calls[2].query.get('created'), `>=${since}`);
+  assert.equal(calls[3].query.get('created'), `>=${since}`);
 });
 
 test('accepts a narrowly authenticated verify run at an ancestor of the current protected head', async () => {
@@ -94,7 +97,7 @@ test('accepts a narrowly authenticated verify run at an ancestor of the current 
   });
   assert.deepEqual(await dispatch({ ...env, GITHUB_EVENT_NAME: 'workflow_run', GITHUB_SHA: head },
     verifiedEvent, fetch), { existing: false, runUrl });
-  assert.deepEqual(calls.map(({ path }) => path), [comparePath, releasePath, refPath, annotationPath, listPath, dispatchPath]);
+  assert.deepEqual(calls.map(({ path }) => path), ['', comparePath, releasePath, refPath, annotationPath, listPath, dispatchPath]);
 });
 
 test('refuses inexact events, fork context, injection, unprotected branches, and untrusted verify runs before network access', async t => {
@@ -113,6 +116,15 @@ test('refuses inexact events, fork context, injection, unprotected branches, and
     ['repository ID mismatch', { GITHUB_REPOSITORY_ID: '9999' }],
     ['fork', {}, { ...push, repository: { ...repository, fork: true } }],
     ['forced push', {}, { ...push, forced: true }],
+    ...[
+      ['private event', { private: true, visibility: 'private' }],
+      ['internal event', { visibility: 'internal' }],
+      ['inconsistent event', { private: true }],
+      ['missing event visibility', { visibility: undefined }],
+      ['missing event private flag', { private: undefined }],
+    ].map(([name, fields]) => [name, {}, { ...push, repository: { ...repository, ...fields } }]),
+    ['inconsistent workflow_run event', { GITHUB_EVENT_NAME: 'workflow_run' },
+      { ...verifiedEvent, repository: { ...repository, visibility: 'internal' } }],
     ['non-default main', {}, { ...push, repository: { ...repository, default_branch: 'topic' } }],
     ...[
       ['verify caller path', { path: '.github/workflows/other.yml' }],
@@ -132,6 +144,34 @@ test('refuses inexact events, fork context, injection, unprotected branches, and
       assert.equal(calls.length, 0);
     });
   }
+});
+
+test('requires fresh public visibility on the same repository before any release lookup', async t => {
+  for (const [name, fields] of [
+    ['privacy changed after the event', { visibility: 'private', private: true }],
+    ['internal live repository', { visibility: 'internal', private: true }],
+    ['private flag disagrees', { private: true }],
+    ['visibility disagrees', { visibility: 'private' }],
+    ['no visibility', { visibility: undefined }],
+    ['no private flag', { private: undefined }],
+    ['different repository ID', { id: repoId + 1 }],
+    ['different repository name', { full_name: `${repo}-different` }],
+  ]) {
+    await t.test(name, async () => {
+      const { calls, fetch } = mock({ '': { ...repository, ...fields } });
+      await assert.rejects(dispatch(env, push, fetch), /still public/);
+      assert.deepEqual(calls.map(({ path, method }) => [path, method]), [['', 'GET']]);
+    });
+  }
+});
+
+test('allows workflow_run’s optional visibility to be omitted only with live public confirmation', async () => {
+  const { visibility, ...webhookRepository } = repository;
+  const context = { ...env, GITHUB_EVENT_NAME: 'workflow_run' };
+  const event = { ...verifiedEvent, repository: webhookRepository };
+  assert.deepEqual(await dispatch(context, event, mock().fetch), { existing: false, runUrl });
+  await assert.rejects(dispatch(context, event,
+    mock({ '': webhookRepository }).fetch), /still public/);
 });
 
 test('never dispatches a draft, prerelease, mutable release, wrong source, or non-ancestor', async t => {
@@ -206,6 +246,7 @@ test('runs the action command with mocked REST and emits its dispatch receipt', 
   const fixture = join(temp, 'mock.mjs');
   await writeFile(event, JSON.stringify(push));
   const fixtures = {
+    '': repository,
     [releasePath]: release,
     [refPath]: tagRef,
     [listPath]: { workflow_runs: [] },
@@ -217,13 +258,24 @@ test('runs the action command with mocked REST and emits its dispatch receipt', 
       const path = new URL(url).pathname.slice(${prefix.length});
       if (method !== (path.endsWith('/dispatches') ? 'POST' : 'GET') ||
           !Object.hasOwn(responses, path)) throw new Error('Unexpected REST request');
-      return { status: 200, json: async () => responses[path] };
+      const response = path === '' && process.env.MOCK_PRIVATE_REPO
+        ? { ...responses[path], visibility: 'private', private: true }
+        : responses[path];
+      return { status: 200, json: async () => response };
     };
   `);
   const cli = fileURLToPath(new URL('../.github/actions/dispatch-pypi/dispatch.mjs', import.meta.url));
-  const { stdout } = await promisify(execFile)(process.execPath, ['--import', fixture, cli], {
-    env: { ...env, GITHUB_EVENT_PATH: event, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary },
+  const cliEnv = { ...env, GITHUB_EVENT_PATH: event, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary };
+  const invoke = extra => promisify(execFile)(process.execPath, ['--import', fixture, cli], {
+    env: { ...cliEnv, ...extra },
   });
+  await assert.rejects(invoke({ MOCK_PRIVATE_REPO: '1' }), { code: 1, stderr: /still public/ });
+  await assert.rejects(readFile(output, 'utf8'), { code: 'ENOENT' });
+  await writeFile(event, JSON.stringify({ ...push, repository: { ...repository, visibility: undefined } }));
+  await assert.rejects(invoke(), { code: 1, stderr: /explicitly public/ });
+  await assert.rejects(readFile(output, 'utf8'), { code: 'ENOENT' });
+  await writeFile(event, JSON.stringify(push));
+  const { stdout } = await invoke();
   assert.equal(stdout, `PyPI workflow queued: ${runUrl}
 `);
   assert.equal(await readFile(output, 'utf8'), `run-url=${runUrl}

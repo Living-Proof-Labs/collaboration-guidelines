@@ -69,10 +69,11 @@ release workflow whose event is the successful completion of the same
 repository's main-push `verify.yml` for the exact source commit. The latter
 must itself already gate release jobs on that narrow event. It does not add
 that event to any workflow. The action reads the platform event and verifies
-the non-fork repository, default branch, source commit and immutable stable
-tag before making one dispatch. It reports the receiver run URL. A GitHub
-handoff error remains visible in the queue step; it cannot undo publication
-or change required verification.
+the public, non-fork repository, default branch, source commit and immutable
+stable tag before making one dispatch. It rechecks current public visibility
+with GitHub rather than trusting only the original event. It reports the
+receiver run URL. A GitHub handoff error remains visible in the queue step;
+it cannot undo publication or change required verification.
 
 Use the per-release concurrency key so repeat senders do not overlap for the
 same release. Do not serialize different releases in one global concurrency
