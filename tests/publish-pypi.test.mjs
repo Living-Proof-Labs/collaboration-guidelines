@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync, rmSync, symlinkSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { verify } from '../.github/actions/publish-pypi/verify.mjs';
@@ -46,7 +46,7 @@ for (const kind of ['tamper', 'extra', 'missing', 'symlink', 'duplicate', 'path'
     assert.throws(() => verify(sums, { ...env, GITHUB_WORKSPACE: workspace }));
   }));
 }
-test('composite keeps OIDC in caller and validates before pinned publisher', async () => {
+test('legacy composite keeps its existing input and validation sequence', async () => {
   const { parse } = await import('../.github/actions/semantic-release/node_modules/yaml/dist/index.js');
   const action = readFileSync('.github/actions/publish-pypi/action.yml', 'utf8');
   assert.match(action, /using: composite/);
@@ -62,6 +62,46 @@ test('composite keeps OIDC in caller and validates before pinned publisher', asy
   for (const forbidden of ['password:', 'skip-existing:', 'repository-url:', 'workflow_call:', 'token:']) assert(!action.includes(forbidden));
 });
 
+test('guard action validates bytes through the real step without launching a nested publisher', async () => {
+  const { parse } = await import('../.github/actions/semantic-release/node_modules/yaml/dist/index.js');
+  const actionPath = resolve('.github/actions/verify-pypi');
+  const action = parse(readFileSync(join(actionPath, 'action.yml'), 'utf8'));
+  assert.deepEqual(Object.keys(action.inputs), ['checksums']);
+  assert.equal(action.inputs.checksums.required, true);
+  assert.equal(action.runs.using, 'composite');
+  assert.equal(action.runs.steps.length, 2);
+  const [runtime, guard] = action.runs.steps;
+  assert.match(runtime.uses, /^actions\/setup-node@[0-9a-f]{40}$/);
+  assert.equal(guard.shell, 'bash');
+  assert.equal(guard['continue-on-error'], undefined);
+  assert.equal(guard.if, undefined);
+  assert.deepEqual(guard.env, {
+    PYPI_ACTION_PATH: '${{ github.action_path }}',
+    PYPI_CHECKSUMS: '${{ inputs.checksums }}',
+  });
+  assert.equal(guard.run, 'node "$PYPI_ACTION_PATH/../publish-pypi/verify.mjs"');
+  fixture((dir, sums, names, workspace) => {
+    const run = (change = {}) => spawnSync('bash', ['-eo', 'pipefail', '-c', guard.run], {
+      cwd: workspace,
+      env: {
+        PATH: process.env.PATH, ...env, GITHUB_WORKSPACE: workspace,
+        PYPI_ACTION_PATH: actionPath, PYPI_CHECKSUMS: sums, ...change,
+      },
+      encoding: 'utf8',
+    });
+    const clean = run();
+    assert.equal(clean.status, 0, clean.stderr);
+    for (const name of names) assert.equal(readFileSync(join(dir, name), 'utf8'), name);
+    const unprotected = run({ GITHUB_REF_PROTECTED: 'false' });
+    assert.equal(unprotected.status, 1, unprotected.stderr);
+    assert.match(unprotected.stderr, /protected main/);
+    writeFileSync(join(dir, names[0]), 'same filename, changed bytes');
+    const tampered = run();
+    assert.equal(tampered.status, 1, tampered.stderr);
+    assert.match(tampered.stderr, /not the verified regular file/);
+  });
+});
+
 test('onboarding keeps verification read-only and OIDC job repository-local', async () => {
   const { parse } = await import('../.github/actions/semantic-release/node_modules/yaml/dist/index.js');
   const docs = readFileSync('docs/pypi-publication.md', 'utf8');
@@ -72,11 +112,16 @@ test('onboarding keeps verification read-only and OIDC job repository-local', as
   assert.match(example.if, /needs\.verify-release\.result == 'success'/);
   assert.equal(example.environment, 'pypi');
   assert.deepEqual(example.permissions, { 'id-token': 'write' });
-  assert.equal(example.steps.length, 2);
+  assert.equal(example.steps.length, 3);
   assert.match(example.steps[0].uses, /^actions\/download-artifact@[0-9a-f]{40}$/);
   assert.deepEqual(Object.keys(example.steps[0].with).sort(), ['name', 'path']);
   assert.equal(example.steps[0].with.path, 'pypi-dist/');
+  assert.match(example.steps[1].uses, /^Living-Proof-Labs\/collaboration-guidelines\/\.github\/actions\/verify-pypi@/);
   assert.deepEqual(Object.keys(example.steps[1].with), ['checksums']);
+  assert.deepEqual(example.steps[2], {
+    uses: 'pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086',
+    with: { 'packages-dir': 'pypi-dist/' },
+  });
   assert.match(docs, /Name the caller workflow `publish-pypi.yml`/);
   assert.equal(example.steps[1].with.checksums, '${{ needs.verify-release.outputs.checksums }}');
   assert(!example.steps.some(step => step.run || step.uses.includes('checkout')));
