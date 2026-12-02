@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Dispatch verified PyPI publication
+description: Queue the same repository's protected-main PyPI workflow for an exact immutable release.
+inputs:
+  tag:
+    description: Stable tag of the verified immutable release (vX.Y.Z).
+    required: true
+  source-sha:
+    description: Exact verified release source commit.
+    required: true
+outputs:
+  run-url:
+    description: The queued or existing PyPI workflow run, not a publication result.
+    value: ${{ steps.dispatch.outputs.run-url }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version: '24.22.3'
+    - name: Queue publication for the verified GitHub release
+      id: dispatch
+      shell: bash
+      env:
+        DISPATCH_ACTION_PATH: ${{ github.action_path }}
+        DISPATCH_TAG: ${{ inputs.tag }}
+        DISPATCH_SOURCE_SHA: ${{ inputs.source-sha }}
+        GH_TOKEN: ${{ github.token }}
+      run: node "$DISPATCH_ACTION_PATH/dispatch.mjs"
