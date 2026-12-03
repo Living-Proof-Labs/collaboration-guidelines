@@ -186,7 +186,9 @@ belong to the sending main push. Declare the additional required string input
 sender can recognize repeat requests for the same run and attempt:
 
 ```yaml
-run-name: PyPI ${{ inputs.release_tag }} @ ${{ inputs.source_sha }} (${{ inputs.release_run_id }}:${{ inputs.release_run_attempt }})
+run-name: >-
+  PyPI ${{ inputs.release_tag }} @ ${{ inputs.source_sha }}
+  (${{ inputs.release_run_id }}:${{ inputs.release_run_attempt }})
 ```
 
 Authenticate the producer and its required jobs through
