@@ -212,3 +212,59 @@ Use the same four receiver inputs and run name as `push-attempt`.
 attempt, not the upstream Verify run. Independently prove the exact docs.yml
 attempt and its successful assembly jobs as well as the original Verify
 attempt. Never resolve either run to its latest retry.
+
+## Authenticate robot releases that use a split workflow
+
+Robots that already run native `Test` from `.github/workflows/test.yml` can
+use the shared `split-pypi-proof` action on both sides of the
+`split-release` dispatch. The Test workflow's **Robot verification gate**
+must cover the required native checks. Keep the terminal Release workflow at
+`.github/workflows/release.yml` and its artifact publication job named
+`assemble`. Seal the upstream identifiers in the two run names:
+
+```yaml
+# .github/workflows/release.yml
+run-name: >-
+  PyPI release ${{ github.event.workflow_run.head_sha }}
+  (Test ${{ github.event.workflow_run.id }}:${{
+  github.event.workflow_run.run_attempt }})
+# .github/workflows/dispatch-pypi.yml
+run-name: >-
+  PyPI relay ${{ github.event.workflow_run.head_sha }}
+  (Release ${{ github.event.workflow_run.id }}:${{
+  github.event.workflow_run.run_attempt }})
+```
+
+Pin a reviewed, published version of the action. Both calls need a full
+checkout at the protected workflow commit, including tags. They use only
+Actions and Contents read permissions:
+
+- In the relay's separate read-only job, set `mode: discover` and
+  `distribution` to the canonical Python distribution name. The action reads
+  the Release run and attempt from the GitHub event, not caller inputs. An
+  unenrolled source or skipped assembly produces no tag. Pass its `tag` and
+  `source-sha` outputs to the existing checkout-free `split-release` sender
+  only when a tag was returned.
+- In the bot-dispatched receiver's read-only job, set `mode: stage`, the same
+  `distribution`, `tag: ${{ inputs.release_tag }}`,
+  `source-sha: ${{ inputs.source_sha }}`, and
+  `relay-run-id: ${{ inputs.release_run_id }}`. The action reads relay
+  attempt 1, whose event and title are unchanged by a retry, then independently
+  checks the exact Release and original Test attempts. Never look up the
+  latest attempt to supply evidence for an earlier request.
+
+This interface accepts an immutable release with exactly one universal wheel,
+one source archive, and their `SHA256SUMS`. The package names must match the
+reviewed distribution and release version; a package and its source archive
+must use the same normalized distribution name. Each asset is limited to
+16 MiB. The receiver downloads the originals anonymously and checks the GitHub
+asset digests and checksum manifest. It stages only the wheel and source archive
+in a new `pypi-dist/` directory. Additional release assets and platform wheels
+are outside this interface.
+
+Keep dependency and clean-install tests local to the robot; the proof action
+does not build, install, or publish anything. After testing the original
+archives, seal their digests for the isolated PyPI job. Use the shared metadata
+check in preparation and the verification guard immediately before the direct
+PyPA publisher.
+Do not enable publication until the exact Trusted Publisher tuple is registered.
