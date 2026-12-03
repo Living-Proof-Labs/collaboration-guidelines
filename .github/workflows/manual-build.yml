@@ -12,6 +12,8 @@ on:
         value: ${{ jobs.build.outputs.artifact-id }}
       digest:
         value: ${{ jobs.build.outputs.digest }}
+      attempt:
+        value: ${{ inputs.attempt }}
 permissions:
   contents: read
 jobs:
