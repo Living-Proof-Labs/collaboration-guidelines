@@ -9,7 +9,7 @@ inputs:
     description: Exact verified release source commit.
     required: true
   source-event:
-    description: Use standard for a main push or Verify completion, or split-release for a completed release.yml relay.
+    description: Use standard for a main push or Verify completion, push-attempt for an attempt-bound main push, or split-release for a completed release.yml relay.
     required: false
     default: standard
 outputs:

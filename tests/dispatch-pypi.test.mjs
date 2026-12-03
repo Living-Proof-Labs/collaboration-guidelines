@@ -346,7 +346,9 @@ test('runs the action command with mocked REST and emits its dispatch receipt', 
   };
   await writeFile(fixture, `
     const responses = ${JSON.stringify(fixtures)};
-    globalThis.fetch = async (url, { method }) => {
+    globalThis.fetch = async (url, { method, body }) => {
+      if (method === 'POST' && process.env.DISPATCH_SOURCE_EVENT === 'push-attempt' &&
+          JSON.parse(body).inputs.release_run_attempt !== '3') throw new Error('Wrong originating attempt');
       const path = new URL(url).pathname.slice(${prefix.length});
       if (method !== (path.endsWith('/dispatches') ? 'POST' : 'GET') ||
           !Object.hasOwn(responses, path)) throw new Error('Unexpected REST request');
@@ -377,10 +379,34 @@ test('runs the action command with mocked REST and emits its dispatch receipt', 
   assert.equal(await readFile(summary, 'utf8'), split.stdout);
   await Promise.all([rm(output), rm(summary)]);
   await writeFile(event, JSON.stringify(push));
-  const { stdout } = await invoke();
+  const { stdout } = await invoke({ DISPATCH_SOURCE_EVENT: 'push-attempt', GITHUB_RUN_ATTEMPT: '3' });
   assert.equal(stdout, `PyPI workflow queued: ${runUrl}
 `);
   assert.equal(await readFile(output, 'utf8'), `run-url=${runUrl}
 `);
   assert.equal(await readFile(summary, 'utf8'), stdout);
+});
+
+test('attempt-bound main push deduplicates only its exact producer run and attempt', async () => {
+  const sender = { ...env, DISPATCH_SOURCE_EVENT: 'push-attempt', GITHUB_RUN_ATTEMPT: '2' };
+  for (const suffix of ['', ' (500:1)', ' (499:2)', ' (500:2)']) {
+    const prior = { ...run, display_title: run.display_title + suffix };
+    const { calls, fetch } = mock({ [listPath]: { workflow_runs: [prior] } });
+    const result = await dispatch(sender, push, fetch);
+    assert.equal(result.existing, suffix === ' (500:2)');
+    const posts = calls.filter(call => call.method === 'POST');
+    assert.deepEqual(posts.map(call => call.body.inputs), result.existing ? [] : [{
+      release_tag: tag, source_sha: sha, release_run_id: '500', release_run_attempt: '2',
+    }]);
+  }
+});
+
+test('attempt-bound mode refuses invalid attempts and relay events before any request', async () => {
+  for (const extra of [{}, { GITHUB_RUN_ATTEMPT: '0' }, { GITHUB_RUN_ATTEMPT: '1.2' },
+    { GITHUB_RUN_ATTEMPT: '1', GITHUB_EVENT_NAME: 'workflow_run' }]) {
+    const { calls, fetch } = mock();
+    await assert.rejects(dispatch({ ...env, ...extra, DISPATCH_SOURCE_EVENT: 'push-attempt' },
+      push, fetch), /Attempt-bound dispatch/);
+    assert.equal(calls.length, 0);
+  }
 });
