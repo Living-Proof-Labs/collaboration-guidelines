@@ -49,6 +49,15 @@ const run = {
 };
 const runUrl = `https://github.com/${repo}/actions/runs/501`;
 
+const verifyEnv = {
+  ...env, DISPATCH_SOURCE_EVENT: 'verify-attempt', GITHUB_EVENT_NAME: 'workflow_run',
+  GITHUB_WORKFLOW_REF: `${repo}/.github/workflows/docs.yml@refs/heads/main`,
+  GITHUB_RUN_ATTEMPT: '3',
+};
+const verifyRun = { ...verifiedEvent.workflow_run, id: 401, run_attempt: 2, status: 'completed' };
+const verifyEvent = { ...verifiedEvent, workflow_run: verifyRun };
+const verifyPath = '/actions/runs/401/attempts/2';
+
 const splitEnv = {
   ...env, DISPATCH_SOURCE_EVENT: 'split-release', GITHUB_EVENT_NAME: 'workflow_run',
   GITHUB_WORKFLOW_REF: `${repo}/.github/workflows/dispatch-pypi.yml@refs/heads/main`,
@@ -343,12 +352,17 @@ test('runs the action command with mocked REST and emits its dispatch receipt', 
     [listPath]: { workflow_runs: [] },
     [dispatchPath]: { workflow_run_id: 501 },
     ...splitRoutes,
+    [verifyPath]: verifyRun,
   };
   await writeFile(fixture, `
     const responses = ${JSON.stringify(fixtures)};
     globalThis.fetch = async (url, { method, body }) => {
       if (method === 'POST' && process.env.DISPATCH_SOURCE_EVENT === 'push-attempt' &&
           JSON.parse(body).inputs.release_run_attempt !== '3') throw new Error('Wrong originating attempt');
+      if (method === 'POST' && process.env.DISPATCH_SOURCE_EVENT === 'verify-attempt') {
+        const { release_run_id, release_run_attempt } = JSON.parse(body).inputs;
+        if (release_run_id !== '500' || release_run_attempt !== '3') throw new Error('Wrong assembly attempt');
+      }
       const path = new URL(url).pathname.slice(${prefix.length});
       if (method !== (path.endsWith('/dispatches') ? 'POST' : 'GET') ||
           !Object.hasOwn(responses, path)) throw new Error('Unexpected REST request');
@@ -385,6 +399,11 @@ test('runs the action command with mocked REST and emits its dispatch receipt', 
   assert.equal(await readFile(output, 'utf8'), `run-url=${runUrl}
 `);
   assert.equal(await readFile(summary, 'utf8'), stdout);
+  await Promise.all([rm(output), rm(summary)]);
+  await writeFile(event, JSON.stringify(verifyEvent));
+  const verified = await invoke(verifyEnv);
+  assert.equal(verified.stdout, `PyPI workflow queued: ${runUrl}\n`);
+  assert.equal(await readFile(output, 'utf8'), `run-url=${runUrl}\n`);
 });
 
 test('attempt-bound main push deduplicates only its exact producer run and attempt', async () => {
@@ -408,5 +427,76 @@ test('attempt-bound mode refuses invalid attempts and relay events before any re
     await assert.rejects(dispatch({ ...env, ...extra, DISPATCH_SOURCE_EVENT: 'push-attempt' },
       push, fetch), /Attempt-bound dispatch/);
     assert.equal(calls.length, 0);
+  }
+});
+
+
+test('Verify completion binds the docs assembly attempt, not the upstream Verify run', async () => {
+  for (const suffix of ['', ' (500:2)', ' (401:3)', ' (401:2)', ' (500:3)']) {
+    const { calls, fetch } = mock({
+      [verifyPath]: verifyRun,
+      [listPath]: { workflow_runs: [{ ...run, display_title: run.display_title + suffix }] },
+    });
+    const existing = suffix === ' (500:3)';
+    assert.deepEqual(await dispatch(verifyEnv, verifyEvent, fetch), { existing, runUrl });
+    assert.deepEqual(calls.map(({ path }) => path), [
+      '', releasePath, refPath, verifyPath, listPath, ...(existing ? [] : [dispatchPath]),
+    ]);
+    if (!existing) assert.deepEqual(calls.at(-1).body, {
+      ref: 'main',
+      inputs: { release_tag: tag, source_sha: sha, release_run_id: '500', release_run_attempt: '3' },
+    });
+  }
+
+  const legacy = mock();
+  assert.deepEqual(await dispatch({ ...verifyEnv, DISPATCH_SOURCE_EVENT: 'standard' }, verifyEvent, legacy.fetch),
+    { existing: false, runUrl });
+  assert.deepEqual(legacy.calls.map(({ path }) => path), ['', releasePath, refPath, listPath, dispatchPath]);
+  assert.deepEqual(legacy.calls.at(-1).body.inputs, { release_tag: tag, source_sha: sha, release_run_id: '500' });
+});
+
+test('verify-attempt refuses crossed modes and unauthenticated event data before network access', async t => {
+  const badRun = fields => ({ ...verifyEvent, workflow_run: { ...verifyRun, ...fields } });
+  for (const [name, event, ctx = {}] of [
+    ['push', push, env],
+    ['split relay', splitEvent, { GITHUB_WORKFLOW_REF: splitEnv.GITHUB_WORKFLOW_REF }],
+    ['wrong assembly path', verifyEvent, { GITHUB_WORKFLOW_REF: env.GITHUB_WORKFLOW_REF }],
+    ['missing assembly attempt', verifyEvent, { GITHUB_RUN_ATTEMPT: undefined }],
+    ['invalid assembly attempt', verifyEvent, { GITHUB_RUN_ATTEMPT: '3/2' }],
+    ['unsuccessful Verify', badRun({ conclusion: 'failure' })],
+    ['in-progress Verify', badRun({ status: 'in_progress' })],
+    ['wrong Verify source', badRun({ head_sha: head })],
+    ['wrong Verify repository', badRun({ head_repository: { ...repository, id: 999 } })],
+    ['no Verify attempt', badRun({ run_attempt: undefined })],
+    ['unsafe Verify run id', badRun({ id: '401/attempts/2' })],
+    ['crossed run id', badRun({ id: 500 })],
+    ['wrong action', { ...verifyEvent, action: 'requested' }],
+  ]) {
+    await t.test(name, async () => {
+      const { calls, fetch } = mock();
+      await assert.rejects(dispatch({ ...verifyEnv, ...ctx, DISPATCH_SOURCE_EVENT: 'verify-attempt' }, event, fetch));
+      assert.equal(calls.length, 0);
+    });
+  }
+});
+
+test('verify-attempt never posts if GitHub cannot prove the exact Verify attempt', async t => {
+  for (const [name, fields] of [
+    ['later retry', { run_attempt: 3 }],
+    ['assembly identity', { id: 500, run_attempt: 3 }],
+    ['wrong Verify path', { path: '.github/workflows/other.yml' }],
+    ['wrong Verify source', { head_sha: head }],
+    ['wrong Verify trigger', { event: 'pull_request' }],
+    ['wrong Verify branch', { head_branch: 'topic' }],
+    ['wrong Verify repository', { head_repository: { ...repository, full_name: `${repo}-other` } }],
+    ['in-progress Verify', { status: 'in_progress' }],
+    ['unsuccessful Verify', { conclusion: 'failure' }],
+  ]) {
+    await t.test(name, async () => {
+      const { calls, fetch } = mock({ [verifyPath]: { ...verifyRun, ...fields } });
+      await assert.rejects(dispatch(verifyEnv, verifyEvent, fetch), /exact completed Verify main push attempt/);
+      assert.deepEqual(calls.map(({ path }) => path), ['', releasePath, refPath, verifyPath]);
+      assert.ok(calls.every(({ method }) => method === 'GET'));
+    });
   }
 });

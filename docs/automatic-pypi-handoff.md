@@ -197,3 +197,18 @@ endpoint. Check the returned run ID, attempt, and release SHA before staging.
 A later rerun has a different attempt and cannot supply evidence for the
 earlier request. Existing receivers retain their three inputs and run name
 when their senders keep the default mode.
+
+## Bind a release assembled by docs.yml to its originating attempt
+
+When protected `.github/workflows/docs.yml` assembles and publishes a release
+after a successful main-push Verify run, opt in with
+`source-event: verify-attempt`. Keep the queue job dependent on successful
+assembly. The sender confirms the exact Verify run and attempt from the
+`workflow_run` event against GitHub, including the source SHA. That run
+authorizes assembly; it does not identify the assembly attempt.
+
+Use the same four receiver inputs and run name as `push-attempt`.
+`release_run_id` and `release_run_attempt` identify the running **docs.yml**
+attempt, not the upstream Verify run. Independently prove the exact docs.yml
+attempt and its successful assembly jobs as well as the original Verify
+attempt. Never resolve either run to its latest retry.
