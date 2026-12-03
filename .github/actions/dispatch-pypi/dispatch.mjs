@@ -9,6 +9,8 @@ const MAIN = 'refs/heads/main';
 const REPO = /^Living-Proof-Labs\/[\da-z][\da-z._-]*$/i;
 const WORKFLOW = 'publish-pypi.yml';
 const RELEASE_WORKFLOW = '.github/workflows/release.yml';
+const DOCS_WORKFLOW = '.github/workflows/docs.yml';
+const VERIFY_WORKFLOW = '.github/workflows/verify.yml';
 const RELAY_WORKFLOW = '.github/workflows/dispatch-pypi.yml';
 const TERMINAL_RELEASE = new Set(['success', 'failure']);
 const RELEASE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
@@ -44,11 +46,24 @@ function fromContext(env, event) {
   requireValue(TAG.test(tag ?? '') && tag.length <= 64 && tag !== 'v0.0.0' &&
     SHA.test(sourceSha ?? '') && SHA.test(head ?? '') && POSITIVE_ID.test(runId ?? '') && token,
   'Dispatch requires a stable vX.Y.Z tag, an exact source SHA, and the job token.');
-  let pushAttempt;
+  let senderAttempt;
   if (sourceEvent === 'push-attempt') {
-    pushAttempt = env.GITHUB_RUN_ATTEMPT;
-    requireValue(eventName === 'push' && POSITIVE_ID.test(pushAttempt ?? ''),
+    senderAttempt = env.GITHUB_RUN_ATTEMPT;
+    requireValue(eventName === 'push' && POSITIVE_ID.test(senderAttempt ?? ''),
       'Attempt-bound dispatch requires a main push and its positive GITHUB_RUN_ATTEMPT.');
+  }
+  let verifyAttempt;
+  if (sourceEvent === 'verify-attempt') {
+    senderAttempt = env.GITHUB_RUN_ATTEMPT;
+    const { workflow_run: verify } = event;
+    const id = String(verify?.id);
+    const attempt = String(verify?.run_attempt);
+    requireValue(eventName === 'workflow_run' &&
+      workflowRef === `${repo}/${DOCS_WORKFLOW}@${MAIN}` &&
+      POSITIVE_ID.test(senderAttempt ?? '') && POSITIVE_ID.test(id) && id !== runId &&
+      POSITIVE_ID.test(attempt) && verify.status === 'completed',
+    'Verify-attempt dispatch requires the protected docs.yml assembly attempt and a distinct completed Verify attempt.');
+    verifyAttempt = { id, attempt };
   }
   let releaseAttempt;
   if (sourceEvent === 'split-release') {
@@ -61,23 +76,26 @@ function fromContext(env, event) {
       matchesSplitRelease(run, repo, repoId, sourceSha),
     'Split dispatch requires the completed same-repository release.yml main attempt in dispatch-pypi.yml.');
     releaseAttempt = { id, attempt, conclusion: run.conclusion };
-  } else if (sourceEvent !== 'standard' && sourceEvent !== 'push-attempt') {
-    throw new Error('Dispatch source-event must be standard, push-attempt, or split-release.');
+  } else if (!['standard', 'push-attempt', 'verify-attempt'].includes(sourceEvent)) {
+    throw new Error('Dispatch source-event must be standard, push-attempt, verify-attempt, or split-release.');
   } else if (eventName === 'push') {
     requireValue(event.ref === MAIN && event.after === head && head === sourceSha &&
       event.deleted === false && event.forced === false,
     'The verified release source must be the exact ordinary main push.');
   } else if (eventName === 'workflow_run') {
     const verify = event.workflow_run;
-    requireValue(event.action === 'completed' && verify?.event === 'push' &&
-      verify.path === '.github/workflows/verify.yml' && verify.conclusion === 'success' &&
-      verify.head_branch === 'main' && verify.head_sha === sourceSha &&
-      String(verify.head_repository?.id) === repoId && verify.head_repository?.full_name === repo,
+    requireValue(event.action === 'completed' && matchesVerify(verify, repo, repoId, sourceSha),
     'Dispatch requires the same repository’s successful verify.yml main push at the exact release SHA.');
   } else {
     throw new Error('Only an ordinary main push or its successful verify.yml completion may dispatch PyPI.');
   }
-  return { repo, repoId, tag, sourceSha, head, runId, token, releaseAttempt, pushAttempt };
+  return { repo, repoId, tag, sourceSha, head, runId, token, releaseAttempt, senderAttempt, verifyAttempt };
+}
+
+function matchesVerify(run, repo, repoId, sourceSha) {
+  return run?.event === 'push' && run.path === VERIFY_WORKFLOW && run.conclusion === 'success' &&
+    run.head_branch === 'main' && run.head_sha === sourceSha &&
+    String(run.head_repository?.id) === repoId && run.head_repository?.full_name === repo;
 }
 
 function matchesSplitRelease(run, repo, repoId, sourceSha) {
@@ -166,7 +184,8 @@ async function previousRun(request, repoId, title, publishedAt) {
 }
 
 export async function dispatch(env, event, fetcher = globalThis.fetch) {
-  const { repo, repoId, tag, sourceSha, head, runId, token, releaseAttempt, pushAttempt } = fromContext(env, event);
+  const { repo, repoId, tag, sourceSha, head, runId, token, releaseAttempt, senderAttempt, verifyAttempt } =
+    fromContext(env, event);
   const request = makeRequest(fetcher, repo, token);
   const repository = await request('');
   requireValue(matchesRepository(repository, repo, repoId) &&
@@ -190,12 +209,21 @@ export async function dispatch(env, event, fetcher = globalThis.fetch) {
     await requireAssembly(request, releaseAttempt, repo, repoId, sourceSha, release.published_at);
   }
 
-  const title = `PyPI ${tag} @ ${sourceSha}` + (pushAttempt ? ` (${runId}:${pushAttempt})` : '');
+  if (verifyAttempt) {
+    // Verify authorized the assembly; its run and attempt never identify the assembled release.
+    const { id, attempt } = verifyAttempt;
+    const verify = await request(`/actions/runs/${id}/attempts/${attempt}`);
+    requireValue(String(verify?.id) === id && String(verify.run_attempt) === attempt &&
+      verify.status === 'completed' && matchesVerify(verify, repo, repoId, sourceSha),
+    'GitHub did not confirm the exact completed Verify main push attempt for this release.');
+  }
+
+  const title = `PyPI ${tag} @ ${sourceSha}` + (senderAttempt ? ` (${runId}:${senderAttempt})` : '');
   let id = await previousRun(request, repoId, title, release.published_at);
   const existing = id !== undefined;
   if (!existing) {
     const inputs = { release_tag: tag, source_sha: sourceSha, release_run_id: runId };
-    if (pushAttempt) inputs.release_run_attempt = pushAttempt;
+    if (senderAttempt) inputs.release_run_attempt = senderAttempt;
     const receipt = await request(`/actions/workflows/${WORKFLOW}/dispatches`, {
       ref: 'main',
       inputs,
