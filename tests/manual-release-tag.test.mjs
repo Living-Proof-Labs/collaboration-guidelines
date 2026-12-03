@@ -166,3 +166,52 @@ test('production shell gate requires exact verified tag and existing tooling rel
     rmSync(sandbox, { recursive: true, force: true });
   }
 });
+
+test('deploy-manual takes the sealed attempt from manual-build, not the current run attempt', () => {
+  const release = wf('release');
+  assert.equal(
+    release.jobs['deploy-manual'].with.attempt,
+    '${{ needs.manual.outputs.attempt }}',
+  );
+  assert.notEqual(
+    release.jobs['deploy-manual'].with.attempt,
+    '${{ github.run_attempt }}',
+  );
+  assert.equal(
+    wf('manual-build').on.workflow_call.outputs.attempt.value,
+    '${{ inputs.attempt }}',
+  );
+});
+
+test('delivery.py accepts a manual sealed at attempt 1 when the job is on attempt 2', () => {
+  const sandbox = mkdtempSync(join(tmpdir(), 'guidelines-sealed-attempt-'));
+  try {
+    const version = '9.9.3';
+    const commit = '0123456789abcdef0123456789abcdef01234567';
+    const run = '32';
+    const html = join(sandbox, 'html');
+    mkdirSync(html);
+    writeFileSync(join(html, 'build.json'), JSON.stringify({
+      version,
+      edition: 'release',
+      source_ref: `v${version}`,
+      source_commit: commit,
+      source_dirty: false,
+      run_id: run,
+      run_attempt: '1',
+    }));
+    const archive = join(sandbox, 'artifact.tar');
+    execFileSync('tar', ['-cf', archive, '-C', html, 'build.json']);
+    const result = spawnSync('python3', [
+      join(root, 'tools/manual/delivery.py'),
+      'archive', archive, version, commit, run, '1',
+    ], {
+      cwd: sandbox,
+      encoding: 'utf8',
+      env: { ...process.env, GITHUB_RUN_ATTEMPT: '2', GITHUB_RUN_ID: run },
+    });
+    assert.equal(result.status, 0, result.stderr);
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true });
+  }
+});
