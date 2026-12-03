@@ -177,3 +177,23 @@ To exercise the sender without any dispatch or upload, run
 `node --test tests/dispatch-pypi.test.mjs`. All REST requests in that test
 are mocks. Local tests do not prove the actual repository registration or
 hosted handoff.
+
+## Bind an ordinary main push to its originating attempt
+
+Opt in with `source-event: push-attempt` when the release and assembly jobs
+belong to the sending main push. Declare the additional required string input
+`release_run_attempt` on the receiver. Use this exact receiver run name so the
+sender can recognize repeat requests for the same run and attempt:
+
+```yaml
+run-name: >-
+  PyPI ${{ inputs.release_tag }} @ ${{ inputs.source_sha }}
+  (${{ inputs.release_run_id }}:${{ inputs.release_run_attempt }})
+```
+
+Authenticate the producer and its required jobs through
+`actions/runs/{release_run_id}/attempts/{release_run_attempt}` and its jobs
+endpoint. Check the returned run ID, attempt, and release SHA before staging.
+A later rerun has a different attempt and cannot supply evidence for the
+earlier request. Existing receivers retain their three inputs and run name
+when their senders keep the default mode.

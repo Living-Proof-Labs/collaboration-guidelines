@@ -44,6 +44,12 @@ function fromContext(env, event) {
   requireValue(TAG.test(tag ?? '') && tag.length <= 64 && tag !== 'v0.0.0' &&
     SHA.test(sourceSha ?? '') && SHA.test(head ?? '') && POSITIVE_ID.test(runId ?? '') && token,
   'Dispatch requires a stable vX.Y.Z tag, an exact source SHA, and the job token.');
+  let pushAttempt;
+  if (sourceEvent === 'push-attempt') {
+    pushAttempt = env.GITHUB_RUN_ATTEMPT;
+    requireValue(eventName === 'push' && POSITIVE_ID.test(pushAttempt ?? ''),
+      'Attempt-bound dispatch requires a main push and its positive GITHUB_RUN_ATTEMPT.');
+  }
   let releaseAttempt;
   if (sourceEvent === 'split-release') {
     const run = event.workflow_run;
@@ -55,8 +61,8 @@ function fromContext(env, event) {
       matchesSplitRelease(run, repo, repoId, sourceSha),
     'Split dispatch requires the completed same-repository release.yml main attempt in dispatch-pypi.yml.');
     releaseAttempt = { id, attempt, conclusion: run.conclusion };
-  } else if (sourceEvent !== 'standard') {
-    throw new Error('Dispatch source-event must be standard or split-release.');
+  } else if (sourceEvent !== 'standard' && sourceEvent !== 'push-attempt') {
+    throw new Error('Dispatch source-event must be standard, push-attempt, or split-release.');
   } else if (eventName === 'push') {
     requireValue(event.ref === MAIN && event.after === head && head === sourceSha &&
       event.deleted === false && event.forced === false,
@@ -71,7 +77,7 @@ function fromContext(env, event) {
   } else {
     throw new Error('Only an ordinary main push or its successful verify.yml completion may dispatch PyPI.');
   }
-  return { repo, repoId, tag, sourceSha, head, runId, token, releaseAttempt };
+  return { repo, repoId, tag, sourceSha, head, runId, token, releaseAttempt, pushAttempt };
 }
 
 function matchesSplitRelease(run, repo, repoId, sourceSha) {
@@ -160,7 +166,7 @@ async function previousRun(request, repoId, title, publishedAt) {
 }
 
 export async function dispatch(env, event, fetcher = globalThis.fetch) {
-  const { repo, repoId, tag, sourceSha, head, runId, token, releaseAttempt } = fromContext(env, event);
+  const { repo, repoId, tag, sourceSha, head, runId, token, releaseAttempt, pushAttempt } = fromContext(env, event);
   const request = makeRequest(fetcher, repo, token);
   const repository = await request('');
   requireValue(matchesRepository(repository, repo, repoId) &&
@@ -184,13 +190,15 @@ export async function dispatch(env, event, fetcher = globalThis.fetch) {
     await requireAssembly(request, releaseAttempt, repo, repoId, sourceSha, release.published_at);
   }
 
-  const title = `PyPI ${tag} @ ${sourceSha}`;
+  const title = `PyPI ${tag} @ ${sourceSha}` + (pushAttempt ? ` (${runId}:${pushAttempt})` : '');
   let id = await previousRun(request, repoId, title, release.published_at);
   const existing = id !== undefined;
   if (!existing) {
+    const inputs = { release_tag: tag, source_sha: sourceSha, release_run_id: runId };
+    if (pushAttempt) inputs.release_run_attempt = pushAttempt;
     const receipt = await request(`/actions/workflows/${WORKFLOW}/dispatches`, {
       ref: 'main',
-      inputs: { release_tag: tag, source_sha: sourceSha, release_run_id: runId },
+      inputs,
     });
     id = receipt.workflow_run_id;
   }
