@@ -207,7 +207,8 @@ The local platform supports extraction and lookup, not branch creation. Fixtures
 and validator success are not evidence of a hosted bot pull request, refreshed
 lockfiles, successful installation of proposed dependencies, or a merge gate.
 Consumer update pull requests must test actual proposed releases and
-regenerated locks.
+regenerated locks. Tests verify behaviour and never assert a dependency's
+exact version or pin, so a Renovate bump can merge once CI is green.
 
 After review and publication, consumers may extend this preset using Renovate's
 `github>Living-Proof-Labs/collaboration-guidelines:renovate-preset#TAG` syntax,
