@@ -299,6 +299,13 @@ test('published Living Proof Labs dependencies are unscheduled; third parties ke
     assert.deepEqual(rule.schedule, ['at any time'], sourceUrl);
     assert.equal(rule.prHourlyLimit, 0, sourceUrl);
   }
+  // PyPI pages may omit sourceUrl; match those packages by name (#204).
+  for (const depName of ['livingproof-common', 'livingproof-sim-mujoco', 'livingproof-capability-report', 'livingproof-verifier']) {
+    const rule = await resolved({depName, manager: 'pep621', datasource: 'pypi'});
+    assert.deepEqual(rule.schedule, ['at any time'], depName);
+    assert.equal(rule.prHourlyLimit, 0, depName);
+    assert.equal(rule.prConcurrentLimit, 0, depName);
+  }
   for (const dep of [
     {depName: 'actions/checkout'},
     {depName: 'go-task/setup-task'},
@@ -309,6 +316,9 @@ test('published Living Proof Labs dependencies are unscheduled; third parties ke
     {depName: 'pytest', sourceUrl: 'https://github.com/pytest-dev/pytest'},
     {depName: 'jsonschema', sourceUrl: 'https://github.com/python-jsonschema/jsonschema'},
     {depName: 'ruff', sourceUrl: 'https://github.com/astral-sh/ruff'},
+    {depName: 'numpy', manager: 'pep621', datasource: 'pypi'},
+    {depName: 'mujoco', manager: 'pep621', datasource: 'pypi'},
+    {depName: 'livingproof', manager: 'pep621', datasource: 'pypi'},
     {depName: 'Living-Proof-Labs-other/tool', sourceUrl: 'https://github.com/Living-Proof-Labs-other/tool'},
     {depName: 'ghcr.io/living-proof-labs-other/tool'},
     {depName: '@living-proof-labs-other/sdk', sourceUrl: 'https://github.com/other/sdk'},
@@ -346,6 +356,9 @@ test('published Living Proof Labs dependencies are unscheduled; third parties ke
   assert.equal(calcLimit([guidelines], 'prHourlyLimit'), 0);
   assert.equal(calcLimit([guidelines], 'prConcurrentLimit'), 0);
   assert.equal(calcLimit([guidelines], 'branchConcurrentLimit'), 0);
+  const commonPypi = await resolved({depName: 'livingproof-common', manager: 'pep621', datasource: 'pypi'});
+  assert.equal(calcLimit([commonPypi], 'prHourlyLimit'), 0);
+  assert.equal(calcLimit([commonPypi], 'prConcurrentLimit'), 0);
   const third = await resolved({depName: 'pytest', sourceUrl: 'https://github.com/pytest-dev/pytest'});
   assert.equal(calcLimit([third], 'prHourlyLimit'), 1);
   assert.equal(calcLimit([third], 'prConcurrentLimit'), 2);

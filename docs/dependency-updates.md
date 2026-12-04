@@ -81,6 +81,9 @@ The entry matches when any one of these is true:
 - The package name is a container image under `ghcr.io/living-proof-labs/`.
 - The package name is an npm package in the `@living-proof-labs` scope, which
   still matches when registry metadata has no GitHub source URL.
+- The package name starts with `livingproof-`. Living Proof packages on PyPI
+  that publish no GitHub source URL, such as `livingproof-common`, would
+  otherwise stay on the Monday schedule.
 - `sourceUrl` is under `https://github.com/Living-Proof-Labs/`. npm, pip, and
   other registries identify a package from this organization that way after
   lookup. Several matchers in one rule all have to match, so each alternative
