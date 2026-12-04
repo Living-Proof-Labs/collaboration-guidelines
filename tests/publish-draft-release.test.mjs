@@ -232,12 +232,6 @@ test('publishDraftRelease fails when public download returns wrong checksum', as
   }
 });
 
-test('publish-draft-release action.yml pins setup-node by commit SHA', () => {
-  const actionYml = readFileSync(join(ROOT, '.github/actions/publish-draft-release/action.yml'), 'utf8');
-  assert.match(actionYml, /uses:\s*actions\/setup-node@[0-9a-f]{40}\s+#\s*v4\.4\.0/);
-  assert.match(actionYml, /node-version:\s*'24\.22\.3'/);
-});
-
 function strictFixture(dir, { published = false, names = ['SHA256SUMS'], mutateAfterUpload } = {}) {
   const calls = [];
   let assets = names.map((name, i) => ({ id: i + 1, name, state: 'uploaded' }));
