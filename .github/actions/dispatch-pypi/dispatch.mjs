@@ -125,25 +125,38 @@ async function requireAssembly(request, releaseAttempt, repo, repoId, sourceSha,
   'The split release must have been published during its exact successful assemble job.');
 }
 
-function makeRequest(fetcher, repo, token) {
+// An idempotent GET that GitHub answers with a 5xx is retried with this backoff
+// before the hand-off fails. The dispatch POST and any non-5xx answer never retry.
+const GET_RETRY_DELAYS_MS = [1000, 2000, 4000];
+
+function sleepFor(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function makeRequest(fetcher, repo, token, sleep) {
   return async function request(path, body) {
     const method = body ? 'POST' : 'GET';
     let response;
-    try {
-      response = await fetcher(`https://api.github.com/repos/${repo}${path}`, {
-        method,
-        redirect: 'error',
-        signal: AbortSignal.timeout(15_000),
-        headers: {
-          Accept: 'application/vnd.github+json',
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          'X-GitHub-Api-Version': '2026-03-10',
-        },
-        body: body ? JSON.stringify(body) : undefined,
-      });
-    } catch {
-      throw new Error(`GitHub ${method} failed before a response. Inspect PyPI runs before retrying a dispatch.`);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        response = await fetcher(`https://api.github.com/repos/${repo}${path}`, {
+          method,
+          redirect: 'error',
+          signal: AbortSignal.timeout(15_000),
+          headers: {
+            Accept: 'application/vnd.github+json',
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'X-GitHub-Api-Version': '2026-03-10',
+          },
+          body: body ? JSON.stringify(body) : undefined,
+        });
+      } catch {
+        throw new Error(`GitHub ${method} failed before a response. Inspect PyPI runs before retrying a dispatch.`);
+      }
+      if (method !== 'GET' || response.status < 500 || response.status > 599 ||
+        attempt >= GET_RETRY_DELAYS_MS.length) break;
+      await sleep(GET_RETRY_DELAYS_MS[attempt]);
     }
     requireValue(response.status === 200, `GitHub ${method} returned HTTP ${response.status}. Inspect PyPI runs before retrying a dispatch.`);
     return response.json();
@@ -183,10 +196,10 @@ async function previousRun(request, repoId, title, publishedAt) {
   throw new Error('PyPI run search exceeded its limit. Inspect the receiver before dispatching.');
 }
 
-export async function dispatch(env, event, fetcher = globalThis.fetch) {
+export async function dispatch(env, event, fetcher = globalThis.fetch, { sleep = sleepFor } = {}) {
   const { repo, repoId, tag, sourceSha, head, runId, token, releaseAttempt, senderAttempt, verifyAttempt } =
     fromContext(env, event);
-  const request = makeRequest(fetcher, repo, token);
+  const request = makeRequest(fetcher, repo, token, sleep);
   const repository = await request('');
   requireValue(matchesRepository(repository, repo, repoId) &&
     repository.visibility === 'public' && repository.private === false,

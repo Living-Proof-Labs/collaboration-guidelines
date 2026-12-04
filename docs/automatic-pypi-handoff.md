@@ -73,7 +73,10 @@ the public, non-fork repository, default branch, source commit and immutable
 stable tag before making one dispatch. It rechecks current public visibility
 with GitHub rather than trusting only the original event. It reports the
 receiver run URL. A GitHub handoff error remains visible in the queue step;
-it cannot undo publication or change required verification.
+it cannot undo publication or change required verification. The action retries
+each read-only GitHub GET up to three times (after 1, 2 and 4 seconds) when
+GitHub answers with a 5xx. It never retries a 4xx, a transport failure or the
+dispatch POST.
 
 Use the per-release concurrency key so repeat senders do not overlap for the
 same release. Do not serialize different releases in one global concurrency

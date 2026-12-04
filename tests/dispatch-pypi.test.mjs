@@ -316,6 +316,7 @@ test('fails closed with an incomplete duplicate search and never retries an ambi
   for (const [name, reply] of [
     ['transport error', () => { throw new Error('secret-bearing cause'); }],
     ['API refused', () => ({ status: 422 })],
+    ['server error', () => ({ status: 502 })],
     ['ambiguous receipt', { workflow_run_id: 'anything-else' }],
   ]) {
     await t.test(name, async () => {
@@ -324,6 +325,54 @@ test('fails closed with an incomplete duplicate search and never retries an ambi
       assert.equal(calls.filter(({ method }) => method === 'POST').length, 1);
     });
   }
+});
+
+function recordedSleep() {
+  const delays = [];
+  return { delays, sleep: async ms => { delays.push(ms); } };
+}
+
+test('retries a transient 5xx on an idempotent GET with backoff, then dispatches once', async () => {
+  let attempts = 0;
+  const { delays, sleep } = recordedSleep();
+  const { calls, fetch } = mock({
+    [releasePath]: () => (++attempts < 3 ? { status: 502 } : { status: 200, json: async () => release }),
+  });
+  assert.deepEqual(await dispatch(env, push, fetch, { sleep }), { existing: false, runUrl });
+  assert.equal(calls.filter(({ path }) => path === releasePath).length, 3);
+  assert.deepEqual(delays, [1000, 2000]);
+  assert.equal(calls.filter(({ method }) => method === 'POST').length, 1);
+});
+
+test('gives up after bounded retries of a persistent 5xx GET and never dispatches', async () => {
+  const { delays, sleep } = recordedSleep();
+  const { calls, fetch } = mock({ [refPath]: () => ({ status: 503 }) });
+  await assert.rejects(dispatch(env, push, fetch, { sleep }), /HTTP 503\. Inspect PyPI runs/);
+  assert.equal(calls.filter(({ path }) => path === refPath).length, 4);
+  assert.deepEqual(delays, [1000, 2000, 4000]);
+  assert.ok(calls.every(({ method }) => method === 'GET'));
+});
+
+test('does not retry a 4xx GET', async () => {
+  const { delays, sleep } = recordedSleep();
+  const { calls, fetch } = mock({ [releasePath]: () => ({ status: 404 }) });
+  await assert.rejects(dispatch(env, push, fetch, { sleep }), /HTTP 404\. Inspect PyPI runs/);
+  assert.equal(calls.filter(({ path }) => path === releasePath).length, 1);
+  assert.deepEqual(delays, []);
+});
+
+test('a retried runs-list GET still finds an existing PyPI run and never posts', async () => {
+  let attempts = 0;
+  const { delays, sleep } = recordedSleep();
+  const { calls, fetch } = mock({
+    [listPath]: () => (++attempts === 1
+      ? { status: 502 }
+      : { status: 200, json: async () => ({ workflow_runs: [run] }) }),
+  });
+  assert.deepEqual(await dispatch(env, push, fetch, { sleep }), { existing: true, runUrl });
+  assert.equal(calls.filter(({ path }) => path === listPath).length, 2);
+  assert.deepEqual(delays, [1000]);
+  assert.ok(calls.every(({ method }) => method === 'GET'));
 });
 
 test('the public composite invokes the tested dispatcher with the job token and no checkout or upload', async () => {
