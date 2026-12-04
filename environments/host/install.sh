@@ -55,8 +55,7 @@ if ((${#packages[@]})); then
     chmod 755 /usr/sbin/policy-rc.d
     created_policy=true
   fi
-  apt-get update -qq
-  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${packages[@]}"
+  sh "$root/apt-install.sh" --no-install-recommends "${packages[@]}"
 fi
 if ! command -v task >/dev/null; then
   curl --fail --silent --show-error --location --retry 3 \
