@@ -549,3 +549,269 @@ test('verify-attempt never posts if GitHub cannot prove the exact Verify attempt
     });
   }
 });
+
+// --- a failed unrelated job must not block the dispatch of a published release (#208) ---
+//
+// livingproof-common v1.0.69: the release jobs succeeded, deploy-documentation
+// was refused as stale, the Verify run concluded failure and PyPI was never queued.
+// The opt-in `required-jobs` input gates on the jobs that built and published the
+// release instead of on the whole run's conclusion.
+
+const gateEnv = {
+  ...env, GITHUB_EVENT_NAME: 'workflow_run', DISPATCH_REQUIRED_JOBS: 'release, publish',
+};
+const gateRun = { ...verifiedEvent.workflow_run, id: 600, run_attempt: 1, status: 'completed' };
+const gateEvent = { ...verifiedEvent, workflow_run: { ...gateRun, conclusion: 'failure' } };
+const gatePath = '/actions/runs/600/attempts/1';
+const gateJobsPath = `${gatePath}/jobs`;
+const gateJob = name => ({
+  name, run_id: 600, run_attempt: 1, head_sha: sha, status: 'completed', conclusion: 'success',
+});
+const gateJobs = [gateJob('verify'), gateJob('release'), gateJob('publish'),
+  { ...gateJob('deploy-documentation'), conclusion: 'failure' }];
+const gateRoutes = {
+  [gatePath]: gateEvent.workflow_run,
+  [gateJobsPath]: { total_count: gateJobs.length, jobs: gateJobs },
+};
+
+test('a failed docs job still dispatches when the required release jobs succeeded', async () => {
+  const { calls, fetch } = mock(gateRoutes);
+  assert.deepEqual(await dispatch(gateEnv, gateEvent, fetch), { existing: false, runUrl });
+  assert.deepEqual(calls.map(({ path, method }) => [method, path]), [
+    ['GET', ''], ['GET', releasePath], ['GET', refPath], ['GET', gatePath], ['GET', gateJobsPath],
+    ['GET', listPath], ['POST', dispatchPath],
+  ]);
+  assert.equal(calls[4].query.get('per_page'), '100');
+  assert.deepEqual(calls[6].body,
+    { ref: 'main', inputs: { release_tag: tag, source_sha: sha, release_run_id: '500' } });
+});
+
+test('a successful Verify run dispatches with required jobs too', async () => {
+  const { fetch } = mock({
+    [gatePath]: { ...gateRun, conclusion: 'success' },
+    [gateJobsPath]: gateRoutes[gateJobsPath],
+  });
+  const event = { ...gateEvent, workflow_run: { ...gateRun, conclusion: 'success' } };
+  assert.deepEqual(await dispatch(gateEnv, event, fetch), { existing: false, runUrl });
+});
+
+test('without required-jobs a failed Verify run is still refused, exactly as before', async () => {
+  const { calls, fetch } = mock(gateRoutes);
+  await assert.rejects(dispatch({ ...gateEnv, DISPATCH_REQUIRED_JOBS: '' }, gateEvent, fetch),
+    /successful verify.yml/);
+  await assert.rejects(dispatch({ ...gateEnv, DISPATCH_REQUIRED_JOBS: undefined }, gateEvent, fetch),
+    /successful verify.yml/);
+  assert.equal(calls.length, 0);
+});
+
+test('required-jobs does not loosen the other checks on the Verify event', async t => {
+  const badRun = fields => ({ ...gateEvent, workflow_run: { ...gateEvent.workflow_run, ...fields } });
+  for (const [name, event, vars = {}] of [
+    ['cancelled run', badRun({ conclusion: 'cancelled' })],
+    ['skipped run', badRun({ conclusion: 'skipped' })],
+    ['run not completed', badRun({ status: 'in_progress', conclusion: null })],
+    ['wrong caller path', badRun({ path: '.github/workflows/other.yml' })],
+    ['non-push Verify', badRun({ event: 'pull_request' })],
+    ['non-main Verify', badRun({ head_branch: 'topic' })],
+    ['wrong Verify source', badRun({ head_sha: head })],
+    ['alternate repository', badRun({ head_repository: { ...repository, id: 321 } })],
+    ['crossed run id', badRun({ id: 500 })],
+    ['unsafe run id', badRun({ id: '600/../1' })],
+    ['no attempt', badRun({ run_attempt: undefined })],
+    ['nonterminal callback', { ...gateEvent, action: 'requested' }],
+    ['unprotected ref', gateEvent, { GITHUB_REF_PROTECTED: 'false' }],
+    ['fork', { ...gateEvent, repository: { ...repository, fork: true } }],
+    ['private event', { ...gateEvent, repository: { ...repository, private: true, visibility: 'private' } }],
+    ['other tag', gateEvent, { DISPATCH_TAG: 'v1.2.3-rc.1' }],
+    ['empty job name', gateEvent, { DISPATCH_REQUIRED_JOBS: 'release,,publish' }],
+    ['repeated job name', gateEvent, { DISPATCH_REQUIRED_JOBS: 'release,release' }],
+    ['control character in a job name', gateEvent, { DISPATCH_REQUIRED_JOBS: 'release\npublish' }],
+  ]) {
+    await t.test(name, async () => {
+      const { calls, fetch } = mock(gateRoutes);
+      await assert.rejects(dispatch({ ...gateEnv, ...vars }, event, fetch));
+      assert.equal(calls.length, 0);
+    });
+  }
+});
+
+test('never posts when GitHub cannot prove the exact attempt and every required job', async t => {
+  const jobsWith = jobs => ({ [gateJobsPath]: { total_count: jobs.length, jobs } });
+  const replace = (name, fields) => gateJobs.map(job => (job.name === name ? { ...job, ...fields } : job));
+  for (const [name, routes, message] of [
+    ['later rerun', { [gatePath]: { ...gateRun, conclusion: 'failure', run_attempt: 2 } }, /exact completed Verify/],
+    ['different run', { [gatePath]: { ...gateRun, conclusion: 'failure', id: 99 } }, /exact completed Verify/],
+    ['different conclusion', { [gatePath]: { ...gateRun, conclusion: 'success' } }, /exact completed Verify/],
+    ['different source', { [gatePath]: { ...gateRun, conclusion: 'failure', head_sha: head } }, /exact completed Verify/],
+    ['truncated job listing', { [gateJobsPath]: { total_count: 101, jobs: gateJobs } }, /complete Verify attempt jobs/],
+    ['missing release job', jobsWith(gateJobs.filter(job => job.name !== 'release')), /"release"/],
+    ['duplicate publish job', jobsWith([...gateJobs, gateJob('publish')]), /"publish"/],
+    ['failed release job', jobsWith(replace('release', { conclusion: 'failure' })), /"release"/],
+    ['skipped publish job', jobsWith(replace('publish', { conclusion: 'skipped' })), /"publish"/],
+    ['cancelled publish job', jobsWith(replace('publish', { conclusion: 'cancelled' })), /"publish"/],
+    ['unfinished publish job', jobsWith(replace('publish', { status: 'in_progress', conclusion: null })), /"publish"/],
+    ['job from another run', jobsWith(replace('release', { run_id: 99 })), /"release"/],
+    ['job from another attempt', jobsWith(replace('release', { run_attempt: 2 })), /"release"/],
+    ['job for another commit', jobsWith(replace('release', { head_sha: head })), /"release"/],
+  ]) {
+    await t.test(name, async () => {
+      const { calls, fetch } = mock({ ...gateRoutes, ...routes });
+      await assert.rejects(dispatch(gateEnv, gateEvent, fetch), message);
+      assert.ok(calls.every(({ method }) => method === 'GET'));
+    });
+  }
+});
+
+test('required-jobs leaves an ordinary main push unchanged', async () => {
+  const { calls, fetch } = mock();
+  assert.deepEqual(await dispatch({ ...env, DISPATCH_REQUIRED_JOBS: 'release,publish' }, push, fetch),
+    { existing: false, runUrl });
+  assert.deepEqual(calls.map(({ path }) => path), ['', releasePath, refPath, listPath, dispatchPath]);
+});
+
+test('the action exposes required-jobs, empty by default, and passes it to the sender', async () => {
+  const action = await readFile(new URL('../.github/actions/dispatch-pypi/action.yml', import.meta.url), 'utf8');
+  assert.match(action, /^ {2}required-jobs:\n(?: {4}.*\n)*? {4}default: ''$/m);
+  assert.match(action, /DISPATCH_REQUIRED_JOBS: \$\{\{ inputs\.required-jobs \}\}/);
+});
+
+// --- adversarial coverage of the required-jobs rule (#208, review of #209) ---
+//
+// The rule must stay an exact, case-sensitive name match: a prefix, substring,
+// differently cased or caller-qualified job name must never stand in for the
+// named job, and only a Verify run on its own main push may carry the input.
+
+test('required-jobs matches the exact job name only, never a prefix, substring, case variant or qualified name', async t => {
+  const only = (...jobs) => ({ [gateJobsPath]: { total_count: jobs.length, jobs } });
+  for (const [name, required, jobs] of [
+    ['prefix', 'release', [gateJob('release-docs'), gateJob('publish')]],
+    ['suffix', 'release', [gateJob('pre-release'), gateJob('publish')]],
+    ['substring', 'notes', [gateJob('release-notes-x'), gateJob('publish')]],
+    ['case variant', 'release', [gateJob('Release'), gateJob('publish')]],
+    ['trailing space in the job name', 'release', [gateJob('release '), gateJob('publish')]],
+    ['matrix cell for a bare name', 'build', [gateJob('build (amd64)'), gateJob('publish')]],
+    ['bare name for a matrix cell', 'build (amd64)', [gateJob('build'), gateJob('publish')]],
+    ['reusable caller name for a bare name', 'release', [gateJob('ci / release'), gateJob('publish')]],
+    ['bare name for a reusable caller name', 'ci / release', [gateJob('release'), gateJob('publish')]],
+  ]) {
+    await t.test(name, async () => {
+      const { calls, fetch } = mock({ ...gateRoutes, ...only(...jobs) });
+      await assert.rejects(dispatch({ ...gateEnv, DISPATCH_REQUIRED_JOBS: `${required},publish` }, gateEvent, fetch),
+        /must have succeeded exactly once/);
+      assert.ok(calls.every(({ method }) => method === 'GET'));
+    });
+  }
+});
+
+test('required-jobs accepts exact matrix and reusable-workflow job names and ignores look-alike failures', async () => {
+  const jobs = [gateJob('ci / release'), gateJob('build (amd64)'), gateJob('build (arm64)'),
+    { ...gateJob('release-docs'), conclusion: 'failure' }, gateJob('Release')];
+  const { calls, fetch } = mock({ ...gateRoutes, [gateJobsPath]: { total_count: jobs.length, jobs } });
+  assert.deepEqual(await dispatch({ ...gateEnv, DISPATCH_REQUIRED_JOBS: ' ci / release ,build (amd64),build (arm64)' },
+    gateEvent, fetch), { existing: false, runUrl });
+  assert.equal(calls.at(-1).method, 'POST');
+});
+
+test('a job name that contains a comma cannot be required and fails closed', async () => {
+  const jobs = [gateJob('build (3.12, linux)'), gateJob('publish')];
+  const { calls, fetch } = mock({ ...gateRoutes, [gateJobsPath]: { total_count: 2, jobs } });
+  await assert.rejects(dispatch({ ...gateEnv, DISPATCH_REQUIRED_JOBS: 'build (3.12, linux),publish' }, gateEvent, fetch),
+    /must have succeeded exactly once/);
+  assert.ok(calls.every(({ method }) => method === 'GET'));
+});
+
+test('required-jobs input edge cases: blank is the default rule, malformed or oversized refuses before any request', async t => {
+  for (const blank of [' ', '\t', '  \t ']) {
+    await t.test(`blank ${JSON.stringify(blank)} keeps the default rule`, async () => {
+      const { calls, fetch } = mock(gateRoutes);
+      await assert.rejects(dispatch({ ...gateEnv, DISPATCH_REQUIRED_JOBS: blank }, gateEvent, fetch), /successful verify.yml/);
+      assert.equal(calls.length, 0);
+    });
+  }
+  const many = Array.from({ length: 21 }, (_, index) => `job${index}`).join(',');
+  for (const [name, value] of [
+    ['only a comma', ','], ['trailing comma', 'release,'], ['leading comma', ',release'],
+    ['embedded tab', 'rel\tease'], ['too long a name', 'x'.repeat(101)], ['21 names', many],
+  ]) {
+    await t.test(name, async () => {
+      const { calls, fetch } = mock(gateRoutes);
+      await assert.rejects(dispatch({ ...gateEnv, DISPATCH_REQUIRED_JOBS: value }, gateEvent, fetch),
+        /required-jobs must be/);
+      assert.equal(calls.length, 0);
+    });
+  }
+});
+
+test('required-jobs never lets a non-push, non-Verify or non-terminal run conclusion through', async t => {
+  const badRun = fields => ({ ...gateEvent, workflow_run: { ...gateEvent.workflow_run, ...fields } });
+  for (const [name, event] of [
+    ['merge_group Verify', badRun({ event: 'merge_group' })],
+    ['workflow_dispatch Verify', badRun({ event: 'workflow_dispatch' })],
+    ['schedule Verify', badRun({ event: 'schedule' })],
+    ['workflow_run Verify', badRun({ event: 'workflow_run' })],
+    ['head repository name differs', badRun({ head_repository: { ...repository, full_name: 'Someone-Else/example-package' } })],
+    ['missing head repository', badRun({ head_repository: undefined })],
+    ['neutral run', badRun({ conclusion: 'neutral' })],
+    ['timed_out run', badRun({ conclusion: 'timed_out' })],
+    ['action_required run', badRun({ conclusion: 'action_required' })],
+    ['startup_failure run', badRun({ conclusion: 'startup_failure' })],
+    ['stale run', badRun({ conclusion: 'stale' })],
+    ['null conclusion', badRun({ conclusion: null })],
+    ['Verify run for the sender itself', badRun({ id: Number(gateEnv.GITHUB_RUN_ID) })],
+  ]) {
+    await t.test(name, async () => {
+      const { calls, fetch } = mock(gateRoutes);
+      await assert.rejects(dispatch(gateEnv, event, fetch));
+      assert.equal(calls.length, 0);
+    });
+  }
+});
+
+test('required-jobs never counts a neutral, timed-out or otherwise non-success required job', async t => {
+  for (const conclusion of ['neutral', 'timed_out', 'action_required', 'startup_failure', 'stale', null]) {
+    await t.test(String(conclusion), async () => {
+      const jobs = gateJobs.map(job => (job.name === 'release' ? { ...job, conclusion } : job));
+      const { calls, fetch } = mock({ ...gateRoutes, [gateJobsPath]: { total_count: jobs.length, jobs } });
+      await assert.rejects(dispatch(gateEnv, gateEvent, fetch), /"release"/);
+      assert.ok(calls.every(({ method }) => method === 'GET'));
+    });
+  }
+});
+
+test('required-jobs refuses an API error, a partial reply or a missing jobs list and never posts', async t => {
+  const status = code => () => ({ status: code, json: async () => ({}) });
+  for (const [name, routes] of [
+    ['attempt 404', { [gatePath]: status(404) }],
+    ['attempt 500', { [gatePath]: status(500) }],
+    ['attempt reply is empty', { [gatePath]: {} }],
+    ['jobs 404', { [gateJobsPath]: status(404) }],
+    ['jobs 403', { [gateJobsPath]: status(403) }],
+    ['jobs reply without a list', { [gateJobsPath]: { total_count: 0 } }],
+    ['jobs list is not an array', { [gateJobsPath]: { total_count: 1, jobs: { name: 'release' } } }],
+    ['jobs total_count missing', { [gateJobsPath]: { jobs: gateJobs } }],
+    ['100 of 150 jobs returned', { [gateJobsPath]: { total_count: 150, jobs: gateJobs } }],
+    ['jobs list holds a null entry and no release', { [gateJobsPath]: { total_count: 2, jobs: [null, gateJob('publish')] } }],
+  ]) {
+    await t.test(name, async () => {
+      const { calls, fetch } = mock({ ...gateRoutes, ...routes });
+      await assert.rejects(dispatch(gateEnv, gateEvent, fetch, { sleep: async () => {} }));
+      assert.ok(calls.every(({ method }) => method === 'GET'));
+    });
+  }
+});
+
+test('required-jobs is ignored for verify-attempt and split-release, which keep their own proof', async t => {
+  await t.test('verify-attempt still needs a successful Verify run', async () => {
+    const failed = { ...verifyEvent, workflow_run: { ...verifyRun, conclusion: 'failure' } };
+    const { calls, fetch } = mock({ [verifyPath]: failed.workflow_run,
+      '/actions/runs/401/attempts/2/jobs': { total_count: gateJobs.length, jobs: gateJobs.map(job => ({ ...job, run_id: 401, run_attempt: 2 })) } });
+    await assert.rejects(dispatch({ ...verifyEnv, DISPATCH_REQUIRED_JOBS: 'release,publish' }, failed, fetch));
+    assert.ok(calls.every(({ method }) => method === 'GET'));
+  });
+  await t.test('verify-attempt with a successful Verify run still dispatches', async () => {
+    const { calls, fetch } = mock({ [verifyPath]: { ...verifyRun, conclusion: 'success' },
+      '/actions/runs/401/attempts/2/jobs': { total_count: gateJobs.length, jobs: gateJobs.map(job => ({ ...job, run_id: 401, run_attempt: 2 })) } });
+    await dispatch({ ...verifyEnv, DISPATCH_REQUIRED_JOBS: 'release,publish' }, verifyEvent, fetch);
+    assert.equal(calls.at(-1).method, 'POST');
+  });
+});

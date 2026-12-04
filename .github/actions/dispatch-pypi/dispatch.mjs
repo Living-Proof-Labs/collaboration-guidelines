@@ -13,6 +13,7 @@ const DOCS_WORKFLOW = '.github/workflows/docs.yml';
 const VERIFY_WORKFLOW = '.github/workflows/verify.yml';
 const RELAY_WORKFLOW = '.github/workflows/dispatch-pypi.yml';
 const TERMINAL_RELEASE = new Set(['success', 'failure']);
+const JOB_NAME = /^[^\u0000-\u001f\u007f]{1,100}$/u;
 const RELEASE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 function requireValue(ok, message) {
@@ -29,7 +30,7 @@ function fromContext(env, event) {
     GITHUB_REF: ref, GITHUB_REF_PROTECTED: protectedRef, GITHUB_SHA: head,
     GITHUB_WORKFLOW_REF: workflowRef, GITHUB_EVENT_NAME: eventName, GITHUB_RUN_ID: runId,
     DISPATCH_TAG: tag, DISPATCH_SOURCE_SHA: sourceSha, DISPATCH_SOURCE_EVENT: sourceEvent = 'standard',
-    GH_TOKEN: token } = env;
+    DISPATCH_REQUIRED_JOBS: requiredJobsText = '', GH_TOKEN: token } = env;
   const repository = event.repository;
   requireValue(REPO.test(repo ?? '') && POSITIVE_ID.test(repoId ?? '') &&
     matchesRepository(repository, repo, repoId),
@@ -65,7 +66,9 @@ function fromContext(env, event) {
     'Verify-attempt dispatch requires the protected docs.yml assembly attempt and a distinct completed Verify attempt.');
     verifyAttempt = { id, attempt };
   }
+  const requiredJobs = parseRequiredJobs(requiredJobsText);
   let releaseAttempt;
+  let verifyJobs;
   if (sourceEvent === 'split-release') {
     const run = event.workflow_run;
     const id = String(run?.id);
@@ -82,6 +85,17 @@ function fromContext(env, event) {
     requireValue(event.ref === MAIN && event.after === head && head === sourceSha &&
       event.deleted === false && event.forced === false,
     'The verified release source must be the exact ordinary main push.');
+  } else if (eventName === 'workflow_run' && requiredJobs.length > 0) {
+    // The release and package jobs decide, not the whole run: an unrelated job
+    // (a docs deploy refused as stale) may fail the run after they succeeded.
+    const verify = event.workflow_run;
+    const id = String(verify?.id);
+    const attempt = String(verify?.run_attempt);
+    requireValue(event.action === 'completed' && POSITIVE_ID.test(id) && id !== runId &&
+      POSITIVE_ID.test(attempt) && verify.status === 'completed' &&
+      matchesVerify(verify, repo, repoId, sourceSha, TERMINAL_RELEASE),
+    'Dispatch requires the same repository’s completed verify.yml main push at the exact release SHA, successful or failed.');
+    verifyJobs = { id, attempt, conclusion: verify.conclusion, requiredJobs };
   } else if (eventName === 'workflow_run') {
     const verify = event.workflow_run;
     requireValue(event.action === 'completed' && matchesVerify(verify, repo, repoId, sourceSha),
@@ -89,11 +103,24 @@ function fromContext(env, event) {
   } else {
     throw new Error('Only an ordinary main push or its successful verify.yml completion may dispatch PyPI.');
   }
-  return { repo, repoId, tag, sourceSha, head, runId, token, releaseAttempt, senderAttempt, verifyAttempt };
+  return { repo, repoId, tag, sourceSha, head, runId, token, releaseAttempt, senderAttempt, verifyAttempt, verifyJobs };
 }
 
-function matchesVerify(run, repo, repoId, sourceSha) {
-  return run?.event === 'push' && run.path === VERIFY_WORKFLOW && run.conclusion === 'success' &&
+// DISPATCH_REQUIRED_JOBS: comma-separated exact job names. Empty keeps the
+// original rule (the whole Verify run must be successful).
+function parseRequiredJobs(text) {
+  if (text.trim() === '') return [];
+  const names = text.split(',').map(name => name.trim());
+  requireValue(names.length <= 20 && names.every(name => JOB_NAME.test(name)) &&
+    new Set(names).size === names.length,
+  'required-jobs must be a comma-separated list of up to 20 distinct, non-empty job names.');
+  return names;
+}
+
+const SUCCESS_ONLY = new Set(['success']);
+
+function matchesVerify(run, repo, repoId, sourceSha, conclusions = SUCCESS_ONLY) {
+  return run?.event === 'push' && run.path === VERIFY_WORKFLOW && conclusions.has(run.conclusion) &&
     run.head_branch === 'main' && run.head_sha === sourceSha &&
     String(run.head_repository?.id) === repoId && run.head_repository?.full_name === repo;
 }
@@ -123,6 +150,29 @@ async function requireAssembly(request, releaseAttempt, repo, repoId, sourceSha,
     RELEASE_TIME.test(job.started_at ?? '') && RELEASE_TIME.test(job.completed_at ?? '') &&
     job.started_at <= publishedAt && publishedAt <= job.completed_at,
   'The split release must have been published during its exact successful assemble job.');
+}
+
+// The Verify run may have failed in a job that does not produce the release, so
+// GitHub must confirm the exact attempt, and every required job in it must have
+// succeeded for the same commit.
+async function requireVerifyJobs(request, { id, attempt, conclusion, requiredJobs }, repo, repoId, sourceSha) {
+  const path = `/actions/runs/${id}/attempts/${attempt}`;
+  const run = await request(path);
+  requireValue(String(run?.id) === id && String(run.run_attempt) === attempt &&
+    run.status === 'completed' && run.conclusion === conclusion &&
+    matchesVerify(run, repo, repoId, sourceSha, TERMINAL_RELEASE),
+  'GitHub did not confirm the exact completed Verify main push attempt for this release.');
+  const list = await request(`${path}/jobs?per_page=100`);
+  requireValue(Array.isArray(list?.jobs) && list.total_count === list.jobs.length,
+    'GitHub did not return a complete Verify attempt jobs list.');
+  for (const name of requiredJobs) {
+    const matches = list.jobs.filter(job => job?.name === name);
+    const job = matches[0];
+    requireValue(matches.length === 1 && String(job.run_id) === id &&
+      String(job.run_attempt) === attempt && job.head_sha === sourceSha &&
+      job.status === 'completed' && job.conclusion === 'success',
+    `The required job "${name}" must have succeeded exactly once in the exact Verify attempt.`);
+  }
 }
 
 // An idempotent GET that GitHub answers with a 5xx is retried with this backoff
@@ -197,8 +247,8 @@ async function previousRun(request, repoId, title, publishedAt) {
 }
 
 export async function dispatch(env, event, fetcher = globalThis.fetch, { sleep = sleepFor } = {}) {
-  const { repo, repoId, tag, sourceSha, head, runId, token, releaseAttempt, senderAttempt, verifyAttempt } =
-    fromContext(env, event);
+  const { repo, repoId, tag, sourceSha, head, runId, token, releaseAttempt, senderAttempt, verifyAttempt,
+    verifyJobs } = fromContext(env, event);
   const request = makeRequest(fetcher, repo, token, sleep);
   const repository = await request('');
   requireValue(matchesRepository(repository, repo, repoId) &&
@@ -220,6 +270,10 @@ export async function dispatch(env, event, fetcher = globalThis.fetch, { sleep =
 
   if (releaseAttempt) {
     await requireAssembly(request, releaseAttempt, repo, repoId, sourceSha, release.published_at);
+  }
+
+  if (verifyJobs) {
+    await requireVerifyJobs(request, verifyJobs, repo, repoId, sourceSha);
   }
 
   if (verifyAttempt) {

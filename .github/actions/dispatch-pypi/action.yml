@@ -14,6 +14,15 @@ inputs:
       verify-attempt for attempt-bound docs.yml assembly after Verify, or split-release for a completed release.yml relay.
     required: false
     default: standard
+  required-jobs:
+    description: >-
+      Optional comma-separated exact names of the jobs that built and published the release. Applies only
+      to a Verify completion (workflow_run) with source-event standard. When set, that Verify run may
+      conclude success or failure, so an unrelated job such as a docs deploy cannot block the dispatch;
+      GitHub must then confirm that each named job succeeded exactly once in that exact attempt for the
+      release commit. Empty (the default) keeps requiring a successful Verify run.
+    required: false
+    default: ''
 outputs:
   run-url:
     description: The queued or existing PyPI workflow run, not a publication result.
@@ -32,5 +41,6 @@ runs:
         DISPATCH_TAG: ${{ inputs.tag }}
         DISPATCH_SOURCE_SHA: ${{ inputs.source-sha }}
         DISPATCH_SOURCE_EVENT: ${{ inputs.source-event }}
+        DISPATCH_REQUIRED_JOBS: ${{ inputs.required-jobs }}
         GH_TOKEN: ${{ github.token }}
       run: node "$DISPATCH_ACTION_PATH/dispatch.mjs"
