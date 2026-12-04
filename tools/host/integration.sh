@@ -46,6 +46,24 @@ run_case setup-restores-task-path docker run --rm living-proof-host:local bash -
   /usr/local/bin/task --version
   command -v glab
 '
+# Fresh Ubuntu 24.04 with archive.ubuntu.com unreachable must still install, then
+# restore the image's own sources. debian13 uses the same runner but a different
+# base; this check is the Ubuntu outage path in #175.
+if [[ ${HOST_DISTRO:-ubuntu24.04} == ubuntu24.04 ]]; then
+  base=$(awk -F= '/^ARG HOST_BASE=ubuntu:24.04@/ {print $2}' environments/host/Dockerfile)
+  run_case apt-fallback-when-archive-blocked docker run --rm \
+    --add-host archive.ubuntu.com:127.0.0.1 \
+    --add-host security.ubuntu.com:127.0.0.1 \
+    -v "$PWD/environments/host/apt-install.sh:/apt-install.sh:ro" \
+    "$base" \
+    bash -ec '
+      sh /apt-install.sh --no-install-recommends python3 2>/tmp/apt-install.err
+      python3 -c "import sys; print(sys.version)"
+      grep -F "using mirror http" /tmp/apt-install.err
+      grep -F "URIs: http://archive.ubuntu.com/ubuntu/" /etc/apt/sources.list.d/ubuntu.sources
+      ! grep -F azure /etc/apt/sources.list.d/ubuntu.sources
+    '
+fi
 # Explicitly reuses the existing authorized daemon. It is NOT a new nested daemon.
 run_case daemon-and-container docker run --rm --mount "type=bind,src=$socket,dst=/var/run/docker.sock" living-proof-host:local bash /opt/living-proof-host/check.sh smoke
 run_case compose-and-buildx docker run --rm --mount "type=bind,src=$socket,dst=/var/run/docker.sock" living-proof-host:local bash -ec '
