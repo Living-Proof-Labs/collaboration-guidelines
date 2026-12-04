@@ -91,7 +91,7 @@ exact names of the jobs that built and published the release:
       with:
         tag: ${{ needs.publish-release.outputs.tag }}
         source-sha: ${{ needs.publish-release.outputs.source-sha }}
-        required-jobs: release,publish
+        required-jobs: release / release,publish
 ```
 
 With it, the same-repository main-push `verify.yml` run may conclude `success` or
@@ -106,6 +106,30 @@ today's behaviour. The caller's own `if` must also accept a failed Verify run
 (`conclusion` of `success` or `failure`) before the action runs. Adopt it by
 repinning to a release that has the input; a consumer that does not set it is
 unaffected.
+
+Each name must match the job name exactly as GitHub reports it for a real run
+of the consumer's Verify workflow, case included. A job that calls a reusable
+workflow is reported as `caller / job`, for example `release / release`, not
+`release`, and a matrix job as `build (amd64)`, not `build`. A name that does
+not match any job never dispatches. Copy the names from a real run's job list.
+
+The input is a comma-separated list, so it has limits, and a list that breaks
+any of them refuses the dispatch before any request to GitHub:
+
+- At most 20 names, and no name repeated.
+- Each name is 1 to 100 characters long after the spaces around it are trimmed,
+  and contains no control characters.
+- A name cannot contain a comma, because a comma ends the name. A job whose
+  reported name has one, such as a multi-value matrix cell like
+  `build (amd64, ubuntu-24.04)`, cannot be required. Name a different job that
+  proves the release, or give the job its own `name:` without a comma.
+
+A receiver that is not updated to the same rule refuses the dispatch: it fails
+closed. Without the input a receiver requires the original Verify run to have
+concluded `success`, so a failed run's dispatch is refused there and the
+release does not reach the index. Update the sender and the receiver together:
+the receiver reads the same original attempt's job list from GitHub and checks
+the same named jobs, as in the receiver steps below.
 
 Use the per-release concurrency key so repeat senders do not overlap for the
 same release. Do not serialize different releases in one global concurrency
@@ -171,7 +195,10 @@ proof. In the read-only preparation job:
    SHA, with the correct same-repository main event and successful verification
    and publication jobs. Check job success rather than requiring an already
    completed workflow: dispatch is part of that run. For a `workflow_run`
-   consumer, verify the original successful main-push run at the release SHA.
+   consumer, verify the original main-push run at the release SHA: it concluded
+   `success`, or, when the sender sets `required-jobs`, it may have concluded
+   `failure` as long as each of those jobs succeeded exactly once in that exact
+   attempt for the release commit.
 2. Resolve the tag to that commit and confirm it is an ancestor of protected
    main. Require a public immutable non-prerelease GitHub release. Download the
    exact expected wheel(s), source archive and checksum manifest. Validate the
