@@ -361,6 +361,20 @@ test('does not retry a 4xx GET', async () => {
   assert.deepEqual(delays, []);
 });
 
+test('a retried runs-list GET still finds an existing PyPI run and never posts', async () => {
+  let attempts = 0;
+  const { delays, sleep } = recordedSleep();
+  const { calls, fetch } = mock({
+    [listPath]: () => (++attempts === 1
+      ? { status: 502 }
+      : { status: 200, json: async () => ({ workflow_runs: [run] }) }),
+  });
+  assert.deepEqual(await dispatch(env, push, fetch, { sleep }), { existing: true, runUrl });
+  assert.equal(calls.filter(({ path }) => path === listPath).length, 2);
+  assert.deepEqual(delays, [1000]);
+  assert.ok(calls.every(({ method }) => method === 'GET'));
+});
+
 test('the public composite invokes the tested dispatcher with the job token and no checkout or upload', async () => {
   const action = await readFile(new URL('../.github/actions/dispatch-pypi/action.yml', import.meta.url), 'utf8');
   assert.match(action, /GH_TOKEN: \$\{\{ github\.token \}\}/);
