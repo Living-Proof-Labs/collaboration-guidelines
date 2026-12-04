@@ -108,14 +108,27 @@ The internal match needs Renovate 44.115.0 or later. `$matchRegexOrGlob`
 shipped in that release. An older runner logs a warning and treats the rule as
 not matching, so those dependencies stay on the Monday schedule.
 
-## Python version constraint
+## Python dependency ranges
 
-`rangeStrategy` is `pin` for the repository. A `pep621` `requires-python`
-constraint uses `auto` instead. Pin would rewrite `>=3.11` to an exact
-interpreter such as `==3.15.2` and drop 3.11 through 3.14. `auto` leaves the
-range, and lookup then proposes no update. Other pep621 dependencies stay
-pinned. This rule sits ahead of the internal schedule rule. That later rule
-does not set `rangeStrategy`, and this rule does not set `schedule`.
+Libraries declare `>=` floors in `pyproject.toml`, and `uv.lock` pins the exact
+versions, so builds stay repeatable. An exact `==` pin in a published library
+conflicts with every other package that needs a different release of the same
+dependency, so declarations stay ranges (#212).
+
+`rangeStrategy` is `pin` for the repository, but every `pep621` dependency uses
+`update-lockfile`. When a release satisfies the declared range, Renovate leaves
+the declaration alone and moves the version in `uv.lock`. It edits the
+declaration only when a release falls outside the range. Pin would rewrite
+`>=1.0.75` to `==1.0.79`. An existing `==` declaration is not converted to a
+range; each repository changes its own declarations to `>=`.
+
+A `pep621` `requires-python` constraint uses `auto` instead. Pin would rewrite
+`>=3.11` to an exact interpreter such as `==3.15.2` and drop 3.11 through 3.14.
+`auto` leaves the range, and lookup then proposes no update. The
+`update-lockfile` rule sits ahead of the requires-python rule, and both sit
+ahead of the internal schedule rule. That later rule does not set
+`rangeStrategy`, and these rules do not set `schedule`. `pip-compile` keeps the
+repository `pin`.
 
 ## Node engine constraint
 

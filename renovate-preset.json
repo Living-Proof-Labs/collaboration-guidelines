@@ -44,6 +44,11 @@
       "rangeStrategy": "auto"
     },
     {
+      "description": "Python dependencies keep their declared ranges, so a >= floor stays >= and uv.lock carries the exact versions. update-lockfile refreshes the lock for in-range releases and edits the declaration only when a release falls outside it. Pin would rewrite >=1.0.75 to ==1.0.79. This rule sits ahead of the requires-python rule, which keeps auto.",
+      "matchManagers": ["pep621"],
+      "rangeStrategy": "update-lockfile"
+    },
+    {
       "description": "Keep requires-python as a range. Pin would rewrite >=3.11 to an exact interpreter and drop older supported versions.",
       "matchManagers": ["pep621"],
       "matchDepTypes": ["requires-python"],
