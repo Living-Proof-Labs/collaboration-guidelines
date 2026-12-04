@@ -78,6 +78,35 @@ each read-only GitHub GET up to three times (after 1, 2 and 4 seconds) when
 GitHub answers with a 5xx. It never retries a 4xx, a transport failure or the
 dispatch POST.
 
+### Do not let an unrelated job block the dispatch
+
+By default a Verify completion must itself be successful. That also drops a
+published release when a job that has nothing to do with the release fails
+afterwards, for example a docs deploy refused because `main` moved (the
+`livingproof-common` v1.0.69 run). Set the optional `required-jobs` input to the
+exact names of the jobs that built and published the release:
+
+```yaml
+    - uses: Living-Proof-Labs/collaboration-guidelines/.github/actions/dispatch-pypi@RELEASE_TAG
+      with:
+        tag: ${{ needs.publish-release.outputs.tag }}
+        source-sha: ${{ needs.publish-release.outputs.source-sha }}
+        required-jobs: release,publish
+```
+
+With it, the same-repository main-push `verify.yml` run may conclude `success` or
+`failure` (never `cancelled` or `skipped`). The action asks GitHub for that exact
+run attempt and its complete job list, and each named job must have succeeded
+exactly once, in that attempt, for the release commit. Every other check is
+unchanged: the actor and repository, protected main, the exact source commit,
+the immutable stable tag, the existing-run guard and the receiver's own checks.
+The input applies only to a `workflow_run` Verify completion with
+`source-event: standard`; an ordinary main push ignores it. Leaving it empty keeps
+today's behaviour. The caller's own `if` must also accept a failed Verify run
+(`conclusion` of `success` or `failure`) before the action runs. Adopt it by
+repinning to a release that has the input; a consumer that does not set it is
+unaffected.
+
 Use the per-release concurrency key so repeat senders do not overlap for the
 same release. Do not serialize different releases in one global concurrency
 group: GitHub can replace a group's pending run. The sender looks for a
