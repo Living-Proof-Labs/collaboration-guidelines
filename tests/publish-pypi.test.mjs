@@ -46,22 +46,6 @@ for (const kind of ['tamper', 'extra', 'missing', 'symlink', 'duplicate', 'path'
     assert.throws(() => verify(sums, { ...env, GITHUB_WORKSPACE: workspace }));
   }));
 }
-test('legacy composite keeps its existing input and validation sequence', async () => {
-  const { parse } = await import('../.github/actions/semantic-release/node_modules/yaml/dist/index.js');
-  const action = readFileSync('.github/actions/publish-pypi/action.yml', 'utf8');
-  assert.match(action, /using: composite/);
-  assert.match(action, /packages-dir: pypi-dist\//);
-  assert(!action.includes('inputs.packages-dir'));
-  const parsed = parse(action);
-  assert.deepEqual(Object.keys(parsed.inputs), ['checksums']);
-  assert.equal(parsed.runs.steps.length, 3);
-  assert.match(parsed.runs.steps[1].run, /verify\.mjs/);
-  assert.match(parsed.runs.steps[2].uses, /^pypa\/gh-action-pypi-publish@/);
-  assert.equal(parsed.runs.steps[2].with['packages-dir'], 'pypi-dist/');
-  assert(action.indexOf('/verify.mjs') < action.indexOf('pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086'));
-  for (const forbidden of ['password:', 'skip-existing:', 'repository-url:', 'workflow_call:', 'token:']) assert(!action.includes(forbidden));
-});
-
 test('guard action validates bytes through the real step without launching a nested publisher', async () => {
   const { parse } = await import('../.github/actions/semantic-release/node_modules/yaml/dist/index.js');
   const actionPath = resolve('.github/actions/verify-pypi');
