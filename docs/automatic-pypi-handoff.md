@@ -91,7 +91,7 @@ exact names of the jobs that built and published the release:
       with:
         tag: ${{ needs.publish-release.outputs.tag }}
         source-sha: ${{ needs.publish-release.outputs.source-sha }}
-        required-jobs: release,publish
+        required-jobs: release / release,publish
 ```
 
 With it, the same-repository main-push `verify.yml` run may conclude `success` or
@@ -112,6 +112,17 @@ of the consumer's Verify workflow, case included. A job that calls a reusable
 workflow is reported as `caller / job`, for example `release / release`, not
 `release`, and a matrix job as `build (amd64)`, not `build`. A name that does
 not match any job never dispatches. Copy the names from a real run's job list.
+
+The input is a comma-separated list, so it has limits, and a list that breaks
+any of them refuses the dispatch before any request to GitHub:
+
+- At most 20 names, and no name repeated.
+- Each name is 1 to 100 characters long after the spaces around it are trimmed,
+  and contains no control characters.
+- A name cannot contain a comma, because a comma ends the name. A job whose
+  reported name has one, such as a multi-value matrix cell like
+  `build (amd64, ubuntu-24.04)`, cannot be required. Name a different job that
+  proves the release, or give the job its own `name:` without a comma.
 
 A receiver that is not updated to the same rule refuses the dispatch: it fails
 closed. Without the input a receiver requires the original Verify run to have
