@@ -31,7 +31,7 @@ const image = { manager: 'dockerfile', datasource: 'docker', depType: 'final', p
 const tooling = { manager: 'npm', datasource: 'npm', depType: 'devDependencies', packageName: '@living-proof-labs/tooling', updateType: 'major' };
 const guidance = { manager: 'github-actions', datasource: 'github-tags', depType: 'action', packageName: publisher, updateType: 'major' };
 const thirdParty = { ...common, packageName: 'numpy' };
-const apply = (config, dep) => applyPackageRules({ ...config, ...dep, depName: dep.packageName }, 'batch pilot');
+const apply = (config, dep) => applyPackageRules({ ...config, ...dep, depName: dep.packageName }, 'batching policy');
 
 function mockRead(t) {
   t.mock.method(GithubHttp.prototype, 'getJsonUnchecked', async (path, {baseUrl}) => {
@@ -52,8 +52,8 @@ async function load(level, local = {}) {
 }
 
 // The Java JUnit consumer ingests test cases inside a named suite.
-describe('Opt-in internal dependency batching', () => {
-test('all pilot levels resolve from one exact ref and keep external schedules and managers', async (t) => {
+describe('Internal dependency batching', () => {
+test('all batching levels resolve from one exact ref and keep external schedules and managers', async (t) => {
   mockRead(t);
   t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 7) }); // Monday UTC
 
@@ -161,7 +161,7 @@ test('alert updates bypass the routine schedule and group, with native PR protec
   assert.equal(isScheduledNow(branches[0]), true);
 });
 
-test('base-only stays immediate and a later MuJoCo-style rule defeats batching until removed', async (t) => {
+test('base-only stays immediate and a later local rule defeats batching until removed', async (t) => {
   mockRead(t);
   // Only the deliberate bare PyPI project addition differs from the base's publisher classifier.
   const batch = JSON.parse(readFileSync(files[2], 'utf8')).packageRules[0];

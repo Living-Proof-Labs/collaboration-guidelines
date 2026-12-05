@@ -8,8 +8,8 @@ Renovate is operating across the organization; rollout and remaining coverage
 are tracked in [#19](https://github.com/Living-Proof-Labs/collaboration-guidelines/issues/19).
 A configuration file alone does not install the bot or prove hosted acceptance.
 
-- **Our releases by default:** eligible on the next hosted bot run, without a
-  weekly window or pull request rate caps. The batching pilot is explicit opt-in.
+- **Our releases:** batch routine internal updates twice daily by
+  [dependency level](#batch-internal-updates-twice-daily).
 - **External dependencies:** new updates are eligible before 06:00 UTC on Mondays,
   limited to two concurrent pull requests and one new pull request per hour.
 - **Non-major updates:** automerge under GitHub's configured merge rules, using
@@ -65,12 +65,14 @@ passing dependency update.
 
 ## Releases we publish
 
-The last `packageRules` entry clears the Monday schedule for a dependency we
-publish. `schedule` is not a mergeable option, so `["at any time"]` replaces
-`["before 6am on monday"]` instead of being appended to it. Renovate treats
+In the base preset, the last `packageRules` entry clears the Monday schedule
+for a dependency we publish. The level preset then applies the required
+internal batching schedule. `schedule` is not a mergeable option, so
+`["at any time"]` replaces `["before 6am on monday"]` instead of appending to it.
+Renovate treats
 `at any time` as no schedule, so the Monday window does not skip the update.
-Mend Renovate still picks it up on the next run. The setting does not start
-that run. The entry stays last: the earlier
+Without the level preset, Mend Renovate can pick it up on the next run.
+The setting does not start that run. The base entry stays last: the earlier
 collaboration-guidelines rule does not set `schedule`, and a later rule that
 did would put the Monday window back.
 
@@ -108,83 +110,23 @@ The internal match needs Renovate 44.115.0 or later. `$matchRegexOrGlob`
 shipped in that release. An older runner logs a warning and treats the rule as
 not matching, so those dependencies stay on the Monday schedule.
 
-## Twice-daily internal batching pilot
+## Batch internal updates twice daily
 
-The base preset stays unchanged. Only the pilot repository replaces its existing
-`renovate-preset#TAG` reference with exactly one level below, keeping all other
-presets, managers, and compatibility rules. Use the same published release tag
-for the whole config; the level resolves both its base and its schedule from
-that same tag. Do not add a second level or combine it with the base reference.
+Group routine internal package, image, tooling, and guidance updates into one
+pull request per repository, with two daily windows in Perth time. Every
+downstream repository must adopt the published batching preset for its
+dependency level. Publish the shared presets first, then update each
+repository through its usual reviewed pull request. The base preset is a
+building block, not an alternative policy.
 
-```json
-{
-  "extends": [
-    "github>Living-Proof-Labs/collaboration-guidelines:renovate-batching/consumers#TAG"
-  ]
-}
-```
+Select a versioned `renovate-batching/<level>` preset. Stagger the windows by
+release dependency: `roots`, `consumers`, `image`, then `leaves`. Windows govern
+when routine branches can open or refresh, not how often the bot runs or when
+GitHub merges them.
 
-Use `TAG` only as a placeholder for an existing release containing the pilot.
-The four-hour windows start two hours apart and are listed in Perth local time
-(AWST, UTC+08:00). Start times are inclusive and end times are exclusive.
-The rule expresses those windows in UTC without changing the external schedule.
-
-<!-- markdownlint-disable MD013 -->
-
-| Level | Daily windows in Australia/Perth | Candidate repositories, based on release dependencies |
-| --- | --- | --- |
-| `roots` | 08:00–12:00 and 20:00–00:00 | Collaboration Guidelines, Living Proof Common, Robot Capability Specs (Scenario Parameters), base Evaluator contract |
-| `consumers` | 10:00–14:00 and 22:00–02:00 | MuJoCo, Gazebo, Capability Report, Verifier, and evaluator implementations whose released wheels are inputs to the Living Proof image |
-| `image` | 12:00–16:00 and 00:00–04:00 | Living Proof, whose shared images stage the released Python packages |
-| `leaves` | 14:00–18:00 and 02:00–06:00 | Capability Action and robot repositories consuming released Action, tooling or image |
-
-<!-- markdownlint-enable MD013 -->
-
-These are candidates, not an org rollout or an enforced dependency graph.
-Confirm each repository's production pins and build path before adopting.
-For example, Capability Report and MuJoCo release packages consumed by Living
-Proof's image, so they cannot simply be placed after the image based on which
-image their development or CI uses. A development-image pin should not by
-itself trigger another package release in that cycle. Track that separately;
-this preset does not change release classification.
-
-All eligible routine internal Python, container, tooling and guidance pins go
-in one named group, including a run with just one eligible update. The group
-uses the base publisher match plus the exact `livingproof` PyPI project, whose
-registry metadata does not advertise a source URL. External dependencies retain
-Monday UTC eligibility and ordinary limits. Python range strategies are not
-changed. The dedicated docs-brand lane remains separate. Native vulnerability
-alert PRs bypass the normal group and windows; GitHub protection still applies.
-A routine upgrade that happens to include a security fix is not itself a native
-alert. No manager is enabled or disabled by opting in.
-
-The windows constrain normal branch creation and, with `updateNotScheduled:
-false` on the internal group, routine branch refreshes. An explicit dashboard
-request or rebase can override that behavior. Hosted Mend polling and CI are
-independent of the schedule. GitHub may merge the PR after protections and the
-required queue pass, including outside the window. A window may be missed, or
-the group can open again after merging in the same window if another update
-arrives. The windows are not a promise of one PR per wave, a specific merge
-time, or a downstream release completing within that half-day.
-
-Start with MuJoCo on `consumers`. The later local PyPI `schedule: ["at any time"]`
-rule currently overrides the shared rule in MuJoCo. Remove that redundant
-internal-PyPI rule or align it to the shared policy in the pilot PR. Preserve its
-external compatibility rules and manager list. Inspect the *effective* final
-configuration, not just the top-level `extends`, for both Python packages and
-images. Check hosted extraction and one actual grouped PR with correct lock
-updates and required checks before considering another repository. Observe the
-image and leaf stages only after the initial pilot succeeds.
-
-For a comparable seven-day baseline and seven-day pilot, record daily routine
-internal Renovate PRs merged, actual GitHub/PyPI/image releases, Actions job
-minutes for those PRs and releases, and elapsed time from an upstream eligible
-release to its consumer proposal and merge. Report the median and longest lag,
-missed windows and any security alert delay separately. Note hosted runs that
-did not enter a window; do not infer a scheduling failure from no update alone.
-If lag, security response, or CI failures worsen, restore the previous base-only
-preset reference and any changed local override through a normal reviewed PR.
-No App, branch protection, or published tag changes are needed to roll back.
+Vulnerability alerts stay separate and unscheduled. External updates keep their
+existing schedule. All updates still go through required checks and the
+configured merge queue. Track adoption in [#215](https://github.com/Living-Proof-Labs/collaboration-guidelines/issues/215).
 
 ## Python dependency ranges
 
@@ -304,12 +246,17 @@ Consumer update pull requests must test actual proposed releases and
 regenerated locks. Tests verify behaviour and never assert a dependency's
 exact version or pin, so a Renovate bump can merge once CI is green.
 
-After review and publication, consumers may extend this preset using Renovate's
-`github>Living-Proof-Labs/collaboration-guidelines:renovate-preset#TAG` syntax,
-replacing `TAG` with the full published release containing this file. `v4.2.2`
-does not contain it. Do not adopt a branch or guessed future release. The preset
-is deliberately not named `renovate.json`, so merging it does not activate
-repository onboarding. Test downstream annotations in a separate reviewed PR.
+After publication, consumers extend the matching level with Renovate's
+syntax, replacing `LEVEL` and `TAG` with the dependency level and a published tag:
+
+```text
+github>Living-Proof-Labs/collaboration-guidelines:renovate-batching/LEVEL#TAG
+```
+
+Replace the base preset reference rather than adding the level alongside it.
+Keep local managers and compatibility rules, and remove later schedule overrides
+that conflict with the policy. Test the effective configuration in the consumer's
+reviewed pull request. Publishing the preset does not activate any consumer.
 
 Mend-hosted Renovate runs the installed service. Repository owners and agents
 review its proposals using the normal contribution process. This preset does
