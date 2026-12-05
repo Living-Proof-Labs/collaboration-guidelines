@@ -131,15 +131,16 @@ configured merge queue. Track adoption in [#215](https://github.com/Living-Proof
 ## Update by hand when you need to
 
 Renovate keeps a repository up to date while nobody is active on it. Nobody is
-ever blocked by Renovate. Whoever is working in a repository can update any
-dependency to the version the work needs, by hand, in the normal pull request.
+ever blocked by Renovate. Whoever is working in a repository is expected to
+update any dependency the work needs, by hand, in the normal pull request.
 Do not wait for a schedule window, a batch or a Renovate branch (decided
 2026-12-05).
 
 If the manual update is needed because Renovate failed, open an issue for that
 failure and reference the failing Renovate pull request if there is one. We
 want Renovate to work so nobody has to update by hand, but fixing it does not
-block the work.
+block the work. A reviewer flags a manual update made because Renovate failed if
+it has no such issue.
 
 A manual update follows the same rules as a Renovate one:
 
@@ -148,11 +149,13 @@ A manual update follows the same rules as a Renovate one:
 - Keep `>=` floors in `pyproject.toml` at the true minimum. Never raise a floor
   just because a newer release exists. Edit `pyproject.toml` only when the code
   genuinely needs a new minimum, and say why in the pull request. See
-  [Python dependency ranges](#python-dependency-ranges).
-- Bring the branch up to date by merging `main` in. Never rebase or force-push.
+  [Python dependency ranges](#python-dependency-ranges). A reviewer flags any
+  `pyproject.toml` change in a dependency update pull request unless the code
+  genuinely needs the new floor.
 
-The pull request still goes through review and the required checks. A later
-Renovate pull request for the same dependency updates or closes on its own.
+The pull request still goes through review and the required checks. Renovate
+closes its own pull request for the same dependency only once that update is no
+longer needed; one for a newer version stays open.
 
 ## Python dependency ranges
 
