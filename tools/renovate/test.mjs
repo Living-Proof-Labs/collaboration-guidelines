@@ -14,6 +14,10 @@ import { doAutoReplace } from '/usr/local/renovate/dist/workers/repository/updat
 import { GlobalConfig } from '/usr/local/renovate/dist/config/global.js';
 import { init } from '/usr/local/renovate/dist/logger/index.js';
 import { applyPackageRules } from '/usr/local/renovate/dist/util/package-rules/index.js';
+import { extractPackageFile as pep621Extract } from '/usr/local/renovate/dist/modules/manager/pep621/extract.js';
+import { resolveRangeStrategy } from '/usr/local/renovate/dist/workers/repository/process/lookup/range-strategy.js';
+import { generateUpdate } from '/usr/local/renovate/dist/workers/repository/process/lookup/generate.js';
+import { api as pep440 } from '/usr/local/renovate/dist/modules/versioning/pep440/index.js';
 import { calcLimit, counts, isLimitReached, setCount } from '/usr/local/renovate/dist/workers/global/limits.js';
 import '../docs-brand/test.mjs';
 import './docs-brand-review.test.mjs';
@@ -368,7 +372,7 @@ test('published Living Proof Labs dependencies are unscheduled; third parties ke
   counts.clear();
 });
 
-test('requires-python stays a range and other pep621 dependencies stay pinned', async () => {
+test('requires-python stays a range and other pep621 dependencies keep their declared ranges', async () => {
   const pythonRule = preset.packageRules.find(rule => rule.matchDepTypes?.includes('requires-python'));
   assert.ok(pythonRule, 'requires-python needs a rangeStrategy exception');
   assert.equal(pythonRule.rangeStrategy, 'auto');
@@ -383,13 +387,15 @@ test('requires-python stays a range and other pep621 dependencies stay pinned', 
   assert.notEqual(python.rangeStrategy, 'pin');
   assert.deepEqual(python.schedule, ['before 6am on monday']);
   for (const dep of [
-    {manager: 'pep621', depType: 'project.dependencies', depName: 'jsonschema', currentValue: '==4.25.1'},
-    {manager: 'pep621', depType: 'dependency-groups', depName: 'pytest', currentValue: '==8.4.2'},
-    {manager: 'pip-compile', depType: 'requires-python', depName: 'python', currentValue: '>=3.11'},
+    {manager: 'pep621', depType: 'project.dependencies', depName: 'jsonschema', currentValue: '>=4.25.1'},
+    {manager: 'pep621', depType: 'dependency-groups', depName: 'pytest', currentValue: '>=8.4.2'},
   ]) {
     const rule = await resolved(dep);
-    assert.equal(rule.rangeStrategy, 'pin', dep.depName);
+    assert.equal(rule.rangeStrategy, 'update-lockfile', dep.depName);
   }
+  // pip-compile is outside this change and keeps the repository default.
+  const pipCompile = await resolved({manager: 'pip-compile', depType: 'requires-python', depName: 'python', currentValue: '>=3.11'});
+  assert.equal(pipCompile.rangeStrategy, 'pin');
   const internalRuntime = await resolved({
     manager: 'pep621',
     depType: 'requires-python',
@@ -405,8 +411,39 @@ test('requires-python stays a range and other pep621 dependencies stay pinned', 
     depName: 'livingproof-common',
     sourceUrl: 'https://github.com/Living-Proof-Labs/livingproof-common',
   });
-  assert.equal(internalPackage.rangeStrategy, 'pin');
+  assert.equal(internalPackage.rangeStrategy, 'update-lockfile');
   assert.deepEqual(internalPackage.schedule, ['at any time']);
+});
+
+test('a pep621 >= floor survives a newer release and the update lands in uv.lock (#212)', async () => {
+  // Extract a uv project with Renovate's own pep621 manager, resolve each dependency through
+  // the preset and the manager's range-strategy hook, then generate the update Renovate would
+  // propose. Under pin the lookup proposes ==<locked> instead and the >= floor is lost.
+  const dir = 'pep621-floor';
+  mkdirSync(join(work, dir), {recursive: true});
+  const pyproject = '[project]\nname = "fixture"\nversion = "0"\nrequires-python = ">=3.12"\ndependencies = ["livingproof-common>=1.0.75"]\n\n[dependency-groups]\ndev = ["pytest>=9.0.3"]\n';
+  writeFileSync(join(work, dir, 'pyproject.toml'), pyproject);
+  writeFileSync(join(work, dir, 'uv.lock'), [
+    'version = 1', 'requires-python = ">=3.12"', '',
+    '[[package]]', 'name = "livingproof-common"', 'version = "1.0.75"', 'source = { registry = "https://pypi.org/simple" }', '',
+    '[[package]]', 'name = "pytest"', 'version = "9.0.3"', 'source = { registry = "https://pypi.org/simple" }', '',
+  ].join('\n'));
+  const extracted = await pep621Extract(pyproject, `${dir}/pyproject.toml`, {});
+  const deps = extracted.deps.filter(dep => dep.datasource === 'pypi');
+  assert.deepEqual(deps.map(dep => [dep.depName, dep.currentValue, dep.lockedVersion]), [
+    ['livingproof-common', '>=1.0.75', '1.0.75'],
+    ['pytest', '>=9.0.3', '9.0.3'],
+  ]);
+  const newer = {'livingproof-common': '1.0.79', pytest: '9.1.0'};
+  for (const dep of deps) {
+    const config = await applyPackageRules({...preset, ...dep, manager: 'pep621', packageName: dep.packageName ?? dep.depName}, 'test');
+    const rangeStrategy = resolveRangeStrategy(config);
+    assert.notEqual(rangeStrategy, 'pin', `${dep.depName} would be rewritten to ==${dep.lockedVersion}`);
+    const update = await generateUpdate(config, dep.currentValue, pep440, rangeStrategy, dep.lockedVersion, 'non-major', {version: newer[dep.depName]}, []);
+    assert.equal(update.newValue, dep.currentValue, `${dep.depName} keeps its >= floor`);
+    assert.equal(update.newVersion, newer[dep.depName]);
+    assert.equal(update.isLockfileUpdate, true, `${dep.depName} moves in uv.lock`);
+  }
 });
 
 test('npm engines stay a range and other npm dependencies stay pinned', async () => {
