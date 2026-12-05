@@ -8,7 +8,7 @@ if [[ $1 == verify ]]; then
   DOCS_BRAND_REPOSITORY=Living-Proof-Labs/fixture renovate-config-validator --strict tools/docs-brand/runner.cjs 2>&1 | tee /reports/runner-validator.log
   node --test --test-reporter=spec --test-reporter=junit \
     --test-reporter-destination=stdout --test-reporter-destination=/reports/tests.xml \
-    tools/renovate/test.mjs 2>&1 | tee /reports/tests.log
+    tools/renovate/test.mjs tools/renovate/batching.test.mjs 2>&1 | tee /reports/tests.log
 else
   # A disposable plain directory avoids Git ownership and cannot write to origin.
   mkdir /tmp/pilot

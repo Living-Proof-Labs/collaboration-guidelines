@@ -8,8 +8,8 @@ Renovate is operating across the organization; rollout and remaining coverage
 are tracked in [#19](https://github.com/Living-Proof-Labs/collaboration-guidelines/issues/19).
 A configuration file alone does not install the bot or prove hosted acceptance.
 
-- **Our releases:** eligible on the next hosted bot run, without a weekly window
-  or pull request rate caps.
+- **Our releases:** batch routine internal updates twice daily by
+  [dependency level](#batch-internal-updates-twice-daily).
 - **External dependencies:** new updates are eligible before 06:00 UTC on Mondays,
   limited to two concurrent pull requests and one new pull request per hour.
 - **Non-major updates:** automerge under GitHub's configured merge rules, using
@@ -65,12 +65,14 @@ passing dependency update.
 
 ## Releases we publish
 
-The last `packageRules` entry clears the Monday schedule for a dependency we
-publish. `schedule` is not a mergeable option, so `["at any time"]` replaces
-`["before 6am on monday"]` instead of being appended to it. Renovate treats
+In the base preset, the last `packageRules` entry clears the Monday schedule
+for a dependency we publish. The level preset then applies the required
+internal batching schedule. `schedule` is not a mergeable option, so
+`["at any time"]` replaces `["before 6am on monday"]` instead of appending to it.
+Renovate treats
 `at any time` as no schedule, so the Monday window does not skip the update.
-Mend Renovate still picks it up on the next run. The setting does not start
-that run. The entry stays last: the earlier
+Without the level preset, Mend Renovate can pick it up on the next run.
+The setting does not start that run. The base entry stays last: the earlier
 collaboration-guidelines rule does not set `schedule`, and a later rule that
 did would put the Monday window back.
 
@@ -107,6 +109,24 @@ waits.
 The internal match needs Renovate 44.115.0 or later. `$matchRegexOrGlob`
 shipped in that release. An older runner logs a warning and treats the rule as
 not matching, so those dependencies stay on the Monday schedule.
+
+## Batch internal updates twice daily
+
+Group routine internal package, image, tooling, and guidance updates into one
+pull request per repository, with two daily windows in UTC. Every
+downstream repository must adopt the published batching preset for its
+dependency level. Publish the shared presets first, then update each
+repository through its usual reviewed pull request. The base preset is a
+building block, not an alternative policy.
+
+Select a versioned `renovate-batching/<level>` preset. Stagger the windows by
+release dependency: `roots`, `consumers`, `image`, then `leaves`. Windows govern
+when routine branches can open or refresh, not how often the bot runs or when
+GitHub merges them.
+
+Vulnerability alerts stay separate and unscheduled. External updates keep their
+existing schedule. All updates still go through required checks and the
+configured merge queue. Track adoption in [#215](https://github.com/Living-Proof-Labs/collaboration-guidelines/issues/215).
 
 ## Python dependency ranges
 
@@ -226,12 +246,17 @@ Consumer update pull requests must test actual proposed releases and
 regenerated locks. Tests verify behaviour and never assert a dependency's
 exact version or pin, so a Renovate bump can merge once CI is green.
 
-After review and publication, consumers may extend this preset using Renovate's
-`github>Living-Proof-Labs/collaboration-guidelines:renovate-preset#TAG` syntax,
-replacing `TAG` with the full published release containing this file. `v4.2.2`
-does not contain it. Do not adopt a branch or guessed future release. The preset
-is deliberately not named `renovate.json`, so merging it does not activate
-repository onboarding. Test downstream annotations in a separate reviewed PR.
+After publication, consumers extend the matching level with Renovate's
+syntax, replacing `LEVEL` and `TAG` with the dependency level and a published tag:
+
+```text
+github>Living-Proof-Labs/collaboration-guidelines:renovate-batching/LEVEL#TAG
+```
+
+Replace the base preset reference rather than adding the level alongside it.
+Keep local managers and compatibility rules, and remove later schedule overrides
+that conflict with the policy. Test the effective configuration in the consumer's
+reviewed pull request. Publishing the preset does not activate any consumer.
 
 Mend-hosted Renovate runs the installed service. Repository owners and agents
 review its proposals using the normal contribution process. This preset does
