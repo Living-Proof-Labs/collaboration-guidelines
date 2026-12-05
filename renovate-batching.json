@@ -1,0 +1,18 @@
+{
+  "roots": {
+    "description": "Root libraries: routine internal updates 08:00–12:00 and 20:00–24:00 Perth time.",
+    "extends": ["./renovate-preset", "./renovate-internal-batch(0-3,12-15)"]
+  },
+  "consumers": {
+    "description": "Simulators and package consumers: routine internal updates 10:00–14:00 and 22:00–02:00 Perth time.",
+    "extends": ["./renovate-preset", "./renovate-internal-batch(2-5,14-17)"]
+  },
+  "image": {
+    "description": "Shared image: routine internal updates 12:00–16:00 and 00:00–04:00 Perth time.",
+    "extends": ["./renovate-preset", "./renovate-internal-batch(4-7,16-19)"]
+  },
+  "leaves": {
+    "description": "Action and robot leaves: routine internal updates 14:00–18:00 and 02:00–06:00 Perth time.",
+    "extends": ["./renovate-preset", "./renovate-internal-batch(6-9,18-21)"]
+  }
+}
