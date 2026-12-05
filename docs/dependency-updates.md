@@ -113,7 +113,7 @@ not matching, so those dependencies stay on the Monday schedule.
 ## Batch internal updates twice daily
 
 Group routine internal package, image, tooling, and guidance updates into one
-pull request per repository, with two daily windows in Perth time. Every
+pull request per repository, with two daily windows in UTC. Every
 downstream repository must adopt the published batching preset for its
 dependency level. Publish the shared presets first, then update each
 repository through its usual reviewed pull request. The base preset is a

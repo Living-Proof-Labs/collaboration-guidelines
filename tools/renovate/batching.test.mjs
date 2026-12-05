@@ -24,7 +24,7 @@ const tag = 'v9.0.0'; // Synthetic published ref, used only by the read-only HTT
 const component = 'renovate/living-proof-labs-internal';
 const ref = (level) => `github>${publisher}:renovate-batching/${level}#${tag}`;
 const files = ['renovate-preset.json', 'renovate-batching.json', 'renovate-internal-batch.json'];
-const windows = { roots: [8, 20], consumers: [10, 22], image: [12, 0], leaves: [14, 2] };
+const windows = { roots: [0, 12], consumers: [2, 14], image: [4, 16], leaves: [6, 18] };
 const base = JSON.parse(readFileSync(files[0], 'utf8'));
 const common = { manager: 'pep621', datasource: 'pypi', depType: 'project.dependencies', packageName: 'livingproof-common', updateType: 'patch' };
 const image = { manager: 'dockerfile', datasource: 'docker', depType: 'final', packageName: 'ghcr.io/living-proof-labs/livingproof/dev', updateType: 'minor' };
@@ -74,12 +74,12 @@ test('all batching levels resolve from one exact ref and keep external schedules
     assert.equal(external.prConcurrentLimit, 2);
     assert.equal(external.prHourlyLimit, 1);
 
-    // Half-hour checks for the whole week include midnight crossings and weekends.
+    // Half-hour checks for the whole week include both window boundaries and weekends.
     for (let offset = 0; offset < 7 * 24; offset += 1) {
       t.mock.timers.setTime(Date.UTC(2026, 11, 7, offset, 30));
-      const perthHour = (offset + 8) % 24;
-      const expected = starts.some(start => (perthHour - start + 24) % 24 < 4);
-      assert.equal(isScheduledNow(internal), expected, `${level}, Perth hour ${perthHour}`);
+      const utcHour = offset % 24;
+      const expected = starts.some(start => (utcHour - start + 24) % 24 < 4);
+      assert.equal(isScheduledNow(internal), expected, `${level}, UTC hour ${utcHour}`);
       assert.equal(isScheduledNow(external), offset < 6, `external Monday at UTC offset ${offset}`);
     }
   }
