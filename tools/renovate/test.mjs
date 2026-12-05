@@ -4,6 +4,7 @@ import { readFileSync, mkdtempSync, mkdirSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, describe } from 'node:test';
+import { GUIDELINES_REPO, guidelinesPreset } from '../../tests/helpers/guidelines-preset.mjs';
 import { extractPackageFile as configExtract } from '/usr/local/renovate/dist/modules/manager/renovate-config/extract.js';
 import { extractPackageFile as regexExtract } from '/usr/local/renovate/dist/modules/manager/custom/regex/index.js';
 import { extractPackageFile as actionsExtract } from '/usr/local/renovate/dist/modules/manager/github-actions/extract.js';
@@ -167,10 +168,20 @@ test('native configuration manager keeps the shared preset current through tag u
   const output = await doAutoReplace({...rule, packageFile: 'renovate.json', depIndex: result.deps.indexOf(dep), newValue: 'v7.10.4', autoReplaceGlobalMatch: true}, input, false);
   assert.equal(output, input.replace('v7.8.2', 'v7.10.4'));
   const actualConfig = read('renovate.json');
-  const actual = configExtract(actualConfig, 'renovate.json');
-  const actualTag = JSON.parse(actualConfig).extends.find(ref => ref.startsWith('github>Living-Proof-Labs/collaboration-guidelines:renovate-preset#')).split('#')[1];
-  assert.match(actualTag, /^v[0-9]+\.[0-9]+\.[0-9]+$/);
-  assert.ok(actual.deps.some(d => d.depName === dep.depName && d.currentValue === actualTag));
+  const sharedDependencies = (source) => configExtract(source, 'renovate.json').deps
+    .filter(d => d.depName?.toLowerCase() === GUIDELINES_REPO.toLowerCase());
+  const config = JSON.parse(actualConfig);
+  const { tag } = guidelinesPreset(config);
+  const selfPins = sharedDependencies(actualConfig);
+  assert.equal(selfPins.length, 1);
+  assert.equal(selfPins[0].depName, GUIDELINES_REPO);
+  assert.equal(selfPins[0].currentValue, tag);
+  assert.equal(selfPins[0].datasource, 'github-tags');
+  for (const repo of [GUIDELINES_REPO, GUIDELINES_REPO.toLowerCase()]) {
+    const withAlias = { ...config, extends: [...config.extends, `github>${repo}//renovate-preset#${tag}`] };
+    assert.equal(sharedDependencies(JSON.stringify(withAlias)).length, 2);
+    assert.throws(() => guidelinesPreset(withAlias), /expected one guidelines preset pin/);
+  }
 });
 
 test('native Docker extraction retains readable tag and existing digest', async () => {

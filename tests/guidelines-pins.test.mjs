@@ -9,13 +9,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { GUIDELINES_REPO as REPO, RELEASE_TAG as TAG, guidelinesPreset } from "./helpers/guidelines-preset.mjs";
 
-const REPO = "Living-Proof-Labs/collaboration-guidelines";
-const TAG = /^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
 function usesRe() {
   return /^\s+uses:\s*Living-Proof-Labs\/collaboration-guidelines\/\.github\/workflows\/([\w.-]+\.ya?ml)@(\S+)\s*$/gm;
 }
-const PRESET = /^github>Living-Proof-Labs\/collaboration-guidelines:renovate-preset#(.+)$/;
 const SHARED_RELEASE_INPUTS = new Set(["dry-run", "draft-release"]);
 const SHARED_RELEASE_OUTPUTS = new Set([
   "draft-created",
@@ -61,13 +59,9 @@ function guidelineCalls(text = null) {
   return calls;
 }
 
-function presetRefs(config = null) {
-  config = config ?? JSON.parse(readFileSync(join(ROOT, "renovate.json"), "utf8"));
-  return (config.extends ?? []).map((item) => item.match(PRESET)?.[1]).filter(Boolean);
-}
-
 function pinnedVersions(text = null, config = null) {
-  const refs = new Set(presetRefs(config));
+  const current = config ?? JSON.parse(readFileSync(join(ROOT, "renovate.json"), "utf8"));
+  const refs = new Set([guidelinesPreset(current).tag]);
   if (text != null || workflowPath() != null) {
     for (const call of Object.values(guidelineCalls(text))) refs.add(call.ref);
   }
@@ -109,9 +103,42 @@ const skipNetwork = process.env.LIVINGPROOF_NETWORK
   ? skipCall
   : "set LIVINGPROOF_NETWORK=1";
 
+test("recognizes one released baseline or supported batching preset", () => {
+  const prefix = `github>${REPO}:`;
+  const baseline = `${prefix}renovate-preset#v9.21.0`;
+  const roots = `${prefix}renovate-batching/roots#v9.21.0`;
+  assert.deepEqual(guidelinesPreset({ extends: ["config:recommended", baseline] }), { lane: null, tag: "v9.21.0" });
+  for (const other of [`github>${REPO}-examples//renovate-preset#v9.21.0`, `github>other/${REPO.split("/")[1]}#v9.21.0`]) {
+    assert.equal(guidelinesPreset({ extends: [roots, other] }).tag, "v9.21.0");
+  }
+  for (const lane of ["roots", "consumers", "image", "leaves"]) {
+    assert.deepEqual(guidelinesPreset({ extends: [`${prefix}renovate-batching/${lane}#v9.21.0`] }), { lane, tag: "v9.21.0" });
+  }
+  const repo = `github>${REPO}`;
+  const alternateRefs = [
+    `${repo}//renovate-preset#v9.21.0`,
+    `${repo}#v9.21.0`,
+    repo,
+    `local>${REPO}:renovate-preset#v9.21.0`,
+    `${REPO}:renovate-preset#v9.21.0`,
+  ];
+  const aliases = alternateRefs.flatMap(ref => [ref, ref.toLowerCase()]);
+  for (const extendsList of [[], [baseline, roots], [roots, roots], [roots, roots.toLowerCase()],
+    ...aliases.map(ref => [roots, ref])]) {
+    assert.throws(() => guidelinesPreset({ extends: extendsList }), /expected one/);
+  }
+  for (const ref of [
+    roots.replace("roots", "other"), roots.replace("v9.21.0", "main"),
+    roots.replace("v9.21.0", "a".repeat(40)), roots.replace("v9.21.0", "v9.21"),
+    roots.replace("v9.21.0", "v09.21.0"), roots.replace("v9.21.0", "v9.21.0-rc.1"),
+    `${roots}\n`, ...aliases,
+  ]) {
+    assert.throws(() => guidelinesPreset({ extends: [ref] }), /full vX.Y.Z release tag/);
+  }
+});
+
 test("every guidelines pin is a full release tag", () => {
   const refs = pinnedVersions();
-  assert.ok(refs.size, "expected a Renovate preset pin and/or a release workflow call");
   for (const ref of refs) {
     assert.match(ref, TAG, `${ref} is not a full vX.Y.Z release tag`);
   }
