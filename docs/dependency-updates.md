@@ -143,10 +143,11 @@ block the work.
 
 A manual update follows the same rules as a Renovate one:
 
-- Re-lock `uv.lock` so it records the new version.
+- Update Python dependencies with uv's lock upgrades, `uv lock --upgrade` or
+  `uv lock --upgrade-package <pkg>`, so only `uv.lock` changes.
 - Keep `>=` floors in `pyproject.toml` at the true minimum. Never raise a floor
-  just because a newer release exists; only `uv.lock` moves. Raise a floor only
-  when the code needs the newer release, and say why in the pull request. See
+  just because a newer release exists. Edit `pyproject.toml` only when the code
+  genuinely needs a new minimum, and say why in the pull request. See
   [Python dependency ranges](#python-dependency-ranges).
 - Bring the branch up to date by merging `main` in. Never rebase or force-push.
 
