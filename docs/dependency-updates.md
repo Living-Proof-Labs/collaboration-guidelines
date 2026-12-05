@@ -136,6 +136,11 @@ dependency to the version the work needs, by hand, in the normal pull request.
 Do not wait for a schedule window, a batch or a Renovate branch (decided
 2026-12-05).
 
+If the manual update is needed because Renovate failed, open an issue for that
+failure and reference the failing Renovate pull request if there is one. We
+want Renovate to work so nobody has to update by hand, but fixing it does not
+block the work.
+
 A manual update follows the same rules as a Renovate one:
 
 - Re-lock `uv.lock` so it records the new version.
