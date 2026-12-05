@@ -128,6 +128,26 @@ Vulnerability alerts stay separate and unscheduled. External updates keep their
 existing schedule. All updates still go through required checks and the
 configured merge queue. Track adoption in [#215](https://github.com/Living-Proof-Labs/collaboration-guidelines/issues/215).
 
+## Update by hand when you need to
+
+Renovate keeps a repository up to date while nobody is active on it. Nobody is
+ever blocked by Renovate. Whoever is working in a repository can update any
+dependency to the version the work needs, by hand, in the normal pull request.
+Do not wait for a schedule window, a batch or a Renovate branch (decided
+2026-12-05).
+
+A manual update follows the same rules as a Renovate one:
+
+- Re-lock `uv.lock` so it records the new version.
+- Keep `>=` floors in `pyproject.toml` at the true minimum. Never raise a floor
+  just because a newer release exists; only `uv.lock` moves. Raise a floor only
+  when the code needs the newer release, and say why in the pull request. See
+  [Python dependency ranges](#python-dependency-ranges).
+- Bring the branch up to date by merging `main` in. Never rebase or force-push.
+
+The pull request still goes through review and the required checks. A later
+Renovate pull request for the same dependency updates or closes on its own.
+
 ## Python dependency ranges
 
 Libraries declare `>=` floors in `pyproject.toml`, and `uv.lock` pins the exact

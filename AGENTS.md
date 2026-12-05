@@ -143,6 +143,9 @@ or higher-priority instructions.
   [shared dependency policy](docs/dependency-updates.md) automerges updates,
   including majors, under GitHub's configured merge rules, using a merge queue
   where required. Required status checks still gate the merge.
+- Nobody is blocked by Renovate. Whoever is working in a repository updates any
+  dependency it needs by hand, in the normal pull request. See
+  [Update by hand when you need to](docs/dependency-updates.md#update-by-hand-when-you-need-to).
 - Shared hosts install Docker and Task; repository containers supply language
   runtimes and package managers. Task installs
   project tooling and dependencies using pinned versions and committed locks.
