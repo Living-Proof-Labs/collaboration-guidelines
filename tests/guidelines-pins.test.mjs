@@ -108,17 +108,30 @@ test("recognizes one released baseline or supported batching preset", () => {
   const baseline = `${prefix}renovate-preset#v9.21.0`;
   const roots = `${prefix}renovate-batching/roots#v9.21.0`;
   assert.deepEqual(guidelinesPreset({ extends: ["config:recommended", baseline] }), { lane: null, tag: "v9.21.0" });
+  for (const other of [`github>${REPO}-examples//renovate-preset#v9.21.0`, `github>other/${REPO.split("/")[1]}#v9.21.0`]) {
+    assert.equal(guidelinesPreset({ extends: [roots, other] }).tag, "v9.21.0");
+  }
   for (const lane of ["roots", "consumers", "image", "leaves"]) {
     assert.deepEqual(guidelinesPreset({ extends: [`${prefix}renovate-batching/${lane}#v9.21.0`] }), { lane, tag: "v9.21.0" });
   }
-  for (const extendsList of [[], [baseline, roots], [roots, roots], [roots, roots.toLowerCase()]]) {
+  const repo = `github>${REPO}`;
+  const alternateRefs = [
+    `${repo}//renovate-preset#v9.21.0`,
+    `${repo}#v9.21.0`,
+    repo,
+    `local>${REPO}:renovate-preset#v9.21.0`,
+    `${REPO}:renovate-preset#v9.21.0`,
+  ];
+  const aliases = alternateRefs.flatMap(ref => [ref, ref.toLowerCase()]);
+  for (const extendsList of [[], [baseline, roots], [roots, roots], [roots, roots.toLowerCase()],
+    ...aliases.map(ref => [roots, ref])]) {
     assert.throws(() => guidelinesPreset({ extends: extendsList }), /expected one/);
   }
   for (const ref of [
     roots.replace("roots", "other"), roots.replace("v9.21.0", "main"),
     roots.replace("v9.21.0", "a".repeat(40)), roots.replace("v9.21.0", "v9.21"),
     roots.replace("v9.21.0", "v09.21.0"), roots.replace("v9.21.0", "v9.21.0-rc.1"),
-    `${roots}\n`,
+    `${roots}\n`, ...aliases,
   ]) {
     assert.throws(() => guidelinesPreset({ extends: [ref] }), /full vX.Y.Z release tag/);
   }
