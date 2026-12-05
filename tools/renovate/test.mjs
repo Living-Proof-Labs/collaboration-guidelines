@@ -4,6 +4,7 @@ import { readFileSync, mkdtempSync, mkdirSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, describe } from 'node:test';
+import { guidelinesPreset } from '../../tests/helpers/guidelines-preset.mjs';
 import { extractPackageFile as configExtract } from '/usr/local/renovate/dist/modules/manager/renovate-config/extract.js';
 import { extractPackageFile as regexExtract } from '/usr/local/renovate/dist/modules/manager/custom/regex/index.js';
 import { extractPackageFile as actionsExtract } from '/usr/local/renovate/dist/modules/manager/github-actions/extract.js';
@@ -168,9 +169,11 @@ test('native configuration manager keeps the shared preset current through tag u
   assert.equal(output, input.replace('v7.8.2', 'v7.10.4'));
   const actualConfig = read('renovate.json');
   const actual = configExtract(actualConfig, 'renovate.json');
-  const actualTag = JSON.parse(actualConfig).extends.find(ref => ref.startsWith('github>Living-Proof-Labs/collaboration-guidelines:renovate-preset#')).split('#')[1];
-  assert.match(actualTag, /^v[0-9]+\.[0-9]+\.[0-9]+$/);
-  assert.ok(actual.deps.some(d => d.depName === dep.depName && d.currentValue === actualTag));
+  const { tag } = guidelinesPreset(JSON.parse(actualConfig));
+  const selfPins = actual.deps.filter(d => d.depName === dep.depName);
+  assert.equal(selfPins.length, 1);
+  assert.equal(selfPins[0].currentValue, tag);
+  assert.equal(selfPins[0].datasource, 'github-tags');
 });
 
 test('native Docker extraction retains readable tag and existing digest', async () => {

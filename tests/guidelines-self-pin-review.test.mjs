@@ -8,23 +8,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { GUIDELINES_REPO as REPO, guidelinesPreset } from './helpers/guidelines-preset.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
-const REPO = 'Living-Proof-Labs/collaboration-guidelines';
-const PIN = /^github>Living-Proof-Labs\/collaboration-guidelines:renovate-preset#v(\d+)\.(\d+)\.(\d+)$/;
 const FLOOR = [9, 5, 0];
 const config = JSON.parse(readFileSync(path.join(root, 'renovate.json'), 'utf8'));
 const preset = JSON.parse(readFileSync(path.join(root, 'renovate-preset.json'), 'utf8'));
 const lock = JSON.parse(readFileSync(path.join(root, 'docs-brand.lock.json'), 'utf8'));
 const skipNetwork = process.env.LIVINGPROOF_NETWORK ? false : 'set LIVINGPROOF_NETWORK=1';
 
-function pinnedVersion() {
-  const pins = (config.extends ?? []).filter(entry => entry.startsWith(`github>${REPO}:`));
-  assert.equal(pins.length, 1, `expected one guidelines preset pin, got ${JSON.stringify(pins)}`);
-  const match = PIN.exec(pins[0]);
-  assert.ok(match, `${pins[0]} is not a full vX.Y.Z release tag`);
-  return match.slice(1).map(Number);
-}
+const pin = guidelinesPreset(config);
+const pinnedVersion = () => pin.tag.slice(1).split('.').map(Number);
 
 function atLeast(version, floor) {
   for (let i = 0; i < 3; i += 1) {
@@ -78,18 +72,28 @@ test('the working-tree preset automerges every update type, including majors, an
 });
 
 test('the pinned release is published and its preset matches the adopted automerge policy', { skip: skipNetwork }, async () => {
-  const tag = `v${pinnedVersion().join('.')}`;
+  const { tag, lane } = pin;
   const headers = { Accept: 'application/vnd.github+json' };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   const release = await (await fetch(`https://api.github.com/repos/${REPO}/releases/tags/${tag}`, { headers })).json();
   assert.equal(release.tag_name, tag);
   assert.equal(release.draft, false);
   assert.equal(release.prerelease, false);
-  const raw = await fetch(`https://api.github.com/repos/${REPO}/contents/renovate-preset.json?ref=${tag}`, {
-    headers: { ...headers, Accept: 'application/vnd.github.raw' },
-  });
-  assert.equal(raw.status, 200);
-  const pinned = await raw.json();
+  async function pinnedFile(file) {
+    const raw = await fetch(`https://api.github.com/repos/${REPO}/contents/${file}?ref=${tag}`, {
+      headers: { ...headers, Accept: 'application/vnd.github.raw' },
+    });
+    assert.equal(raw.status, 200);
+    return raw.json();
+  }
+  if (lane) {
+    const config = await pinnedFile('renovate-batching.json');
+    const [baseline, batch, ...extra] = config[lane]?.extends ?? [];
+    assert.equal(baseline, './renovate-preset');
+    assert.match(batch, /^\.\/renovate-internal-batch\(\d+-\d+,\d+-\d+\)$/);
+    assert.deepEqual(extra, []);
+  }
+  const pinned = await pinnedFile('renovate-preset.json');
   assert.equal(pinned.rebaseWhen, 'conflicted');
   // v9.6.0 first enables non-major automerge. Earlier supported pins
   // retain their published policy until the consumer deliberately adopts it.
@@ -99,10 +103,10 @@ test('the pinned release is published and its preset matches the adopted automer
   if (automerge) {
     const major = pinned.packageRules.filter(rule => (rule.matchUpdateTypes ?? []).includes('major'));
     assert.equal(major.length, 1);
-    // The published pin still holds majors. The working tree automerges them;
-    // this assertion changes when renovate.json adopts that release.
-    assert.equal(major[0].automerge, false);
-    assert.equal(major[0].platformAutomerge, false);
+    // v9.10.0 enables major automerge under required checks; older pins hold majors.
+    const majorAutomerge = atLeast(pinnedVersion(), [9, 10, 0]);
+    assert.equal(major[0].automerge, majorAutomerge);
+    assert.equal(major[0].platformAutomerge, majorAutomerge);
     const brand = pinned.packageRules.filter(rule => (rule.matchDepTypes ?? []).includes('docs-brand'));
     assert.equal(brand.length, 1);
     assert.equal(brand[0].enabled, false);
@@ -121,6 +125,10 @@ test('the repository holds its own guidelines pin for review, monthly, so a self
   assert.equal(rule.automerge, false);
   assert.equal(rule.platformAutomerge, false);
   assert.deepEqual(rule.schedule, ['* * 1 * *']);
+  if (pin.lane) {
+    assert.equal(rule.groupName, 'Guidelines self-pin');
+    assert.equal(rule.groupSlug, 'guidelines-self-pin');
+  }
   // Local rules apply after the extended preset, whose last rule opens internal releases at any time.
   assert.deepEqual(preset.packageRules.at(-1).schedule, ['at any time']);
 });
