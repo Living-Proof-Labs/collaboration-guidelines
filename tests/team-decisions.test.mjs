@@ -123,3 +123,20 @@ test('consumers of evaluator results never know an evaluator by name', () => {
   assert.match(rule, /never which evaluator\s+gets one/);
   assert.match(rule, /dependency runs from evaluator to\s+reporter, never the other way/);
 });
+
+test('CI integrations stay thin wrappers over tested package code', () => {
+  const doc = read('docs/developer-interface.md');
+  const start = doc.indexOf('\n### Keep CI integrations thin\n');
+  assert.notEqual(start, -1, 'missing section: Keep CI integrations thin');
+  const rule = doc.slice(start, doc.indexOf('\n## ', start));
+  assert.match(rule, /thin wrapper/);
+  assert.match(rule, /simple calls into tested, shareable package code/);
+  assert.match(rule, /Logic, comparisons and decisions live in that package,\s+with tests/);
+  assert.match(rule, /written again\s+for every other platform/);
+  assert.match(rule, /Do not rebuild old coupling inside the wrapper/);
+  assert.match(rule, /A reviewer flags new logic added to a CI wrapper/);
+  const agents = section(read('AGENTS.md'), 'Use native tools and a consistent developer interface');
+  assert.match(agents, /CI integrations, for example a GitHub Action, stay thin wrappers/);
+  assert.match(agents, /A reviewer flags new logic added to a wrapper/);
+  assert.match(agents, /docs\/developer-interface\.md#keep-ci-integrations-thin/);
+});

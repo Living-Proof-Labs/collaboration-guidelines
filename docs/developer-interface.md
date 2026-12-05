@@ -195,6 +195,23 @@ Windows and macOS are intended targets, not verified by that run; test them
 when a consuming project claims support. Lockfiles may include
 platform-specific packages even when the Taskfile commands are identical.
 
+### Keep CI integrations thin
+
+A CI integration, for example a GitHub Action, is a thin wrapper. It makes
+simple calls into tested, shareable package code, such as a Python package and
+its command-line tool. Logic, comparisons and decisions live in that package,
+with tests, not in the workflow, action steps or inline scripts. Each CI
+platform, such as GitLab components, Bitbucket Pipelines or CircleCI orbs,
+needs its own wrapper, so anything put in one wrapper has to be written again
+for every other platform (decided 2026-12-05).
+
+When a platform changes how it works, make the integration work the way that
+platform now intends. Do not rebuild old coupling inside the wrapper. If the
+package can't do what the wrapper needs, change the package and test it there.
+
+A reviewer flags new logic added to a CI wrapper and asks for it to move into
+the package.
+
 ## Hosted development environments and verification limits
 
 Provider configuration belongs with that provider's guidance. See [GitHub
