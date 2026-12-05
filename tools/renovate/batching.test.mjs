@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { describe, test } from 'node:test';
 import { GlobalConfig } from '/usr/local/renovate/dist/config/global.js';
 import { getConfig } from '/usr/local/renovate/dist/config/defaults.js';
 import { resolveConfigPresets } from '/usr/local/renovate/dist/config/presets/index.js';
@@ -51,6 +51,8 @@ async function load(level, local = {}) {
   return mergeChildConfig(getConfig(), config);
 }
 
+// The Java JUnit consumer ingests test cases inside a named suite.
+describe('Opt-in internal dependency batching', () => {
 test('all pilot levels resolve from one exact ref and keep external schedules and managers', async (t) => {
   mockRead(t);
   t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 7) }); // Monday UTC
@@ -178,4 +180,5 @@ test('base-only stays immediate and a later MuJoCo-style rule defeats batching u
   assert.deepEqual(before.schedule, ['at any time']);
   const after = await apply(await load('consumers'), common);
   assert.notDeepEqual(after.schedule, before.schedule);
+});
 });
