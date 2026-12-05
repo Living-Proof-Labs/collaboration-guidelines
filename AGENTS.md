@@ -159,7 +159,8 @@ or higher-priority instructions.
 - CI integrations, for example a GitHub Action, stay thin wrappers that make
   simple calls into tested, shareable package code. Logic, comparisons and
   decisions live in the package with tests, because every CI platform needs its
-  own wrapper. A reviewer flags new logic added to a wrapper. See
+  own wrapper. A reviewer flags new logic added to a wrapper or to the scripts
+  and tools in its own repository. See
   [Keep CI integrations thin](docs/developer-interface.md#keep-ci-integrations-thin).
 
 ## Make tools teach their use

@@ -133,10 +133,12 @@ test('CI integrations stay thin wrappers over tested package code', () => {
   assert.match(rule, /simple calls into tested, shareable package code/);
   assert.match(rule, /Logic, comparisons and decisions live in that package,\s+with tests/);
   assert.match(rule, /written again\s+for every other platform/);
-  assert.match(rule, /Do not rebuild old coupling inside the wrapper/);
+  assert.match(rule, /Delete the old coupling rather than rebuild it\s+in the wrapper/);
   assert.match(rule, /A reviewer flags new logic added to a CI wrapper/);
+  assert.match(rule, /scripts\s+and tools in its own repository, and asks for it to move into the package/);
   const agents = section(read('AGENTS.md'), 'Use native tools and a consistent developer interface');
   assert.match(agents, /CI integrations, for example a GitHub Action, stay thin wrappers/);
   assert.match(agents, /A reviewer flags new logic added to a wrapper/);
+  assert.match(agents, /or to the scripts\s+and tools in its own repository/);
   assert.match(agents, /docs\/developer-interface\.md#keep-ci-integrations-thin/);
 });
