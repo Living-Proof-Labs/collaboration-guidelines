@@ -336,6 +336,60 @@ test('strict exact published rerun only reads, checks bytes, and emits the URL w
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+function resetDownloads(store, failures) {
+  const downloads = [];
+  const sleeps = [];
+  const gh = (args, options) => {
+    if (args[0] === 'api' && !args.includes('--paginate')) {
+      downloads.push(args[1]);
+      if (failures-- > 0) {
+        throw new Error('Command failed: gh api: read tcp: connection reset by peer');
+      }
+    }
+    return store.gh(args, options);
+  };
+  return { gh, downloads, sleeps, sleep: async ms => { sleeps.push(ms); } };
+}
+
+test('strict asset re-download retries a connection reset and then publishes', async () => {
+  const dir = makeFixtureDir();
+  try {
+    const store = strictFixture(dir, { names: ['SHA256SUMS', 'pkg-1.0.0.tar.gz', 'pkg-1.0.0-py3-none-any.whl'] });
+    const flaky = resetDownloads(store, 1);
+    await publishDraftRelease(strictOptions(dir, store, { gh: flaky.gh, sleep: flaky.sleep }));
+    assert.ok(store.calls.some(args => args[1] === 'edit'));
+    assert.deepEqual(flaky.sleeps, [1000]);
+    // 3 strict passes x 3 assets, plus the one reset attempt.
+    assert.equal(flaky.downloads.length, 10);
+    assert.equal(flaky.downloads[0], flaky.downloads[1]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('strict asset re-download gives up after bounded retries without publishing', async () => {
+  const dir = makeFixtureDir();
+  try {
+    const store = strictFixture(dir);
+    const flaky = resetDownloads(store, Infinity);
+    await assert.rejects(publishDraftRelease(strictOptions(dir, store, { gh: flaky.gh, sleep: flaky.sleep })), /connection reset/);
+    assert.deepEqual(flaky.sleeps, [1000, 2000]);
+    assert.equal(flaky.downloads.length, 3);
+    assert.ok(!store.calls.some(args => ['upload', 'edit'].includes(args[1])));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('strict asset SHA-256 mismatch fails at once without retrying', async () => {
+  const dir = makeFixtureDir();
+  try {
+    const store = strictFixture(dir);
+    store.bytes.set(1, Buffer.from('wrong'));
+    const counted = resetDownloads(store, 0);
+    await assert.rejects(publishDraftRelease(strictOptions(dir, store, { gh: counted.gh, sleep: counted.sleep })), /mismatch/);
+    assert.deepEqual(counted.sleeps, []);
+    assert.equal(counted.downloads.length, 1);
+    assert.ok(!store.calls.some(args => ['upload', 'edit'].includes(args[1])));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('strict policy is wired through the actual action CLI and preserves binary authenticated downloads', async () => {
   const { execFileSync } = await import('node:child_process');
   const { chmodSync } = await import('node:fs');
