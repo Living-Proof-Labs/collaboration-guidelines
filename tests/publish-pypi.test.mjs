@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { verify } from '../.github/actions/publish-pypi/verify.mjs';
-import { sha256File } from '../.github/actions/publish-draft-release/publish.mjs';
+import { sha256File } from '../tools/publish-draft-release/publish.mjs';
 const env = { GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: 'refs/heads/main', GITHUB_REF_PROTECTED: 'true' };
 function fixture(fn) {
   const workspace = mkdtempSync(join(tmpdir(), 'pypi-verified-'));

@@ -50,4 +50,4 @@ runs:
         PUBLISH_NOTES_APPEND_FILE: ${{ inputs.notes-append-file }}
         PUBLISH_VERIFY_DOWNLOAD: ${{ inputs.verify-download }}
         GH_TOKEN: ${{ inputs.token }}
-      run: node "$PUBLISH_ACTION_PATH/publish.mjs"
+      run: node "$PUBLISH_ACTION_PATH/../../../tools/publish-draft-release/publish.mjs"

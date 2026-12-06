@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { publishDraftRelease, resolveAssets } from '../.github/actions/publish-draft-release/publish.mjs';
+import { isTransientGhError, publishDraftRelease, resolveAssets, withRetries } from '../tools/publish-draft-release/publish.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
@@ -411,7 +411,8 @@ if (args[0] === 'release' && args[1] === 'view') {
     chmodSync(ghPath, 0o755);
     const action = readFileSync(join(ROOT, '.github/actions/publish-draft-release/action.yml'), 'utf8');
     assert.match(action, /PUBLISH_ASSET_POLICY: \$\{\{ inputs.asset-policy \}\}/);
-    execFileSync(process.execPath, [join(ROOT, '.github/actions/publish-draft-release/publish.mjs')], {
+    assert.match(action, /tools\/publish-draft-release\/publish\.mjs/);
+    execFileSync(process.execPath, [join(ROOT, 'tools/publish-draft-release/publish.mjs')], {
       cwd: dir, env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, GH_TOKEN: 'fixture-token',
         PUBLISH_TAG: 'v1.0.0', PUBLISH_REPOSITORY: 'Living-Proof-Labs/example', PUBLISH_ASSETS: 'dist/SHA256SUMS',
         PUBLISH_ASSET_POLICY: 'strict', PUBLISH_VERIFY_DOWNLOAD: 'false', PUBLISH_NOTES_APPEND_FILE: '', GITHUB_OUTPUT: join(dir, 'output') },
@@ -475,7 +476,7 @@ if (args[0] === 'release' && args[1] === 'view') {
 } else { throw new Error('Unexpected command: '+args); }
 `);
     chmodSync(ghPath, 0o755);
-    execFileSync(process.execPath, [join(ROOT, '.github/actions/publish-draft-release/publish.mjs')], {
+    execFileSync(process.execPath, [join(ROOT, 'tools/publish-draft-release/publish.mjs')], {
       cwd: dir, env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, GH_TOKEN: 'fixture-token',
         PUBLISH_TAG: 'v1.0.0', PUBLISH_REPOSITORY: 'Living-Proof-Labs/example', PUBLISH_ASSETS: 'dist/SHA256SUMS',
         PUBLISH_ASSET_POLICY: 'strict', PUBLISH_VERIFY_DOWNLOAD: 'false', PUBLISH_NOTES_APPEND_FILE: '', GITHUB_OUTPUT: join(dir, 'output') },
@@ -513,3 +514,89 @@ for (const defect of ['public-url', 'release-id', 'tag']) {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 }
+
+test('withRetries rejects zero, negative, and non-integer retry counts before calling attemptFn', async () => {
+  for (const retries of [0, -1, 1.5, Number.NaN, '3']) {
+    let called = false;
+    let slept = false;
+    await assert.rejects(
+      () => withRetries(async () => {
+        called = true;
+        return 'ok';
+      }, {
+        retries,
+        sleep: async () => { slept = true; },
+      }),
+      /positive integer/,
+    );
+    assert.equal(called, false);
+    assert.equal(slept, false);
+  }
+});
+
+for (const transientMessage of [
+  'Command failed: gh api: read tcp: connection reset by peer',
+  'Command failed: gh api: net/http: TLS handshake timeout',
+  'gh: Bad Gateway (HTTP 502)',
+  'gh: HTTP 503: Service Unavailable',
+  'gh: 504 Gateway Timeout',
+]) {
+  test(`strict asset re-download retries transient gh failure (${transientMessage.slice(0, 32)})`, async () => {
+    const dir = makeFixtureDir();
+    try {
+      const store = strictFixture(dir);
+      const downloads = [];
+      const sleeps = [];
+      let failures = 1;
+      const gh = (args, options) => {
+        if (args[0] === 'api' && !args.includes('--paginate')) {
+          downloads.push(args[1]);
+          if (failures-- > 0) throw new Error(transientMessage);
+        }
+        return store.gh(args, options);
+      };
+      await publishDraftRelease(strictOptions(dir, store, {
+        gh,
+        sleep: async ms => { sleeps.push(ms); },
+      }));
+      assert.deepEqual(sleeps, [1000]);
+      assert.equal(downloads.length, 8);
+      assert.ok(store.calls.some(args => args[1] === 'edit'));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+}
+
+for (const permanentMessage of [
+  'gh: Not Found (HTTP 404)',
+  'gh: Bad credentials (HTTP 401)',
+  'gh: Forbidden (HTTP 403)',
+  'Command failed: gh api: invalid flag',
+]) {
+  test(`strict asset re-download fails immediately on permanent gh failure (${permanentMessage})`, async () => {
+    const dir = makeFixtureDir();
+    try {
+      const store = strictFixture(dir);
+      const downloads = [];
+      const sleeps = [];
+      const gh = (args, options) => {
+        if (args[0] === 'api' && !args.includes('--paginate')) {
+          downloads.push(args[1]);
+          throw new Error(permanentMessage);
+        }
+        return store.gh(args, options);
+      };
+      await assert.rejects(
+        publishDraftRelease(strictOptions(dir, store, {
+          gh,
+          sleep: async ms => { sleeps.push(ms); },
+        })),
+        new RegExp(permanentMessage.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
+      );
+      assert.deepEqual(sleeps, []);
+      assert.equal(downloads.length, 1);
+      assert.ok(!store.calls.some(args => ['upload', 'edit'].includes(args[1])));
+      assert.equal(isTransientGhError(new Error(permanentMessage)), false);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+}
+
