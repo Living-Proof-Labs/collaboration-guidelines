@@ -89,17 +89,66 @@ export function defaultGh(args, { token, encoding = 'utf8' } = {}) {
 
 export const defaultSleep = ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms));
 
+const TRANSIENT_ERROR_CODES = new Set([
+  'ECONNRESET',
+  'ETIMEDOUT',
+  'ECONNABORTED',
+  'EPIPE',
+  'EAI_AGAIN',
+  'ECONNREFUSED',
+]);
+
+const TRANSIENT_GH_MESSAGE = new RegExp(
+  [
+    'connection reset',
+    'econnreset',
+    'timed out',
+    'timeout',
+    'etimedout',
+    'unexpected eof',
+    'socket hang up',
+    'connection refused',
+    'econnrefused',
+    '\\bHTTP(?:\\s+status)?\\s*:?\\s*5\\d{2}\\b',
+    '\\bstatus(?:\\s+code)?\\s*:?\\s*5\\d{2}\\b',
+    '\\b5\\d{2}\\s+(?:Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)\\b',
+  ].join('|'),
+  'i',
+);
+
+export function isTransientGhError(error) {
+  if (!error || typeof error !== 'object') return false;
+  const code = error.code ?? error.cause?.code;
+  if (typeof code === 'string' && TRANSIENT_ERROR_CODES.has(code)) {
+    return true;
+  }
+  const stderr = Buffer.isBuffer(error.stderr)
+    ? error.stderr.toString('utf8')
+    : (typeof error.stderr === 'string' ? error.stderr : '');
+  const text = `${error.message ?? ''}\n${stderr}`;
+  return TRANSIENT_GH_MESSAGE.test(text);
+}
+
 // Bounded retry with exponential backoff (1s, 2s, ...), shared by the public
 // download check and the strict asset re-download.
-export async function withRetries(attemptFn, { sleep = defaultSleep, retries = 3 } = {}) {
+export async function withRetries(attemptFn, {
+  sleep = defaultSleep,
+  retries = 3,
+  shouldRetry = () => true,
+} = {}) {
+  if (!Number.isInteger(retries) || retries <= 0) {
+    throw new Error(`Expected retries to be a positive integer, got: ${String(retries)}`);
+  }
   let lastError;
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
       return await attemptFn();
     } catch (error) {
       lastError = error;
-      if (attempt < retries) {
+      if (attempt < retries && shouldRetry(error)) {
         await sleep(1000 * (2 ** (attempt - 1)));
+      } else {
+        throw error;
       }
     }
   }
@@ -161,9 +210,13 @@ async function strictRelease(gh, token, repository, tag, assets, { complete = fa
     if (remote.state !== 'uploaded' || !Number.isSafeInteger(remote.id) || remote.id <= 0) {
       throw new Error(`Incomplete release asset: ${remote.name}`);
     }
-    // Only the download is retried; a SHA-256 mismatch below fails at once.
+    // Only transient download failures are retried; permanent gh errors and
+    // SHA-256 mismatches fail at once.
     const bytes = await withRetries(() => gh(['api', `repos/${repository}/releases/assets/${remote.id}`,
-      '-H', 'Accept: application/octet-stream'], { token, encoding: null }), { sleep });
+      '-H', 'Accept: application/octet-stream'], { token, encoding: null }), {
+      sleep,
+      shouldRetry: isTransientGhError,
+    });
     if (!Buffer.isBuffer(bytes) || createHash('sha256').update(bytes).digest('hex') !== local.sha256) {
       throw new Error(`SHA-256 mismatch for existing asset: ${remote.name}`);
     }

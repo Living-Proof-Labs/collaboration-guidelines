@@ -2,7 +2,7 @@
 import { lstatSync, readdirSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { sha256File } from '../publish-draft-release/publish.mjs';
+import { sha256File } from '../../../tools/publish-draft-release/publish.mjs';
 
 export function verify(checksums, env = process.env) {
   if (!['push', 'workflow_dispatch'].includes(env.GITHUB_EVENT_NAME)
