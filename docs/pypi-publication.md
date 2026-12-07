@@ -89,7 +89,7 @@ publish-pypi:
       with:
         name: ${{ needs.verify-release.outputs.artifact }}
         path: pypi-dist/
-    - uses: Living-Proof-Labs/collaboration-guidelines/.github/actions/verify-pypi@RELEASE_TAG
+    - uses: Living-Proof-Labs/pypi-action/.github/actions/verify-pypi@v1.0.0
       with:
         checksums: ${{ needs.verify-release.outputs.checksums }}
     # pypa/gh-action-pypi-publish v1.14.3
