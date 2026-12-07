@@ -137,9 +137,10 @@ test('major updates automerge the same way as other updates and do not skip chec
     assert.notEqual(allowed.ignoreTests, true, updateType);
     if (updateType === 'major') assert.equal(allowed.groupName, 'collaboration guidelines');
   }
-  const held = await applyPackageRules({ ...dep, updateType: 'major', packageRules: [...preset.packageRules, ...local.packageRules] }, 'test');
-  assert.equal(held.automerge, false);
-  assert.equal(held.platformAutomerge, false);
+  const workflow = await applyPackageRules({ ...dep, manager: 'github-actions', packageFile: '.github/workflows/release.yml', updateType: 'major', packageRules: [...preset.packageRules, ...local.packageRules] }, 'test');
+  assert.equal(workflow.automerge, true);
+  assert.equal(workflow.platformAutomerge, true);
+  assert.notEqual(workflow.enabled, false);
 });
 
 test('native configuration manager keeps the shared preset current through tag updates', async () => {
