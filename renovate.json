@@ -6,7 +6,9 @@
   ],
   "packageRules": [
     {
-      "description": "Do not update this repository's own preset pin: a self-bump cuts another release and offers itself again.",
+      "description": [
+        "Do not update this repository's own preset pin: a self-bump cuts another release and offers itself again."
+      ],
       "matchManagers": [
         "renovate-config"
       ],
