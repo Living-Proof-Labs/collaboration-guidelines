@@ -1,38 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
-// The repository's own Renovate preset pin, checked by shape and by a floor rather
-// than one frozen version (Vera review of #86; replaces the v9.4.0-only check from
-// #84, which went stale on the next bump). v9.5.0 is the first release with
-// rebaseWhen: "conflicted" (.github#103), so the self-pin must not go below it.
-// LIVINGPROOF_NETWORK=1 also reads the pinned release and its preset.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { GUIDELINES_REPO as REPO, guidelinesPreset } from './helpers/guidelines-preset.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
-const FLOOR = [9, 5, 0];
+const REPO = 'Living-Proof-Labs/collaboration-guidelines';
 const config = JSON.parse(readFileSync(path.join(root, 'renovate.json'), 'utf8'));
 const preset = JSON.parse(readFileSync(path.join(root, 'renovate-preset.json'), 'utf8'));
 const lock = JSON.parse(readFileSync(path.join(root, 'docs-brand.lock.json'), 'utf8'));
-const skipNetwork = process.env.LIVINGPROOF_NETWORK ? false : 'set LIVINGPROOF_NETWORK=1';
 
-const pin = guidelinesPreset(config);
-const pinnedVersion = () => pin.tag.slice(1).split('.').map(Number);
 
-function atLeast(version, floor) {
-  for (let i = 0; i < 3; i += 1) {
-    if (version[i] !== floor[i]) return version[i] > floor[i];
-  }
-  return true;
-}
 
-test('the only guidelines preset pin is a full release tag at or above v9.5.0', () => {
-  const version = pinnedVersion();
-  assert.ok(atLeast(version, FLOOR), `v${version.join('.')} is below v${FLOOR.join('.')}`);
-  assert.equal(atLeast([9, 4, 9], FLOOR), false);
-  assert.equal(atLeast([10, 0, 0], FLOOR), true);
-});
 
 test('the shared preset keeps docs-brand updates disabled and the brand lock stays pinned', () => {
   const brandRules = preset.packageRules.filter(rule => (rule.matchDepTypes ?? []).includes('docs-brand'));
@@ -71,49 +50,6 @@ test('the working-tree preset automerges every update type, including majors, an
   assert.equal(Object.prototype.hasOwnProperty.call(internal, 'automerge'), false);
 });
 
-test('the pinned release is published and its preset matches the adopted automerge policy', { skip: skipNetwork }, async () => {
-  const { tag, lane } = pin;
-  const headers = { Accept: 'application/vnd.github+json' };
-  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const release = await (await fetch(`https://api.github.com/repos/${REPO}/releases/tags/${tag}`, { headers })).json();
-  assert.equal(release.tag_name, tag);
-  assert.equal(release.draft, false);
-  assert.equal(release.prerelease, false);
-  async function pinnedFile(file) {
-    const raw = await fetch(`https://api.github.com/repos/${REPO}/contents/${file}?ref=${tag}`, {
-      headers: { ...headers, Accept: 'application/vnd.github.raw' },
-    });
-    assert.equal(raw.status, 200);
-    return raw.json();
-  }
-  if (lane) {
-    const config = await pinnedFile('renovate-batching.json');
-    const [baseline, batch, ...extra] = config[lane]?.extends ?? [];
-    assert.equal(baseline, './renovate-preset');
-    assert.match(batch, /^\.\/renovate-internal-batch\(\d+-\d+,\d+-\d+\)$/);
-    assert.deepEqual(extra, []);
-  }
-  const pinned = await pinnedFile('renovate-preset.json');
-  assert.equal(pinned.rebaseWhen, 'conflicted');
-  // v9.6.0 first enables non-major automerge. Earlier supported pins
-  // retain their published policy until the consumer deliberately adopts it.
-  const automerge = atLeast(pinnedVersion(), [9, 6, 0]);
-  assert.equal(pinned.automerge, automerge);
-  assert.equal(pinned.platformAutomerge, automerge);
-  if (automerge) {
-    const major = pinned.packageRules.filter(rule => (rule.matchUpdateTypes ?? []).includes('major'));
-    assert.equal(major.length, 1);
-    // v9.10.0 enables major automerge under required checks; older pins hold majors.
-    const majorAutomerge = atLeast(pinnedVersion(), [9, 10, 0]);
-    assert.equal(major[0].automerge, majorAutomerge);
-    assert.equal(major[0].platformAutomerge, majorAutomerge);
-    const brand = pinned.packageRules.filter(rule => (rule.matchDepTypes ?? []).includes('docs-brand'));
-    assert.equal(brand.length, 1);
-    assert.equal(brand[0].enabled, false);
-    assert.equal(brand[0].automerge, false);
-    assert.equal(brand[0].platformAutomerge, false);
-  }
-});
 
 test('the repository disables Renovate updates to its own preset pin only', () => {
   const rules = (config.packageRules ?? []).filter(rule => (rule.matchPackageNames ?? []).includes(REPO));

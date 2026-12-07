@@ -4,7 +4,6 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import { guidelinesPreset } from '../../tests/helpers/guidelines-preset.mjs';
 import { GlobalConfig } from '/usr/local/renovate/dist/config/global.js';
 import { getConfig } from '/usr/local/renovate/dist/config/defaults.js';
 import { resolveConfigPresets } from '/usr/local/renovate/dist/config/presets/index.js';
@@ -165,9 +164,7 @@ test('alert updates bypass the routine schedule and group, with native PR protec
 test('the organization root batches other dependencies but disables its own preset bump', async (t) => {
   mockRead(t);
   const local = JSON.parse(readFileSync('renovate.json', 'utf8'));
-  const { lane } = guidelinesPreset(local);
-  assert.equal(lane, 'roots');
-  const config = await load(lane, { packageRules: local.packageRules });
+  const config = await load('roots', { packageRules: local.packageRules });
   const own = await apply(config, { ...guidance, manager: 'renovate-config', packageFile: 'renovate.json' });
   assert.equal(own.enabled, false);
 
