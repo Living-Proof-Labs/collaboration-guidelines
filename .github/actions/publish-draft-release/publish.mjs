@@ -89,6 +89,23 @@ export function defaultGh(args, { token, encoding = 'utf8' } = {}) {
 
 export const defaultSleep = ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms));
 
+// Bounded retry with exponential backoff (1s, 2s, ...), shared by the public
+// download check and the strict asset re-download.
+export async function withRetries(attemptFn, { sleep = defaultSleep, retries = 3 } = {}) {
+  let lastError;
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      return await attemptFn();
+    } catch (error) {
+      lastError = error;
+      if (attempt < retries) {
+        await sleep(1000 * (2 ** (attempt - 1)));
+      }
+    }
+  }
+  throw lastError;
+}
+
 export async function verifyPublicDownloads(assets, baseUrl, {
   fetchImpl = fetch,
   sleep = defaultSleep,
@@ -96,9 +113,8 @@ export async function verifyPublicDownloads(assets, baseUrl, {
 } = {}) {
   for (const asset of assets) {
     const url = `${baseUrl.replace(/\/$/, '')}/${encodeURIComponent(asset.basename)}`;
-    let lastError;
-    for (let attempt = 1; attempt <= retries; attempt++) {
-      try {
+    try {
+      await withRetries(async () => {
         const response = await fetchImpl(url, { redirect: 'follow' });
         if (!response.ok) {
           throw new Error(`HTTP ${response.status} downloading ${url}`);
@@ -108,17 +124,9 @@ export async function verifyPublicDownloads(assets, baseUrl, {
         if (actualSha256 !== asset.sha256) {
           throw new Error(`SHA-256 mismatch for ${asset.basename}: expected ${asset.sha256}, got ${actualSha256}`);
         }
-        lastError = null;
-        break;
-      } catch (error) {
-        lastError = error;
-        if (attempt < retries) {
-          await sleep(1000 * (2 ** (attempt - 1)));
-        }
-      }
-    }
-    if (lastError) {
-      throw new Error(`Public download verification failed for ${asset.basename}: ${lastError.message}`);
+      }, { sleep, retries });
+    } catch (error) {
+      throw new Error(`Public download verification failed for ${asset.basename}: ${error.message}`);
     }
     console.log(`Verified public download: ${asset.basename} (sha256:${asset.sha256})`);
   }
@@ -126,7 +134,7 @@ export async function verifyPublicDownloads(assets, baseUrl, {
 
 // Read every asset page; never treat a truncated list or a metadata digest as
 // verification of the bytes that will become immutable.
-function strictRelease(gh, token, repository, tag, assets, { complete = false, releaseId } = {}) {
+async function strictRelease(gh, token, repository, tag, assets, { complete = false, releaseId, sleep = defaultSleep } = {}) {
   const release = JSON.parse(gh(['release', 'view', tag, '--repo', repository,
     '--json', 'apiUrl,isDraft,url,tagName'], { token }));
   const prefix = `https://api.github.com/repos/${repository}/releases/`;
@@ -153,8 +161,9 @@ function strictRelease(gh, token, repository, tag, assets, { complete = false, r
     if (remote.state !== 'uploaded' || !Number.isSafeInteger(remote.id) || remote.id <= 0) {
       throw new Error(`Incomplete release asset: ${remote.name}`);
     }
-    const bytes = gh(['api', `repos/${repository}/releases/assets/${remote.id}`,
-      '-H', 'Accept: application/octet-stream'], { token, encoding: null });
+    // Only the download is retried; a SHA-256 mismatch below fails at once.
+    const bytes = await withRetries(() => gh(['api', `repos/${repository}/releases/assets/${remote.id}`,
+      '-H', 'Accept: application/octet-stream'], { token, encoding: null }), { sleep });
     if (!Buffer.isBuffer(bytes) || createHash('sha256').update(bytes).digest('hex') !== local.sha256) {
       throw new Error(`SHA-256 mismatch for existing asset: ${remote.name}`);
     }
@@ -200,7 +209,7 @@ export async function publishDraftRelease({
 
   const strict = assetPolicy === 'strict';
   const before = strict
-    ? strictRelease(gh, token, repository, tag, assets)
+    ? await strictRelease(gh, token, repository, tag, assets, { sleep })
     : JSON.parse(gh(['release', 'view', tag, '--repo', repository, '--json', 'isDraft,url'], { token }));
   const alreadyPublished = strict && before.isDraft === false;
   if (!alreadyPublished) {
@@ -227,8 +236,8 @@ export async function publishDraftRelease({
     }
     if (!alreadyPublished) {
       if (strict) {
-        const ready = strictRelease(gh, token, repository, tag, assets,
-          { complete: true, releaseId: before.databaseId });
+        const ready = await strictRelease(gh, token, repository, tag, assets,
+          { complete: true, releaseId: before.databaseId, sleep });
         if (!ready.isDraft) throw new Error('Release changed before publication; refusing to edit.');
       }
       gh(editArgs, { token });
@@ -238,7 +247,7 @@ export async function publishDraftRelease({
   }
 
   const after = alreadyPublished ? before : strict
-    ? strictRelease(gh, token, repository, tag, assets, { complete: true, releaseId: before.databaseId })
+    ? await strictRelease(gh, token, repository, tag, assets, { complete: true, releaseId: before.databaseId, sleep })
     : JSON.parse(gh(['release', 'view', tag, '--repo', repository, '--json', 'isDraft,url'], { token }));
   if (after?.isDraft !== false || typeof after?.url !== 'string' || !after.url) {
     throw new Error(`Release ${tag} did not transition to a published release.`);

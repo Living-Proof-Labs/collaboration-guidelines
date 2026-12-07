@@ -138,9 +138,10 @@ test('major updates automerge the same way as other updates and do not skip chec
     assert.notEqual(allowed.ignoreTests, true, updateType);
     if (updateType === 'major') assert.equal(allowed.groupName, 'collaboration guidelines');
   }
-  const held = await applyPackageRules({ ...dep, updateType: 'major', packageRules: [...preset.packageRules, ...local.packageRules] }, 'test');
-  assert.equal(held.automerge, false);
-  assert.equal(held.platformAutomerge, false);
+  const workflow = await applyPackageRules({ ...dep, manager: 'github-actions', packageFile: '.github/workflows/release.yml', updateType: 'major', packageRules: [...preset.packageRules, ...local.packageRules] }, 'test');
+  assert.equal(workflow.automerge, true);
+  assert.equal(workflow.platformAutomerge, true);
+  assert.notEqual(workflow.enabled, false);
 });
 
 test('native configuration manager keeps the shared preset current through tag updates', async () => {
@@ -184,23 +185,36 @@ test('native configuration manager keeps the shared preset current through tag u
   }
 });
 
+test('the local rule disables only the Guidelines preset self-update', async () => {
+  const config = JSON.parse(read('renovate.json'));
+  const deps = configExtract(read('renovate.json'), 'renovate.json').deps;
+  const dep = deps.find(item => item.depName.toLowerCase() === 'living-proof-labs/collaboration-guidelines');
+  assert.ok(dep);
+  const input = { ...config, ...dep, packageName: dep.depName, manager: 'renovate-config', packageFile: 'renovate.json', enabled: true };
+  assert.equal((await applyPackageRules(input, 'test')).enabled, false);
+  assert.equal((await applyPackageRules({ ...input, manager: 'github-actions' }, 'test')).enabled, true);
+  assert.equal((await applyPackageRules({ ...input, packageName: 'another-org/another-preset' }, 'test')).enabled, true);
+  assert.equal((await applyPackageRules({ ...input, packageFile: 'fixtures/renovate.json' }, 'test')).enabled, true);
+});
+
 test('native Docker extraction retains readable tag and existing digest', async () => {
-  const result = await dockerExtract(read('Dockerfile'), 'Dockerfile', {});
+  const dockerfile = read('Dockerfile');
+  const source = dockerfile.match(/^FROM node:([^@\s]+)@(sha256:[a-f0-9]{64})\b/m);
+  assert.ok(source, 'expected a readable tag and digest on the Node base image');
+  const result = await dockerExtract(dockerfile, 'Dockerfile', {});
   const dep = result.deps.find(d => d.depName === 'node');
-  assert.equal(dep.currentValue, '24.19.0-bookworm-slim');
-  assert.match(dep.currentDigest, /^sha256:[a-f0-9]{64}$/);
+  assert.equal(dep.currentValue, source[1]);
+  assert.equal(dep.currentDigest, source[2]);
 });
 
 test('native npm extraction discovers committed lock and exact dependency versions', async () => {
-  const path = '.github/actions/semantic-release';
-  mkdirSync(join(work, path), {recursive:true});
-  for (const file of ['package.json', 'package-lock.json']) cpSync(`${path}/${file}`, join(work,path,file));
-  const result = await npmExtract(read(`${path}/package.json`), `${path}/package.json`, {});
-  assert.ok(result.deps.some(d => d.depName === 'semantic-release' && d.currentValue === '25.0.9'));
-  assert.equal(result.managerData.npmLock, `${path}/package-lock.json`);
-  const lock = JSON.parse(read(`${path}/package-lock.json`));
-  assert.equal(lock.packages['node_modules/semantic-release'].version, '25.0.9');
-  assert.ok(lock.packages['node_modules/semantic-release'].integrity);
+  for (const file of ['package.json', 'package-lock.json']) cpSync(file, join(work, file));
+  const result = await npmExtract(read('package.json'), 'package.json', {});
+  assert.ok(result.deps.some(d => d.depName === 'yaml' && d.currentValue === '2.8.1'));
+  assert.equal(result.managerData.npmLock, 'package-lock.json');
+  const lock = JSON.parse(read('package-lock.json'));
+  assert.equal(lock.packages['node_modules/yaml'].version, '2.8.1');
+  assert.ok(lock.packages['node_modules/yaml'].integrity);
 });
 
 test('native pip-compile links uv hash lock to its five exact input pins', async () => {
@@ -466,10 +480,8 @@ test('npm engines stay a range and other npm dependencies stay pinned', async ()
   assert.ok(preset.packageRules.indexOf(enginesRule) < preset.packageRules.length - 1);
   assert.equal(preset.packageRules.at(-1).rangeStrategy, undefined);
   const resolved = (dep) => applyPackageRules({...preset, ...dep, packageName: dep.packageName ?? dep.depName}, 'test');
-  const path = '.github/actions/semantic-release';
-  mkdirSync(join(work, path), {recursive: true});
-  for (const file of ['package.json', 'package-lock.json']) cpSync(`${path}/${file}`, join(work, path, file));
-  const result = await npmExtract(read(`${path}/package.json`), `${path}/package.json`, {});
+  for (const file of ['package.json', 'package-lock.json']) cpSync(file, join(work, file));
+  const result = await npmExtract(read('package.json'), 'package.json', {});
   const engine = result.deps.find(dep => dep.depName === 'node');
   assert.equal(engine.depType, 'engines');
   assert.equal(engine.datasource, 'node-version');

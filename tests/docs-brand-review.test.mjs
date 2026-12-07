@@ -12,7 +12,7 @@ import {execFileSync, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import YAML from 'yaml';
 
-const root = fileURLToPath(new URL('../../../../', import.meta.url));
+const root = fileURLToPath(new URL('../', import.meta.url));
 const read = file => readFileSync(join(root, file), 'utf8');
 const workflowFile = '.github/workflows/docs-brand-renovate.yml';
 const actionFile = '.github/actions/docs-brand-renovate/action.yml';

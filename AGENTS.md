@@ -143,6 +143,10 @@ or higher-priority instructions.
   [shared dependency policy](docs/dependency-updates.md) automerges updates,
   including majors, under GitHub's configured merge rules, using a merge queue
   where required. Required status checks still gate the merge.
+- Nobody is blocked by Renovate. Whoever is working in a repository updates any
+  dependency it needs by hand, in the normal pull request. If Renovate failed,
+  open an issue for the failure; fixing it does not block the work. See
+  [Update by hand when you need to](docs/dependency-updates.md#update-by-hand-when-you-need-to).
 - Shared hosts install Docker and Task; repository containers supply language
   runtimes and package managers. Task installs
   project tooling and dependencies using pinned versions and committed locks.
@@ -152,6 +156,12 @@ or higher-priority instructions.
   relevant template in the [developer interface guide](docs/developer-interface.md),
   read at the same pinned revision when consuming remotely. Record actual platform
   support.
+- CI integrations, for example a GitHub Action, stay thin wrappers that make
+  simple calls into tested, shareable package code. Logic, comparisons and
+  decisions live in the package with tests, because every CI platform needs its
+  own wrapper. A reviewer flags new logic added to a wrapper or to the scripts
+  and tools in its own repository. See
+  [Keep CI integrations thin](docs/developer-interface.md#keep-ci-integrations-thin).
 
 ## Make tools teach their use
 

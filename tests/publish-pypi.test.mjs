@@ -47,7 +47,7 @@ for (const kind of ['tamper', 'extra', 'missing', 'symlink', 'duplicate', 'path'
   }));
 }
 test('guard action validates bytes through the real step without launching a nested publisher', async () => {
-  const { parse } = await import('../.github/actions/semantic-release/node_modules/yaml/dist/index.js');
+  const { parse } = await import('../node_modules/yaml/dist/index.js');
   const actionPath = resolve('.github/actions/verify-pypi');
   const action = parse(readFileSync(join(actionPath, 'action.yml'), 'utf8'));
   assert.deepEqual(Object.keys(action.inputs), ['checksums']);
@@ -87,7 +87,7 @@ test('guard action validates bytes through the real step without launching a nes
 });
 
 test('onboarding keeps verification read-only and OIDC job repository-local', async () => {
-  const { parse } = await import('../.github/actions/semantic-release/node_modules/yaml/dist/index.js');
+  const { parse } = await import('../node_modules/yaml/dist/index.js');
   const docs = readFileSync('docs/pypi-publication.md', 'utf8');
   const example = parse(docs.split('```yaml\n')[1].split('```')[0])['publish-pypi'];
   assert.equal(example.needs, 'verify-release');

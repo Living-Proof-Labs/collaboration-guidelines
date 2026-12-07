@@ -12,7 +12,7 @@ import { command } from '../.github/actions/check-pypi-metadata/check.mjs';
 
 const action = new URL('../.github/actions/check-pypi-metadata/', import.meta.url);
 const constraints = readFileSync(new URL('uploader-constraints.txt', action), 'utf8');
-const require = createRequire(new URL('../.github/actions/semantic-release/package.json', import.meta.url));
+const require = createRequire(new URL('../package.json', import.meta.url));
 const manifest = readFileSync(new URL('action.yml', action), 'utf8');
 const workflow = require('yaml').parse(manifest);
 const oidcVariables = ['ACTIONS_ID_TOKEN_REQUEST_TOKEN', 'ACTIONS_ID_TOKEN_REQUEST_URL'];

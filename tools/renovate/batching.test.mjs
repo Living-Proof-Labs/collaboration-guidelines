@@ -162,18 +162,14 @@ test('alert updates bypass the routine schedule and group, with native PR protec
   assert.equal(isScheduledNow(branches[0]), true);
 });
 
-test('the organization root keeps its own preset out of routine batches and automerge', async (t) => {
+test('the organization root batches other dependencies but disables its own preset bump', async (t) => {
   mockRead(t);
   const local = JSON.parse(readFileSync('renovate.json', 'utf8'));
   const { lane } = guidelinesPreset(local);
   assert.equal(lane, 'roots');
   const config = await load(lane, { packageRules: local.packageRules });
-  const own = await apply(config, { ...guidance, manager: 'renovate-config' });
-  assert.deepEqual(own.schedule, ['* * 1 * *']);
-  assert.equal(own.automerge, false);
-  assert.equal(own.platformAutomerge, false);
-  assert.equal(own.groupName, 'Guidelines self-pin');
-  assert.equal(own.groupSlug, 'guidelines-self-pin');
+  const own = await apply(config, { ...guidance, manager: 'renovate-config', packageFile: 'renovate.json' });
+  assert.equal(own.enabled, false);
 
   const routine = await apply(config, common);
   assert.deepEqual(routine.schedule, ['* 0-3 * * *', '* 12-15 * * *']);
