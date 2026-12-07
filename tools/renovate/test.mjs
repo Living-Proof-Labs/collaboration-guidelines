@@ -173,11 +173,26 @@ test('native configuration manager keeps the shared preset current through tag u
   assert.ok(actual.deps.some(d => d.depName === dep.depName && d.currentValue === actualTag));
 });
 
+test('the local rule disables only the Guidelines preset self-update', async () => {
+  const config = JSON.parse(read('renovate.json'));
+  const deps = configExtract(read('renovate.json'), 'renovate.json').deps;
+  const dep = deps.find(item => item.depName.toLowerCase() === 'living-proof-labs/collaboration-guidelines');
+  assert.ok(dep);
+  const input = { ...config, ...dep, packageName: dep.depName, manager: 'renovate-config', packageFile: 'renovate.json', enabled: true };
+  assert.equal((await applyPackageRules(input, 'test')).enabled, false);
+  assert.equal((await applyPackageRules({ ...input, manager: 'github-actions' }, 'test')).enabled, true);
+  assert.equal((await applyPackageRules({ ...input, packageName: 'another-org/another-preset' }, 'test')).enabled, true);
+  assert.equal((await applyPackageRules({ ...input, packageFile: 'fixtures/renovate.json' }, 'test')).enabled, true);
+});
+
 test('native Docker extraction retains readable tag and existing digest', async () => {
-  const result = await dockerExtract(read('Dockerfile'), 'Dockerfile', {});
+  const dockerfile = read('Dockerfile');
+  const source = dockerfile.match(/^FROM node:([^@\s]+)@(sha256:[a-f0-9]{64})\b/m);
+  assert.ok(source, 'expected a readable tag and digest on the Node base image');
+  const result = await dockerExtract(dockerfile, 'Dockerfile', {});
   const dep = result.deps.find(d => d.depName === 'node');
-  assert.equal(dep.currentValue, '24.19.0-bookworm-slim');
-  assert.match(dep.currentDigest, /^sha256:[a-f0-9]{64}$/);
+  assert.equal(dep.currentValue, source[1]);
+  assert.equal(dep.currentDigest, source[2]);
 });
 
 test('native npm extraction discovers committed lock and exact dependency versions', async () => {
