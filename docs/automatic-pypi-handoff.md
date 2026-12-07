@@ -58,7 +58,7 @@ queue-pypi:
     group: queue-pypi-${{ needs.publish-release.outputs.tag }}
     cancel-in-progress: false
   steps:
-    - uses: Living-Proof-Labs/collaboration-guidelines/.github/actions/dispatch-pypi@RELEASE_TAG
+    - uses: Living-Proof-Labs/pypi-action/.github/actions/dispatch-pypi@v1.0.0
       with:
         tag: ${{ needs.publish-release.outputs.tag }}
         source-sha: ${{ needs.publish-release.outputs.source-sha }}
@@ -87,7 +87,7 @@ afterwards, for example a docs deploy refused because `main` moved (the
 exact names of the jobs that built and published the release:
 
 ```yaml
-    - uses: Living-Proof-Labs/collaboration-guidelines/.github/actions/dispatch-pypi@RELEASE_TAG
+    - uses: Living-Proof-Labs/pypi-action/.github/actions/dispatch-pypi@v1.0.0
       with:
         tag: ${{ needs.publish-release.outputs.tag }}
         source-sha: ${{ needs.publish-release.outputs.source-sha }}
