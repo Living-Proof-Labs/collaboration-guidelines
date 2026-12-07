@@ -181,15 +181,13 @@ test('native Docker extraction retains readable tag and existing digest', async 
 });
 
 test('native npm extraction discovers committed lock and exact dependency versions', async () => {
-  const path = '.github/actions/semantic-release';
-  mkdirSync(join(work, path), {recursive:true});
-  for (const file of ['package.json', 'package-lock.json']) cpSync(`${path}/${file}`, join(work,path,file));
-  const result = await npmExtract(read(`${path}/package.json`), `${path}/package.json`, {});
-  assert.ok(result.deps.some(d => d.depName === 'semantic-release' && d.currentValue === '25.0.9'));
-  assert.equal(result.managerData.npmLock, `${path}/package-lock.json`);
-  const lock = JSON.parse(read(`${path}/package-lock.json`));
-  assert.equal(lock.packages['node_modules/semantic-release'].version, '25.0.9');
-  assert.ok(lock.packages['node_modules/semantic-release'].integrity);
+  for (const file of ['package.json', 'package-lock.json']) cpSync(file, join(work, file));
+  const result = await npmExtract(read('package.json'), 'package.json', {});
+  assert.ok(result.deps.some(d => d.depName === 'yaml' && d.currentValue === '2.8.1'));
+  assert.equal(result.managerData.npmLock, 'package-lock.json');
+  const lock = JSON.parse(read('package-lock.json'));
+  assert.equal(lock.packages['node_modules/yaml'].version, '2.8.1');
+  assert.ok(lock.packages['node_modules/yaml'].integrity);
 });
 
 test('native pip-compile links uv hash lock to its five exact input pins', async () => {
@@ -455,10 +453,8 @@ test('npm engines stay a range and other npm dependencies stay pinned', async ()
   assert.ok(preset.packageRules.indexOf(enginesRule) < preset.packageRules.length - 1);
   assert.equal(preset.packageRules.at(-1).rangeStrategy, undefined);
   const resolved = (dep) => applyPackageRules({...preset, ...dep, packageName: dep.packageName ?? dep.depName}, 'test');
-  const path = '.github/actions/semantic-release';
-  mkdirSync(join(work, path), {recursive: true});
-  for (const file of ['package.json', 'package-lock.json']) cpSync(`${path}/${file}`, join(work, path, file));
-  const result = await npmExtract(read(`${path}/package.json`), `${path}/package.json`, {});
+  for (const file of ['package.json', 'package-lock.json']) cpSync(file, join(work, file));
+  const result = await npmExtract(read('package.json'), 'package.json', {});
   const engine = result.deps.find(dep => dep.depName === 'node');
   assert.equal(engine.depType, 'engines');
   assert.equal(engine.datasource, 'node-version');

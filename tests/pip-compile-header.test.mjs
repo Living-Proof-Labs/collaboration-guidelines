@@ -10,7 +10,7 @@ import { access, readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { posix } from 'node:path'
 
-const root = fileURLToPath(new URL('../../../../', import.meta.url))
+const root = fileURLToPath(new URL('../', import.meta.url))
 const read = path => readFile(posix.join(root, path), 'utf8')
 const headerPattern = /^(?:#.*?\r?\n)+# {4}(?<command>\S*)(?<arguments>.*?)?\r?\n/
 const uvFlags = new Set([

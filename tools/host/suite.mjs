@@ -4,9 +4,13 @@
 import { describe } from 'node:test';
 import { readdir } from 'node:fs/promises';
 describe('Guidelines and host checks', async () => {
-  const directory = new URL('../../.github/actions/semantic-release/test/', import.meta.url);
-  for (const name of (await readdir(directory)).filter(name => name.endsWith('.test.mjs')).sort()) {
-    await import(new URL(name, directory));
+  for (const name of [
+    'docs-brand-review.test.mjs',
+    'docs-brand-workflow.test.mjs',
+    'pip-compile-header.test.mjs',
+    'retired-settings-references.test.mjs',
+  ]) {
+    await import(new URL(`../../tests/${name}`, import.meta.url));
   }
   await import('./test.mjs');
 });

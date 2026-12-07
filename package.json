@@ -1,0 +1,16 @@
+{
+  "name": "living-proof-labs-collaboration-guidelines",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.10.0"
+  },
+  "scripts": {
+    "check": "markdownlint \"*.md\" \"docs/*.md\" \"docs/platforms/*.md\" \"templates/generated-docs/*.md\" \".github/*.md\" \".gitlab/*.md\" \".codex/*.md\" \".cursor/*.md\" \".gemini/*.md\""
+  },
+  "devDependencies": {
+    "markdownlint-cli": "0.45.0",
+    "yaml": "2.8.1"
+  },
+  "license": "Apache-2.0"
+}

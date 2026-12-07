@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import YAML from 'yaml';
-const root=fileURLToPath(new URL('../../../../',import.meta.url));
+const root=fileURLToPath(new URL('../',import.meta.url));
 const workflow=YAML.parse(readFileSync(join(root,'.github/workflows/docs-brand-renovate.yml'),'utf8'));
 const action=YAML.parse(readFileSync(join(root,'.github/actions/docs-brand-renovate/action.yml'),'utf8'));
 test('brand writer is callable only and denies PR events and nondefault refs before credentials',()=>{

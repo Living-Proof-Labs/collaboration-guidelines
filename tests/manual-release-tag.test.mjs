@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const { parse } = createRequire(new URL('../.github/actions/semantic-release/package.json', import.meta.url))('yaml');
+const { parse } = createRequire(new URL('../package.json', import.meta.url))('yaml');
 const read = path => readFileSync(join(root, path), 'utf8');
 const wf = name => parse(read(`.github/workflows/${name}.yml`));
 const expectedScopes = { contents: 'read', pages: 'write', 'id-token': 'write' };
@@ -54,7 +54,7 @@ test('tooling recovery stays in release.yml and only the docs workflow exposes e
   assert.equal(manual.on.pull_request, null);
   assert.equal(manual.on.workflow_dispatch.inputs.replay_tag.required, true);
   assert.deepEqual(Object.values(manual.jobs).map(job => job.uses), [
-    './.github/workflows/semantic-release-candidate.yml',
+    'Living-Proof-Labs/release-action/.github/workflows/semantic-release-candidate.yml@v1.3.2',
     './.github/workflows/manual-build.yml',
     './.github/workflows/deploy-manual.yml',
   ]);
