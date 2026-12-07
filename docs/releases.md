@@ -68,8 +68,8 @@ Aaron loosened the demo report rule and set the pull request artifact rule on
 confusion with unrelated improvements.
 
 Those component repositories cut releases with the shared
-[semantic-release workflow](../.github/workflows/semantic-release.yml)
-in this repository. Every commit uses a type from the [Policy](#policy)
+[semantic-release workflow](https://github.com/Living-Proof-Labs/release-action/blob/v1.0.1/.github/workflows/semantic-release.yml)
+in `release-action`. Every commit uses a type from the [Policy](#policy)
 list, because the release is cut from the commits.
 
 Aaron set this rule on 2026-11-13. The design discussion is
@@ -78,7 +78,7 @@ Aaron set this rule on 2026-11-13. The design discussion is
 ## Call after verification
 
 Use the following job in a caller workflow triggered on pushes to `main`.
-Select a published version tag (the example uses `v1.0.0`), and replace
+Select a published version tag (the example uses `v1.0.1`), and replace
 `verify` with the caller's verification job for the same triggering commit. Do
 not remove the consumer's verification just because the release engine is
 shared.
@@ -93,7 +93,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: write
-    uses: Living-Proof-Labs/collaboration-guidelines/.github/workflows/semantic-release.yml@v1.0.0
+    uses: Living-Proof-Labs/release-action/.github/workflows/semantic-release.yml@v1.0.1
 ```
 
 Release-first is the organization rule: verification gates `release`, `release`
@@ -173,7 +173,7 @@ the release history; migration must retain the consumer's existing tags.
 
 ## Resolve build versions without publishing
 
-Use the [read-only version workflow](../.github/workflows/semantic-release-candidate.yml)
+Use the [read-only version workflow](https://github.com/Living-Proof-Labs/release-action/blob/v1.0.1/.github/workflows/semantic-release-candidate.yml)
 for pull requests to `main` (and explicit `workflow_dispatch` `replay-tag`
 delivery retries). On normal `main` pushes, do not resolve a separate forecast
 before `release`: run `release` after verification and pass its `version`,

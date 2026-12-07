@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-const require = createRequire(new URL('../.github/actions/semantic-release/package.json', import.meta.url));
+const require = createRequire(new URL('../package.json', import.meta.url));
 const YAML = require('yaml');
 const root = resolve(import.meta.dirname, '..');
 const read = p => readFileSync(join(root, p), 'utf8');
