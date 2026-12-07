@@ -11,6 +11,7 @@ import { mergeChildConfig } from '/usr/local/renovate/dist/config/utils.js';
 import { validateConfig } from '/usr/local/renovate/dist/config/validation.js';
 import { init } from '/usr/local/renovate/dist/logger/index.js';
 import { extractPackageFile } from '/usr/local/renovate/dist/modules/manager/renovate-config/extract.js';
+import { extractPackageFile as extractCompose } from '/usr/local/renovate/dist/modules/manager/docker-compose/extract.js';
 import { GithubHttp } from '/usr/local/renovate/dist/util/http/github.js';
 import { applyPackageRules } from '/usr/local/renovate/dist/util/package-rules/index.js';
 import { doAutoReplace } from '/usr/local/renovate/dist/workers/repository/update/branch/auto-replace.js';
@@ -31,7 +32,7 @@ const image = { manager: 'dockerfile', datasource: 'docker', depType: 'final', p
 const tooling = { manager: 'npm', datasource: 'npm', depType: 'devDependencies', packageName: '@living-proof-labs/tooling', updateType: 'major' };
 const guidance = { manager: 'github-actions', datasource: 'github-tags', depType: 'action', packageName: publisher, updateType: 'major' };
 const thirdParty = { ...common, packageName: 'numpy' };
-const apply = (config, dep) => applyPackageRules({ ...config, ...dep, depName: dep.packageName }, 'batching policy');
+const apply = (config, dep) => applyPackageRules({ ...config, ...dep, depName: dep.depName ?? dep.packageName }, 'batching policy');
 
 function mockRead(t) {
   t.mock.method(GithubHttp.prototype, 'getJsonUnchecked', async (path, {baseUrl}) => {
@@ -95,11 +96,33 @@ test('routine PyPI, image, tooling and guidance yield one stable branch even whe
   const updates = (...dependencies) => Object.fromEntries(dependencies.map((dep) => [
     dep.manager,
     [{ packageFile: `${dep.manager}.fixture`, deps: [{
-      ...dep, depName: dep.packageName, currentValue: '1.0.0',
+      ...dep, depName: dep.depName ?? dep.packageName, currentValue: dep.currentValue ?? '1.0.0',
       updates: [{updateType: dep.updateType, newValue: '2.0.0', newVersion: '2.0.0'}],
     }] }],
   ]));
-  for (const dependencies of [[common], [common, image, tooling, guidance]]) {
+  const configText = JSON.stringify({extends: [ref('consumers')]});
+  const guidancePreset = extractPackageFile(configText, 'renovate.json');
+  assert.equal(guidancePreset.deps[0].depName, publisher);
+  assert.equal(guidancePreset.deps[0].currentValue, tag);
+  const compose = extractCompose(
+    'services:\n  tools:\n    image: ghcr.io/living-proof-labs/livingproof:1.0.0\n',
+    'compose.yml',
+    { registryAliases: {} },
+  );
+  const extracted = [
+    {...guidancePreset.deps[0], manager: 'renovate-config', updateType: 'major'},
+    {...compose.deps[0], manager: 'docker-compose', updateType: 'major'},
+  ].map(dep => ({
+    ...dep,
+    // Renovate's extract/manager-files normalizes packageName before applying rules.
+    packageName: dep.packageName ?? dep.depName,
+  }));
+  for (const dep of extracted) {
+    assert.equal(dep.depType, undefined);
+    assert.equal(dep.depTypes, undefined);
+    assert.equal((await apply(config, dep)).groupSlug, 'living-proof-labs-internal');
+  }
+  for (const dependencies of [[common], [common, image, tooling, guidance, ...extracted]]) {
     const { branches } = await branchifyUpgrades({ ...config, errors: [], warnings: [] }, updates(...dependencies));
     assert.equal(branches.length, 1);
     assert.equal(branches[0].branchName, component);
@@ -110,10 +133,6 @@ test('routine PyPI, image, tooling and guidance yield one stable branch even whe
     assert.equal(branches[0].rebaseWhen, 'conflicted');
     assert.equal(branches[0].updateNotScheduled, false);
   }
-  const configText = JSON.stringify({extends: [ref('consumers')]});
-  const guidancePreset = extractPackageFile(configText, 'renovate.json');
-  assert.equal(guidancePreset.deps[0].depName, publisher);
-  assert.equal(guidancePreset.deps[0].currentValue, tag);
   const localDir = mkdtempSync(join(tmpdir(), 'renovate-batch-config-'));
   t.after(() => rmSync(localDir, {recursive: true, force: true}));
   GlobalConfig.set({localDir});
@@ -122,7 +141,6 @@ test('routine PyPI, image, tooling and guidance yield one stable branch even whe
     depIndex: 0, newValue: 'v9.0.1', autoReplaceGlobalMatch: true,
   }, configText, false);
   assert.deepEqual(JSON.parse(updated).extends, [ref('consumers').replace(tag, 'v9.0.1')]);
-  assert.equal((await apply(config, {...guidance, manager: 'renovate-config'})).groupSlug, 'living-proof-labs-internal');
   const namedOnlyBySource = {...thirdParty, sourceUrl: 'https://github.com/Living-Proof-Labs/tool'};
   assert.equal((await apply(config, namedOnlyBySource)).groupSlug, 'living-proof-labs-internal');
   const outsideOrg = {...thirdParty, sourceUrl: 'https://github.com/Living-Proof-Labs-other/tool'};
@@ -134,6 +152,8 @@ test('routine PyPI, image, tooling and guidance yield one stable branch even whe
   const brand = await apply(config, {...guidance, manager: 'regex', depType: 'docs-brand'});
   assert.equal(brand.enabled, false);
   assert.notEqual(brand.groupSlug, 'living-proof-labs-internal');
+  const brandByList = await apply(config, {...guidance, manager: 'regex', depType: undefined, depTypes: ['docs-brand']});
+  assert.notEqual(brandByList.groupSlug, 'living-proof-labs-internal');
 });
 
 test('alert updates bypass the routine schedule and group, with native PR protections intact', async (t) => {
@@ -166,7 +186,7 @@ test('base-only stays immediate and a later local rule defeats batching until re
   // Only the deliberate bare PyPI project addition differs from the base's publisher classifier.
   const batch = JSON.parse(readFileSync(files[2], 'utf8')).packageRules[0];
   assert.deepEqual(batch.matchJsonata.slice(0, -1), base.packageRules.at(-1).matchJsonata.map(
-    expr => `$not(isVulnerabilityAlert = true) and (${expr})`,
+    expr => `$not(isVulnerabilityAlert = true or "docs-brand" in depTypes or depType = "docs-brand") and (${expr})`,
   ));
   const immediate = await apply(mergeChildConfig(getConfig(), base), common);
   assert.deepEqual(immediate.schedule, ['at any time']);
