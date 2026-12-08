@@ -181,6 +181,19 @@ test('alert updates bypass the routine schedule and group, with native PR protec
   assert.equal(isScheduledNow(branches[0]), true);
 });
 
+test('the organization root batches other dependencies but disables its own preset bump', async (t) => {
+  mockRead(t);
+  const local = JSON.parse(readFileSync('renovate.json', 'utf8'));
+  const config = await load('roots', { packageRules: local.packageRules });
+  const own = await apply(config, { ...guidance, manager: 'renovate-config', packageFile: 'renovate.json' });
+  assert.equal(own.enabled, false);
+
+  const routine = await apply(config, common);
+  assert.deepEqual(routine.schedule, ['* 0-3 * * *', '* 12-15 * * *']);
+  assert.equal(routine.groupSlug, 'living-proof-labs-internal');
+  assert.equal(routine.automerge, true);
+});
+
 test('base-only stays immediate and a later local rule defeats batching until removed', async (t) => {
   mockRead(t);
   // Only the deliberate bare PyPI project addition differs from the base's publisher classifier.

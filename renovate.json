@@ -2,11 +2,13 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": "Use the released organization preset for this repository's own dependency updates.",
   "extends": [
-    "github>Living-Proof-Labs/collaboration-guidelines:renovate-preset#v9.7.0"
+    "github>Living-Proof-Labs/collaboration-guidelines:renovate-batching/roots#v9.21.0"
   ],
   "packageRules": [
     {
-      "description": "Do not update this repository's own preset pin: a self-bump cuts another release and offers itself again.",
+      "description": [
+        "Do not update this repository's own preset pin: a self-bump cuts another release and offers itself again."
+      ],
       "matchManagers": [
         "renovate-config"
       ],
