@@ -61,3 +61,30 @@ test('the repository disables Renovate updates to its own preset pin only', () =
   assert.deepEqual(rule.matchPackageNames, [REPO]);
   assert.equal(rule.enabled, false);
 });
+
+test('the repository extends a #215 level preset at a full release tag without a local schedule', () => {
+  assert.equal(Object.prototype.hasOwnProperty.call(config, 'schedule'), false);
+  for (const rule of config.packageRules ?? []) {
+    assert.equal(Object.prototype.hasOwnProperty.call(rule, 'schedule'), false);
+  }
+  const batching = JSON.parse(readFileSync(path.join(root, 'renovate-batching.json'), 'utf8'));
+  const levels = Object.keys(batching);
+  assert.ok(levels.length > 0);
+  const selfRefs = (config.extends ?? []).filter(ref => ref.startsWith(`github>${REPO}:`));
+  assert.equal(selfRefs.length, 1);
+  const match = selfRefs[0].match(new RegExp(`^github>${REPO}:renovate-batching/([a-z]+)#(v\\d+\\.\\d+\\.\\d+)$`));
+  assert.ok(match, `expected #215 level preset with full vX.Y.Z tag, got ${selfRefs[0]}`);
+  assert.ok(levels.includes(match[1]), `unknown batching level: ${match[1]}`);
+});
+
+test('the self-pin release tag exists as a published release', {
+  skip: process.env.LIVINGPROOF_NETWORK ? false : 'set LIVINGPROOF_NETWORK=1',
+}, async () => {
+  const selfRef = (config.extends ?? []).find(ref => ref.startsWith(`github>${REPO}:`));
+  const tag = selfRef?.split('#')[1];
+  assert.match(tag ?? '', /^v\d+\.\d+\.\d+$/);
+  const response = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/${tag}`, {
+    headers: { Accept: 'application/vnd.github+json' },
+  });
+  assert.equal(response.status, 200, `expected published release for ${tag}, got HTTP ${response.status}`);
+});
