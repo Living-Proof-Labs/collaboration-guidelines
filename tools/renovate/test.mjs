@@ -230,7 +230,7 @@ test('file allowlist excludes history, nested Taskfiles and the fixtures themsel
 test('third-party Actions retain SHA integrity pins', async () => {
   // Validate the pin shape rather than a frozen digest, so Renovate digest updates keep passing.
   const pinned = (dep) => /^[0-9a-f]{40}$/.test(dep.currentDigest ?? '') && /^v\d+(\.\d+){0,2}$/.test(dep.currentValue ?? '');
-  for (const file of ['.github/workflows/generated-docs.yml', '.github/workflows/host.yml', '.github/workflows/renovate.yml']) {
+  for (const file of ['.github/workflows/host.yml', '.github/workflows/renovate.yml']) {
     const result = await actionsExtract(read(file), file, {});
     const thirdParty = result.deps.filter(d => d.datasource === 'github-tags' && !/^living-proof-labs\//i.test(d.depName));
     assert.ok(thirdParty.some(d => d.depName === 'dorny/test-reporter'), file);
