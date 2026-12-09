@@ -6,7 +6,7 @@
     "node": ">=24.10.0"
   },
   "scripts": {
-    "check": "markdownlint \"*.md\" \"docs/*.md\" \"docs/platforms/*.md\" \"templates/generated-docs/*.md\" \".github/*.md\" \".gitlab/*.md\" \".codex/*.md\" \".cursor/*.md\" \".gemini/*.md\""
+    "check": "markdownlint \"*.md\" \"docs/*.md\" \"docs/platforms/*.md\" \".github/*.md\" \".gitlab/*.md\" \".codex/*.md\" \".cursor/*.md\" \".gemini/*.md\""
   },
   "devDependencies": {
     "markdownlint-cli": "0.45.0",

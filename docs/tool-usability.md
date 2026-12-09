@@ -22,7 +22,7 @@ help, and generated documentation must agree on commands and input contracts.
 
 ## Generate reference pages from the actual tools
 
-Use the [generated documentation template](../templates/generated-docs/README.md)
+Use the [generated documentation template](https://github.com/Living-Proof-Labs/collaboration-guidelines/blob/v5.0.0/templates/generated-docs/README.md)
 for a small Click-based example. Sphinx with sphinx-click imports the actual
 command definitions; a terminal-help page also captures the command's real
 `--help` output. Task's native `--list --json` and `--summary` provide descriptions

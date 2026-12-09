@@ -229,10 +229,12 @@ provider support. No GitLab workspace adoption is included.
 
 Follow [tool-first usability](tool-usability.md): help and errors should teach the
 next useful action while preserving validation. The [generated documentation
-fixture](../templates/generated-docs/README.md) combines actual Click definitions,
-Task information, conceptual guides, and software test coverage in an HTML
-artifact. Its containerized Task commands and GitHub pipeline are optional
-starting points; they do not enable a public documentation site.
+fixture][generated-docs-fixture] combines actual Click definitions, Task
+information, conceptual guides, and software test coverage in an HTML artifact.
+Its containerized Task commands and GitHub pipeline are optional starting
+points; they do not enable a public documentation site.
+
+[generated-docs-fixture]: https://github.com/Living-Proof-Labs/collaboration-guidelines/blob/v5.0.0/templates/generated-docs/README.md
 
 ## Observable behavior and feature coverage
 

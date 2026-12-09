@@ -17,8 +17,7 @@ A configuration file alone does not install the bot or prove hosted acceptance.
   in the shared preset.
 - **Major updates:** automerge the same way. The package rule matching
   `matchUpdateTypes: ["major"]` sets `automerge` and `platformAutomerge`. It
-  does not set `ignoreTests` and does not skip required status checks. It
-  sits ahead of the docs-brand rule, which keeps that dependency off automerge.
+  does not set `ignoreTests` and does not skip required status checks.
 
 This controls when updates are eligible, not how often Mend scans a repository.
 It does not promise immediate or hourly polling. Existing branches may be
@@ -213,12 +212,11 @@ repository additionally adopts `v4.1.0`.
 | Both repositories: `.github/workflows/*.yml`, SHA-pinned third-party Actions; robot release workflow calls guidance `v2.0.3` | Native `github-actions`; preserve integrity pins |
 | Both: Dockerfile Node `24.19.0-bookworm-slim` plus digest; guidance documentation image uses Python `3.12.12-slim` and uv `0.12.23` plus digests; host image uses Ubuntu `24.04` plus digest | Native `dockerfile`; native `docker-compose` for image references |
 | Guidance `.github/actions/semantic-release/package.json` and lock: semantic-release `25.0.9`, plugins, lint tooling; robot root package and lock: Gherkin `42.0.1`, messages `34.2.1`, YAML `2.8.1` | Native `npm`, exact ranges, existing locks |
-| Guidance `templates/generated-docs/requirements.in` and hash-locked `requirements.lock`: Click `8.3.1`, Sphinx `8.2.3`, sphinx-click `6.2.0`, coverage `7.17.0`, pytest `8.4.2` | Native `pip-compile`, explicit `.lock` file pattern; uv header identifies input and output |
 | Guidance `tools/manual/requirements.in` and hash-locked `requirements.lock`: zensical `0.0.73`, pytest `8.4.2`, Playwright `1.64.1` | Native `pip-compile`; regenerate from the repository root with `--output-file=tools/manual/requirements.lock` |
 | Robot `AGENTS.md` guidance `v4.1.0`; README guidance/release links `v2.0.3`; Taskfile provenance comment `v4.1.0` | Opt-in annotated fixtures only; no downstream edits or silent reconciliation of different pins |
 | Robot README verifier `v1.0.1`, clone command, catalog `v1.1.0`; guidance reporter script and docs `v1.4.0` | Deferred coupled repositories; not in custom allowlist |
 | Task `3.54.0` in setup Action inputs, installers, README; robot Dockerfile installer URL, checksum and command | Deferred checksum/input coupling; never update only one member |
-| Guidance host `packages*.txt`, shell image strings, generated-docs installer checksum | Deferred distro-specific and checksum-coupled updates |
+| Guidance host `packages*.txt`, shell image strings | Deferred distro-specific and checksum-coupled updates |
 | Guidance adoption examples `v1.0.0`, illustrative `v1.2.3`, host/editor observations `v4.2.1` with source commits; robot `docs/adr`, `docs/issues` and version examples | Historical or illustrative text stays unchanged |
 
 <!-- markdownlint-enable MD013 -->
@@ -303,14 +301,7 @@ References: [regex managers](https://docs.renovatebot.com/modules/manager/regex/
 [native preset updates](https://docs.renovatebot.com/modules/manager/renovate-config/),
 [pip-compile](https://docs.renovatebot.com/modules/manager/pip-compile/).
 
-The generated-docs lock header records this regeneration command, because
-Renovate 44.181.7 rejects a space-separated `--output-file` argument:
-
-<!-- markdownlint-disable MD013 -->
-`uv pip compile requirements.in --generate-hashes --output-file=requirements.lock`
-<!-- markdownlint-enable MD013 -->
-
-The manual lock is regenerated from the repository root with the same equals
+The manual lock is regenerated from the repository root with the equals
 form. Renovate 44.236.5 rejects the short `-o` option (`Option -o not supported
 (yet)`):
 
@@ -332,11 +323,5 @@ transition mechanically; they do not contact GitHub to rediscover these tags.
 
 ## Docs brand lock updates
 
-The docs brand lock is intentionally excluded from Mend-hosted updates. Its
-version, resolved commit and CSS checksum must change together. The dormant
-[dedicated runner](../tools/docs-brand/README.md) is a second, narrowly scoped
-writer with a `renovate-docs-brand/` branch prefix and `prConcurrentLimit: 1`.
-It handles only the brand lock; Mend retains the other dependency updates.
-Do not enable a consumer caller or schedule until the reusable provenance check
-and rendered-manual checks are adopted and proven. A failed regeneration can
-still produce a version-only proposal, which the provenance check must reject.
+Existing theme locks continue to resolve their immutable release. Owners choosing
+to upgrade can follow the [publisher action migration](../.github/GENERATED-DOCS.md).

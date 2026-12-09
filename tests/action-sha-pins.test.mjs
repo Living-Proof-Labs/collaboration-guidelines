@@ -22,7 +22,6 @@ function root() {
 
 const ROOT = root();
 const FILES = [
-  ".github/workflows/generated-docs.yml",
   ".github/workflows/host.yml",
   ".github/workflows/renovate.yml",
 ];

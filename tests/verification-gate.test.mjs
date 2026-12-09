@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const WORKFLOW = new URL("../.github/workflows/verify.yml", import.meta.url);
-const GATE_NEEDS = ["verify", "shared-host", "generated-documentation", "tooling-image", "release-candidate", "release-candidate-contract"];
+const GATE_NEEDS = ["verify", "shared-host", "tooling-image", "release-candidate", "release-candidate-contract"];
 // Jobs that deliberately sit outside the gate: they run only after a merge to main.
 const OUTSIDE_GATE = [];
 

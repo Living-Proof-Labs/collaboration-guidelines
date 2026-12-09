@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, mkdirSync, cpSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, describe } from 'node:test';
@@ -19,15 +19,6 @@ import { resolveRangeStrategy } from '/usr/local/renovate/dist/workers/repositor
 import { generateUpdate } from '/usr/local/renovate/dist/workers/repository/process/lookup/generate.js';
 import { api as pep440 } from '/usr/local/renovate/dist/modules/versioning/pep440/index.js';
 import { calcLimit, counts, isLimitReached, setCount } from '/usr/local/renovate/dist/workers/global/limits.js';
-import '../docs-brand/test.mjs';
-import './docs-brand-review.test.mjs';
-import {previous as brandPrevious, get as brandGet} from '../docs-brand/test.mjs';
-import {getCustomEnv, setCustomEnv} from '/usr/local/renovate/dist/util/env.js';
-import {upgrade as brandUpgrade, verify as brandVerify} from '../docs-brand/lock.mjs';
-import {writeFileSync} from 'node:fs';
-import {execFileSync} from 'node:child_process';
-import {initRepo, getRepoStatus} from '/usr/local/renovate/dist/util/git/index.js';
-import {postUpgradeCommandsExecutor} from '/usr/local/renovate/dist/workers/repository/update/branch/execute-post-upgrade-commands.js';
 // Exercise the pinned official implementation, not a JavaScript approximation of RE2.
 await init();
 const read = (file) => readFileSync(file, 'utf8');
@@ -62,11 +53,10 @@ test('rebases only when a branch conflicts and automerges every update type thro
   for (const rule of preset.packageRules) {
     assert.equal(Object.prototype.hasOwnProperty.call(rule, 'ignoreTests'), false, rule.description);
   }
-  const brand = preset.packageRules.find(rule => (rule.matchDepTypes ?? []).includes('docs-brand'));
-  assert.ok(preset.packageRules.indexOf(major) < preset.packageRules.indexOf(brand));
-  assert.equal(brand.automerge, false);
-  assert.equal(brand.platformAutomerge, false);
-  assert.equal(brand.enabled, false);
+  const legacy = preset.packageRules.find(rule => rule.matchDepTypes?.includes('docs-brand'));
+  assert.equal(legacy.enabled, false);
+  assert.ok(preset.packageRules.indexOf(legacy) > preset.packageRules.indexOf(major));
+  assert.equal(preset.customManagers.some(manager => manager.depTypeTemplate === 'docs-brand'), false);
   assert.equal(preset.packageRules.at(-1).description.startsWith('Living Proof Labs releases'), true);
 });
 test('no package rule re-enables behind-base or automatic rebasing', () => {
@@ -201,44 +191,6 @@ test('native npm extraction discovers committed lock and exact dependency versio
   assert.ok(lock.packages['node_modules/yaml'].integrity);
 });
 
-test('native pip-compile links uv hash lock to its five exact input pins', async () => {
-  const path = 'templates/generated-docs';
-  mkdirSync(join(work,path), {recursive:true});
-  for (const file of ['requirements.in','requirements.lock']) cpSync(`${path}/${file}`, join(work,path,file));
-  const result = await pipExtract({}, [`${path}/requirements.lock`]);
-  assert.equal(result.length, 1);
-  assert.equal(result[0].packageFile, `${path}/requirements.in`);
-  const pins = read(`${path}/requirements.in`).split('\n')
-    .map(line => line.trim()).filter(line => line && !line.startsWith('#'))
-    .map(line => {
-      const match = /^([A-Za-z0-9_.-]+)(==[^\s;]+)$/.exec(line);
-      assert.ok(match, `expected an exact input pin: ${line}`);
-      return [match[1].toLowerCase(), match[2]];
-    }).sort();
-  assert.equal(pins.length, 5);
-  const assertPins = deps => {
-    const direct = deps.filter(d => d.depType !== 'indirect');
-    assert.deepEqual(direct.map(d => [d.depName.toLowerCase(), d.currentValue]).sort(), pins);
-    for (const dep of direct) {
-      assert.equal(dep.currentValue, `==${dep.lockedVersion}`, `${dep.depName}: input must match hashed lock`);
-    }
-  };
-  assertPins(result[0].deps);
-  // A stale or incorrectly extracted version must still fail this assertion.
-  const mismatched = structuredClone(result[0].deps);
-  mismatched.find(d => d.depType !== 'indirect').currentValue = '==0.0.0-mismatch';
-  assert.throws(() => assertPins(mismatched), {code: 'ERR_ASSERTION'});
-  // Preserve the correct input constraint and corrupt only each locked version.
-  for (const [index, dep] of result[0].deps.entries()) {
-    if (dep.depType === 'indirect') continue;
-    const staleLock = structuredClone(result[0].deps);
-    staleLock[index].lockedVersion = '0.0.0-mismatch';
-    assert.throws(() => assertPins(staleLock), {code: 'ERR_ASSERTION'});
-  }
-  assert.deepEqual(result[0].lockFiles, [`${path}/requirements.lock`]);
-  assert.match(read(`${path}/requirements.lock`), /--hash=sha256:/);
-});
-
 test('native pip-compile resolves the repository manual lock header to its input', async () => {
   const path = 'tools/manual';
   const header = read(`${path}/requirements.lock`);
@@ -268,7 +220,7 @@ test('file allowlist excludes history, nested Taskfiles and the fixtures themsel
 test('third-party Actions retain SHA integrity pins', async () => {
   // Validate the pin shape rather than a frozen digest, so Renovate digest updates keep passing.
   const pinned = (dep) => /^[0-9a-f]{40}$/.test(dep.currentDigest ?? '') && /^v\d+(\.\d+){0,2}$/.test(dep.currentValue ?? '');
-  for (const file of ['.github/workflows/generated-docs.yml', '.github/workflows/host.yml', '.github/workflows/renovate.yml']) {
+  for (const file of ['.github/workflows/host.yml', '.github/workflows/renovate.yml']) {
     const result = await actionsExtract(read(file), file, {});
     const thirdParty = result.deps.filter(d => d.datasource === 'github-tags' && !/^living-proof-labs\//i.test(d.depName));
     assert.ok(thirdParty.some(d => d.depName === 'dorny/test-reporter'), file);
@@ -511,161 +463,4 @@ test('native workflow replacement uses the same proposed release as documentatio
   assert.equal(output, input.replace('v4.1.0', 'v4.2.2'));
 });
 
-});
-
-// Run the updater's negative contracts in the same pinned runtime and JUnit report.
-describe('Renovate docs brand updates', () => {
-test('real brand extraction and replacement feeds verified atomic lock regeneration', async () => {
-  const manager = preset.customManagers.find(m => m.depTypeTemplate === 'docs-brand');
-  const input = JSON.stringify(brandPrevious,null,2)+'\n';
-  const extracted = regexExtract(input,'docs-brand.lock.json',manager);
-  assert.equal(extracted.deps.length,1);
-  const dep = extracted.deps[0];
-  assert.equal(dep.currentValue,'v1.0.0');
-  assert.equal(dep.datasource,'github-releases');
-  const rule = await applyPackageRules({...preset,...dep,packageName:dep.depName},'test');
-  assert.equal(rule.enabled,false);
-  assert.equal(rule.automerge,false);
-  assert.equal(rule.platformAutomerge,false);
-  const majorHeld = await applyPackageRules({...preset,...dep,packageName:dep.depName,updateType:'major'},'test');
-  assert.equal(majorHeld.enabled,false);
-  assert.equal(majorHeld.automerge,false);
-  assert.equal(majorHeld.platformAutomerge,false);
-  assert.notEqual(majorHeld.ignoreTests,true);
-  const output = await doAutoReplace({...manager,...dep,manager:'regex',packageFile:'docs-brand.lock.json',depIndex:0,newValue:'v1.1.0',autoReplaceGlobalMatch:true},input,false);
-  assert.equal(output,input.replace('v1.0.0','v1.1.0'));
-  assert.throws(()=>brandVerify(JSON.parse(output),brandGet), /provenance/);
-  const complete = brandUpgrade(brandPrevious,JSON.parse(output),brandGet);
-  assert.deepEqual(brandVerify(complete,brandGet),complete);
-  assert.equal(complete.commit,'b'.repeat(40));
-  assert.notEqual(complete.sha256,brandPrevious.sha256);
-  const optIn = JSON.parse(read('renovate-docs-brand.json'));
-  const enabled = await applyPackageRules({...preset,...dep,packageName:dep.depName,packageRules:[...preset.packageRules,...optIn.packageRules]},'test');
-  assert.equal(enabled.enabled,true);
-  assert.equal(enabled.automerge,false);
-  const majorEnabled = await applyPackageRules({...preset,...dep,packageName:dep.depName,updateType:'major',packageRules:[...preset.packageRules,...optIn.packageRules]},'test');
-  assert.equal(majorEnabled.enabled,true);
-  assert.equal(majorEnabled.automerge,false);
-  assert.equal(majorEnabled.platformAutomerge,false);
-  assert.notEqual(majorEnabled.ignoreTests,true);
-  assert.equal(enabled.postUpgradeTasks.executionMode,'branch');
-  assert.deepEqual(enabled.postUpgradeTasks.fileFilters,['docs-brand.lock.json']);
-  assert.deepEqual(enabled.postUpgradeTasks.commands,['node /opt/docs-brand/lock.mjs --update']);
-  for (const version of ['main','v1','v1.0.0-rc.1']) assert.equal(regexExtract(input.replace('v1.0.0',version),'docs-brand.lock.json',manager),null);
-  assert.equal(regexExtract(input.replace('Living-Proof-Labs','foreign'),'docs-brand.lock.json',manager),null);
-  assert.equal(manager.managerFilePatterns[0],'/^docs-brand\\.lock\\.json$/');
-});
-
-test('pinned post-upgrade executor collects the complete lock and reports denied commands', async () => {
-  const dir = mkdtempSync(join(tmpdir(),'brand-hook-'));
-  const git = args => execFileSync('git',args,{cwd:dir,stdio:'pipe'});
-  git(['init']);
-  writeFileSync(join(dir,'docs-brand.lock.json'),JSON.stringify(brandPrevious));
-  git(['add','.']);
-  git(['-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-m','baseline']);
-  // Exercise the real executor offline. Only transport is substituted; production
-  // main still reads HEAD, validates provenance, and atomically writes the lock.
-  const wrapper = join(dir,'fixture-helper.mjs');
-  writeFileSync(wrapper,`import {main} from '/repo/tools/docs-brand/lock.mjs';
-const old=${JSON.stringify(brandPrevious)};
-const get=url=>url.includes('/releases/tags/') ? JSON.stringify({tag_name:url.split('/').at(-1),draft:false,prerelease:false}) : url.includes('/commits/') ? JSON.stringify({sha:url.endsWith('v1.0.0')?old.commit:'b'.repeat(40)}) : Buffer.from('body { color: teal; }\\n');
-main(['--update'],get);`);
-  const command = `node ${wrapper}`;
-  // The real executor must forward only the trusted read-only helper token.
-  writeFileSync(wrapper, `if (process.env.GITHUB_TOKEN !== 'fixture-read-only') throw Error('missing helper token'); if (process.env.RENOVATE_TOKEN) throw Error('writer token exposed');\n` + readFileSync(wrapper, 'utf8'));
-  const checkout = mkdtempSync(join(tmpdir(),'brand-checkout-'));
-  GlobalConfig.set({localDir:checkout,cacheDir:join(dir,'cache'),allowedCommands:[],binarySource:'global',allowShellExecutorForPostUpgradeCommands:false});
-  await initRepo({url:dir});
-  await getRepoStatus();
-  const postUpgradeTasks = {...JSON.parse(read('renovate-docs-brand.json')).packageRules[0].postUpgradeTasks,commands:[command]};
-  const proposed=JSON.stringify({...brandPrevious,version:'v1.1.0'});
-  const config={updatedPackageFiles:[{type:'addition',path:'docs-brand.lock.json',contents:proposed}],updatedArtifacts:[]};
-  const upgrade={depName:'Living-Proof-Labs/collaboration-guidelines',packageFile:'docs-brand.lock.json',postUpgradeTasks};
-  try {
-    const denied = await postUpgradeCommandsExecutor([upgrade],config);
-    assert.match(denied.artifactErrors[0].stderr,/allowed list/);
-    assert.equal(JSON.parse(read(join(checkout,'docs-brand.lock.json'))).commit,brandPrevious.commit);
-    GlobalConfig.set({localDir:checkout,cacheDir:join(dir,'cache'),binarySource:'global',allowShellExecutorForPostUpgradeCommands:false,customEnvVariables:{GITHUB_TOKEN:'fixture-read-only'},allowedCommands:[`^node ${wrapper.replaceAll('.','\\.')}$`]});
-    const savedWriter = process.env.RENOVATE_TOKEN;
-    const savedCustomEnv = getCustomEnv();
-    let success;
-    try {
-      process.env.RENOVATE_TOKEN = 'fixture-writer-token-must-not-leak';
-      // Production CLI initializes this from trusted customEnvVariables.
-      setCustomEnv({GITHUB_TOKEN: 'fixture-read-only'});
-      success = await postUpgradeCommandsExecutor([upgrade],config);
-    } finally {
-      setCustomEnv(savedCustomEnv);
-      if (savedWriter === undefined) delete process.env.RENOVATE_TOKEN;
-      else process.env.RENOVATE_TOKEN = savedWriter;
-    }
-    assert.deepEqual(success.artifactErrors,[]);
-    assert.deepEqual(success.updatedArtifacts.map(x=>x.path),['docs-brand.lock.json']);
-    assert.equal(JSON.parse(success.updatedArtifacts[0].contents).commit,'b'.repeat(40));
-  } finally { GlobalConfig.set({localDir:work,cacheDir:join(work,'cache')}); }
-});
-
-});
-
-import {createRequire} from 'node:module';
-import {mergeRenovateConfig} from '/usr/local/renovate/dist/workers/repository/init/merge.js';
-const require = createRequire(import.meta.url);
-describe('Customer-controlled brand runner', () => {
-  test('production config merge ignores hostile settings; local CLI extracts only the brand lock', async () => {
-    const dir = mkdtempSync(join(tmpdir(),'brand-runner-'));
-    writeFileSync(join(dir,'docs-brand.lock.json'),JSON.stringify(brandPrevious));
-    writeFileSync(join(dir,'package.json'),JSON.stringify({dependencies:{lodash:'1.0.0'}}));
-    writeFileSync(join(dir,'renovate.json'),JSON.stringify({
-      enabledManagers:['npm'],automerge:true,platformAutomerge:true,
-      extends:['github>untrusted/config'],
-      postUpgradeTasks:{commands:['touch /tmp/brand-untrusted-command'],fileFilters:['**/*']},
-    }));
-    const oldTarget = process.env.DOCS_BRAND_REPOSITORY;
-    process.env.DOCS_BRAND_REPOSITORY='Living-Proof-Labs/fixture';
-    const policy = require('../docs-brand/runner.cjs');
-    if (oldTarget === undefined) delete process.env.DOCS_BRAND_REPOSITORY; else process.env.DOCS_BRAND_REPOSITORY=oldTarget;
-    GlobalConfig.set({...policy,localDir:dir});
-    try {
-      const merged = await mergeRenovateConfig({...policy,repository:'Living-Proof-Labs/fixture'});
-      assert.deepEqual(merged.enabledManagers,['custom.regex']);
-      assert.equal(merged.automerge,false);
-      assert.equal(merged.platformAutomerge,false);
-      assert.equal(merged.extends,undefined);
-      assert.equal(merged.postUpgradeTasks,undefined);
-    } finally {GlobalConfig.set({localDir:work,cacheDir:join(work,'cache')});}
-    // platform=local forcibly sets requireConfig=optional in 44.181.7. Verify
-    // production merging above, then exercise CLI extraction with empty repo config.
-    writeFileSync(join(dir,'renovate.json'),'{}');
-    const log = join(dir,'extraction.jsonl');
-    const localConfig = join(dir,'runner-fixture.cjs');
-    // Local platform has no repository list; production policy is otherwise intact.
-    writeFileSync(localConfig,"module.exports={...require('/repo/tools/docs-brand/runner.cjs'),repositories:[]};\n");
-    let output;
-    try { output = execFileSync('renovate',['--platform=local','--dry-run=extract'], {
-      cwd:dir,
-      env:{...process.env,RENOVATE_CONFIG_FILE:localConfig,DOCS_BRAND_REPOSITORY:'Living-Proof-Labs/fixture',LOG_LEVEL:'debug',LOG_FORMAT:'json'},
-      stdio:'pipe',maxBuffer:4*1024*1024,
-    }); } catch(error) {
-      writeFileSync('/reports/brand-runner-extract.jsonl',error.stdout ?? '');
-      throw error;
-    }
-    writeFileSync(log,output);
-    writeFileSync('/reports/brand-runner-extract.jsonl',output);
-    const entries = read(log).trim().split('\n').map(line=>JSON.parse(line));
-    const extracted = entries.find(entry=>entry.packageFiles);
-    assert.ok(extracted,'CLI reports actual extracted package files');
-    assert.deepEqual(Object.keys(extracted.packageFiles),['regex']);
-    const files = extracted.packageFiles.regex;
-    assert.equal(files.length,1);
-    assert.equal(files[0].packageFile,'docs-brand.lock.json');
-    assert.equal(files[0].deps[0].currentValue,'v1.0.0');
-    assert.equal(read(log).includes('untrusted/config'),false);
-  });
-  test('runner rejects foreign and injected repository targets before starting', () => {
-    for (const repository of ['other/repo','Living-Proof-Labs/repo;echo bad','Living-Proof-Labs/repo/extra','']) {
-      assert.throws(()=>execFileSync('node',['-e',"require('./tools/docs-brand/runner.cjs')"],{
-        env:{...process.env,DOCS_BRAND_REPOSITORY:repository},stdio:'pipe',
-      }));
-    }
-  });
 });

@@ -66,11 +66,13 @@ assets, not external font delivery.
 
 This is shared guidance, not an application package or robot verifier. There is
 no product CLI/API or capability scenario suite to invent. The
-[generated-documentation template](../templates/generated-docs/README.md) contains
-a demonstration CLI and its own test/coverage artifacts; those describe the
+[generated-documentation template][generated-docs-template] contains a
+demonstration CLI and its own test/coverage artifacts; those describe the
 example only, not this manual's functionality or coverage. No manual software
 line-coverage percentage is measured. Existing release-policy and shared-host
 checks remain separate verification evidence.
+
+[generated-docs-template]: https://github.com/Living-Proof-Labs/collaboration-guidelines/blob/v5.0.0/templates/generated-docs/README.md
 
 Document tests check generated links/fragments, source hashes and real Task
 references. Browser checks exercise the repository base path, search and opening
