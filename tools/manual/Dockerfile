@@ -10,7 +10,7 @@ RUN --mount=type=secret,id=ca,required=false \
 RUN --mount=type=secret,id=ca,required=false \
     if [ -f /run/secrets/ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi; \
     python -m playwright install --with-deps chromium
-COPY templates/generated-docs/install-task.py /tmp/install-task.py
+COPY tools/manual/install-task.py /tmp/install-task.py
 RUN --mount=type=secret,id=ca,required=false \
     if [ -f /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca; fi; \
     python /tmp/install-task.py

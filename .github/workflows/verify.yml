@@ -30,10 +30,6 @@ jobs:
     permissions:
       contents: read
       checks: write
-  generated-documentation:
-    uses: ./.github/workflows/generated-docs.yml
-    permissions:
-      contents: read
   tooling-image:
     uses: ./.github/workflows/tooling-image.yml
     permissions:
@@ -106,7 +102,7 @@ jobs:
     # Only the skips listed per event in ALLOWED_SKIPS pass; every other job must succeed.
     # Adding a verification job to this workflow requires adding it to `needs` here.
     if: always()
-    needs: [verify, shared-host, generated-documentation, tooling-image, release-candidate, release-candidate-contract]
+    needs: [verify, shared-host, tooling-image, release-candidate, release-candidate-contract]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions: {}
