@@ -11,8 +11,9 @@ rulesets, configured as code in the organization
 [`.github` repository](https://github.com/Living-Proof-Labs/.github), and
 automated tests are what protect a merge. Honor explicit merge holds. When
 Vera's independent verification is in progress, the matching board item is
-**Verifying Pull Request**. After that, Aaron or Keel move it to
-**Ready To Merge** for the engineering lead. After the merge, the item moves
+**Verifying Pull Request**. When Vera rules **Met** on the exact head,
+she moves it to **Ready To Merge** with Owner Rivet for the engineering
+lead; Aaron or Keel can also move it there as a manual handoff. After the merge, the item moves
 to **Verifying after Merge** while Vera verifies the change on the
 integrated `main` branch; only then is it **Done**. Docs-only or chore
 changes with nothing to verify may go straight to **Done**. See the
