@@ -88,7 +88,8 @@ The live options, in the board's current order, are:
   [Decisions for Aaron](#decisions-for-aaron). Keep that comment current.
 - **In Review:** A pull request is open.
 - **Verifying Pull Request:** Vera is performing independent verification.
-- **Ready To Merge:** Aaron or Keel have placed the item here as a
+- **Ready To Merge:** Vera has ruled **Met** on the exact head (and set
+  Owner Rivet), or Aaron or Keel have placed the item here as a manual
   handoff to the engineering lead.
 - **Verifying after Merge:** The change is on `main`. Vera is
   verifying it after integration.
@@ -107,7 +108,9 @@ Revisit stale items instead of leaving an outdated status in place.
 
 ## Ready To Merge handoff
 
-Aaron or Keel move a pull request to **Ready To Merge** when they want the
+When Vera rules **Met** on the exact head revision, she moves the item to
+**Ready To Merge** with Owner Rivet. Aaron or Keel can also move a pull
+request to **Ready To Merge** as a manual handoff when they want the
 engineering lead to merge it. The engineering lead (Rivet) merges that pull
 request once required checks pass on the exact head revision and verification
 evidence is recorded. Required checks, branch rulesets in the organization
@@ -193,7 +196,7 @@ Priority order.
 | --- | --- | --- |
 | Engineering lead | Rivet | Sets Owner and Priority to steer work, fills the other queues, merges, and acts on items that are **Blocked** with the lead as Owner. Doesn't send ordered task lists. The board is the order. |
 | Developer | Cody | Works items in **Ready for Work** (Owner Cody). Opens a pull request with evidence, then hands off by setting **Verifying Pull Request** with Owner Vera. |
-| Verifier | Vera | Works items in **Verifying Pull Request** and **Verifying after Merge** (Owner Vera), and chooses her own verification depth. Turns automatable manual probes into tests (in the PR, a follow-up PR, or a blocking missing-test finding); a probe that found a defect must be a test before Met. Records her verdict on the pull request. On a pass, the engineering lead merges that exact head, and after a post-merge pass she moves the item to **Done**. On a failure, she sets **In Progress** with Owner the developer, plus a comment saying what's needed. A Renovate pull request has no developer, so it goes to **Blocked** with Owner the engineering lead (see [Renovate updates](#renovate-updates)). **Ready To Merge** stays Aaron's and Keel's handoff. |
+| Verifier | Vera | Works items in **Verifying Pull Request** and **Verifying after Merge** (Owner Vera), and chooses her own verification depth. Turns automatable manual probes into tests (in the PR, a follow-up PR, or a blocking missing-test finding); a probe that found a defect must be a test before Met. Records her verdict on the pull request. On **Met** on the exact head, she moves the item to **Ready To Merge** with Owner Rivet; the engineering lead merges that exact head, and after a post-merge pass she moves the item to **Done**. On a failure, she sets **In Progress** with Owner the developer, plus a comment saying what's needed. A Renovate pull request has no developer, so it goes to **Blocked** with Owner the engineering lead (see [Renovate updates](#renovate-updates)). Aaron and Keel can also use **Ready To Merge** as a manual handoff. |
 | Design and experience | Art | Works design items (Owner Art). Hands off by commenting with the spec and setting the Owner of the next step. |
 | Independent contributor | Keel | Takes its own items through the full lifecycle, including its own merges. Health is Keel's area; see [Health](#health). Never reviews its own pull requests. The lead steps in only on blockers. |
 | First-draft contributor | Gemini | Takes easy, bounded tasks when Owner is Gemini. The engineering lead delegates and takes the item back by setting **In Progress** with Owner the lead right away, as described in [Gemini handoff](routine-check.md#gemini-handoff). Its pull request is a first draft that gets reviewed against the same definition of done. |
