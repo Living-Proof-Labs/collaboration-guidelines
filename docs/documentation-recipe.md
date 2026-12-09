@@ -214,6 +214,10 @@ the adopted contract and must be assessed under the
 - [ ] Add the pull request manual preview workflow (see
   [Pull request manual preview](#pull-request-manual-preview)).
 
+Reuse prepared publication cleanup and existing issues rather than creating
+duplicate work. Apply this recipe through deliberate per-repository adoption;
+publishing these guidelines does not itself migrate content or enable Pages.
+
 ### Pull request manual preview
 
 Every repository with a manual runs a read-only preview workflow on pull
@@ -237,6 +241,8 @@ requests, following the reference
 5. Stays separate from publication: the live manual is deployed only by the
    release workflow's `build-manual` and `deploy-docs` jobs after a release.
 
-Reuse prepared publication cleanup and existing issues rather than creating
-duplicate work. Apply this recipe through deliberate per-repository adoption;
-publishing these guidelines does not itself migrate content or enable Pages.
+A repository may instead call `manual.yml` as a reusable workflow from its
+`verify.yml` (add `workflow_call`), so the preview also runs in the merge queue
+and the verification gate can require it. `livingproof-verifier` and
+`verify-action` do this; the requirements above still apply to the called
+workflow.
