@@ -85,7 +85,8 @@ to public issues.
 
 ## Publication
 
-Pull requests produce read-only previews. The normal release workflow can
+[Pull requests produce read-only previews](documentation-recipe.md#pull-request-manual-preview).
+The normal release workflow can
 publish the versioned manual only after its matching immutable release and tooling
 evidence exist. See [manual delivery and retry](releases.md#deliver-this-repositorys-manual)
 for the two separate workflows. Inside the deployment lock, a read-only
