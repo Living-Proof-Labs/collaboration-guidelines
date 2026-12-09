@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// Install this reviewed file outside consumer checkouts before allowing Renovate to run it.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, renameSync, unlinkSync } from 'node:fs';
-import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 const repository = 'Living-Proof-Labs/collaboration-guidelines';
@@ -58,30 +57,9 @@ export function verify(lock, get = download) {
   }
   return actual;
 }
-export function upgrade(previous, proposed, get = download) {
-  validate(previous);
-  validate(proposed);
-  for (const key of ['repository', 'path', 'commit', 'sha256']) {
-    if (previous[key] !== proposed[key]) throw new Error(`Renovate may change only version before regeneration: ${key}`);
-  }
-  verify(previous, get);
-  return resolve(proposed.version, get);
-}
 export function main(args, get = download) {
-  if (args.length !== 1 || !['--check', '--update'].includes(args[0])) {
-    throw new Error('Usage: node /opt/docs-brand/lock.mjs --check|--update (from the consumer root)');
-  }
-  const proposed = JSON.parse(readFileSync(file, 'utf8'));
-  if (args[0] === '--check') { verify(proposed, get); return; }
-  const previous = JSON.parse(execFileSync('git', ['show', `HEAD:${file}`], {encoding: 'utf8'}));
-  const next = upgrade(previous, proposed, get);
-  const temporary = `${file}.${randomUUID()}.tmp`;
-  try {
-    writeFileSync(temporary, JSON.stringify(next, null, 2) + '\n', {flag: 'wx'});
-    renameSync(temporary, file);
-  } finally {
-    try { unlinkSync(temporary); } catch (error) { if (error.code !== 'ENOENT') throw error; }
-  }
+  if (args.length !== 1 || args[0] !== '--check') throw new Error('Usage: lock.mjs --check');
+  verify(JSON.parse(readFileSync(file, 'utf8')), get);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try { main(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exitCode = 1; }

@@ -17,7 +17,7 @@ it does not replace their verification requirements or enable any deployment.
 | Organization overview, vision, architecture, and manual/project directory | Authored in `.github` (`docs/`, with the directory generated from the canonical `config/github/repositories.json` inventory) | Published by `living-proof-labs.github.io` from a pinned `.github` revision; short summaries link to the published page |
 | GitHub organization welcome | `.github/profile/README.md` | Short mission, scope, and prominent root documentation link |
 | Root site build, search, redirects, and deployment | Publisher: `living-proof-labs.github.io` | Contains no editable copy of organization prose or inventory |
-| Docs brand for documentation sites (the landing index and each repository's docs): theme colours, fonts, `brand.css` | `living-proof-labs.github.io` [`brand/docs/`](https://github.com/Living-Proof-Labs/living-proof-labs.github.io/blob/main/brand/docs/README.md), released with that repository | Every documentation site consumes the shared theme action or pins one release. No repository keeps its own copy or palette. The marketing website (livingprooflabs.com, `website`) and its own styles are out of scope for now |
+| Docs brand for documentation sites (the landing index and each repository's docs): theme colours, fonts, `brand.css` | `living-proof-labs.github.io` [`brand/docs/`](https://github.com/Living-Proof-Labs/living-proof-labs.github.io/blob/main/brand/docs/README.md), released with that repository | New documentation sites can consume the shared theme action at a pinned release. No repository keeps its own copy or palette. The marketing website (livingprooflabs.com, `website`) and its own styles are out of scope for now |
 | Shared contribution and engineering standards, including this recipe | `collaboration-guidelines` | Consumers link to their explicitly adopted release and state local additions/overrides |
 | Capability requirements, conditions, acceptance criteria, and contract revisions | `robot-capability-specs` | Executors and reporters reference the contracts they actually consume |
 | Product behavior, installation, public interfaces, and limitations | The owning product repository | Root offers a short description and opens its rendered manual |
@@ -38,7 +38,7 @@ Keep reusable tooling separate from authored content:
 | --- | --- | --- |
 | Organization prose (overview, vision, architecture, contribution to that content) | `.github/docs/`, with its page list, navigation order, and redirects declared beside it | The publisher, as an editable copy |
 | Repository inventory and directory descriptions | `.github/config/github/repositories.json` plus directory metadata that may name only inventoried repositories | A hand-maintained table on the site |
-| Build, search, redirect pages, link/missing-page checks, deployment, and theme configuration | `living-proof-labs.github.io` (brand source: `collaboration-guidelines` `brand/docs/`) | `.github` (beyond running the publisher's checks on its own content) |
+| Build, search, redirect pages, link/missing-page checks, deployment, and theme configuration | `living-proof-labs.github.io` (including its theme source) | `.github` (beyond running the publisher's checks on its own content) |
 
 - The publisher consumes **one pinned `.github` commit** recorded in its repository
   (a full 40-character SHA, changed by a reviewed pull request) or, for local
@@ -211,7 +211,38 @@ the adopted contract and must be assessed under the
 - [ ] Record URL, source, run, outcomes, and remaining limits. Follow the existing
   14-day review-artifact default and documented exceptions; the live manual is
   separate from expiring downloads. Add its root-directory entry after acceptance.
+- [ ] Add the pull request manual preview workflow (see
+  [Pull request manual preview](#pull-request-manual-preview)).
 
 Reuse prepared publication cleanup and existing issues rather than creating
 duplicate work. Apply this recipe through deliberate per-repository adoption;
 publishing these guidelines does not itself migrate content or enable Pages.
+
+### Pull request manual preview
+
+Every repository with a manual runs a read-only preview workflow on pull
+requests, following the reference
+[`livingproof-sim` `Repository manual` workflow](https://github.com/Living-Proof-Labs/livingproof-sim/blob/bc3f5567ec7310b1f86812e1ee6aaac3bb406b0d/.github/workflows/manual.yml):
+
+1. Runs on `pull_request` (`opened`, `synchronize`, `reopened`, `edited`) with
+   top-level and job `permissions: contents: read` only, no Pages or `id-token`
+   permission, and never deploys.
+2. Checks out with `persist-credentials: false` and sets up the pinned
+   toolchain with SHA-pinned actions (`setup-uv` with Python 3.12 and
+   `go-task/setup-task` with Task `3.54.0`).
+3. Runs `task manual:setup`, `task manual:build`, and `task manual:verify` — the
+   same Task entry points a contributor runs locally
+   ([Preview and validation](manual.md#preview-and-validation)).
+4. Uploads `artifacts/manual/` as
+   `repository-manual-preview-${{ github.run_attempt }}` under
+   `if: ${{ !cancelled() }}`, with `retention-days: 14` and
+   `if-no-files-found: error`, so reviewers can download the preview even when
+   verification fails and a missing build fails loudly.
+5. Stays separate from publication: the live manual is deployed only by the
+   release workflow's `build-manual` and `deploy-docs` jobs after a release.
+
+A repository may instead call `manual.yml` as a reusable workflow from its
+`verify.yml` (add `workflow_call`), so the preview also runs in the merge queue
+and the verification gate can require it. `livingproof-verifier` and
+`verify-action` do this; the requirements above still apply to the called
+workflow.

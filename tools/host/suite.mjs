@@ -5,8 +5,6 @@ import { describe } from 'node:test';
 import { readdir } from 'node:fs/promises';
 describe('Guidelines and host checks', async () => {
   for (const name of [
-    'docs-brand-review.test.mjs',
-    'docs-brand-workflow.test.mjs',
     'pip-compile-header.test.mjs',
     'retired-settings-references.test.mjs',
   ]) {

@@ -4,24 +4,31 @@
 
 ## Review artifacts
 
-The [workflow](workflows/generated-docs.yml) builds and verifies the
-[template](../templates/generated-docs/README.md) through Task. It uploads HTML and
-JUnit test results for 14 days, including available diagnostics after failure.
-Individual cases appear in the Actions job summary using the pinned standard
-report publisher. The original test exit status remains authoritative.
+The publisher maintains a [runnable manual example][example]. The
+[historical Sphinx example][sphinx] remains available at its released tag.
 
-This workflow uses `contents: read` only. It does not request new write permissions,
-create dedicated Checks through the API, deploy Pages, or change settings.
-Untrusted pull requests receive no secrets, and verification runs in a container
-without network access. Image builds still require public dependency downloads;
-source imports and Taskfiles must be reviewed as executable code.
+Review the receiving repository’s preview artifact to confirm the staged CSS
+was included in its rendered manual.
 
-Download the generated-documentation artifact from the workflow run, extract it,
-and open `html/index.html`. Retained source coverage pages are intended only for
-reviewable public source. Check emitted versus ingested test counts in the summary.
-Local links and fragments are checked offline; external link availability is not
-part of this fixture's claim. These downloads support review; the repository's
-deployed manual is a separate destination with its own verification.
+Owners may keep their existing immutable Guidelines lock. To adopt the
+publisher theme, use the following step in the shared setup for preview
+and protected release builds:
+
+<!-- markdownlint-disable MD013 -->
+```yaml
+- uses: Living-Proof-Labs/living-proof-labs.github.io@67d26fa686d69dc5b726962b364dcdfc776836ed # v1.1.0
+  with:
+    destination: docs/assets/brand.css
+```
+<!-- markdownlint-enable MD013 -->
+
+During local setup, stage `brand/docs/brand.css` from a checkout of that
+same commit at the same destination. Configure the renderer to consume
+the staged file and fail if it is missing. Render offline in all three
+paths. Selecting this pin does not enable an updater.
+
+[example]: https://github.com/Living-Proof-Labs/living-proof-labs.github.io/tree/67d26fa686d69dc5b726962b364dcdfc776836ed/templates/manual
+[sphinx]: https://github.com/Living-Proof-Labs/collaboration-guidelines/tree/v5.0.0/templates/generated-docs
 
 ## Repository Pages manual
 
@@ -108,6 +115,4 @@ with urllib.request.urlopen(request, timeout=30) as response:
 
 Pass `GITHUB_TOKEN` the same way (`GITHUB_TOKEN: ${{ github.token }}`).
 
-The existing artifact workflow above remains unchanged. A consumer must implement
-and verify its Pages deployment; this guide neither enables Pages nor installs a
-new workflow. The livingproof deployment is separate repository work.
+Each consumer verifies and deploys its own Pages artifact.

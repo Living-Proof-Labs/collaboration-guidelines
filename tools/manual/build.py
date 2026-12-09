@@ -64,7 +64,9 @@ def build():
               for name in ('DEVELOPMENT.md', 'SETTINGS.md',
                            'GENERATED-DOCS.md')
               if (ROOT / provider / name).is_file()]
+    paths += ['templates/generated-docs/README.md']
     mapping = {p: p.replace('README.md', 'index.md') for p in paths}
+    mapping['templates/generated-docs/README.md'] = 'examples/generated-docs.md'
     # Keep the published LICENSE.html URL and its #license-scope anchor.
     mapping['LICENSE'] = 'LICENSE.md'
     for p in paths:

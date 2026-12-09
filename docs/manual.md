@@ -72,7 +72,7 @@ example only, not this manual's functionality or coverage. No manual software
 line-coverage percentage is measured. Existing release-policy and shared-host
 checks remain separate verification evidence.
 
-[generated-docs-template]: https://github.com/Living-Proof-Labs/living-proof-labs.github.io/blob/main/templates/generated-docs/README.md
+[generated-docs-template]: https://github.com/Living-Proof-Labs/collaboration-guidelines/blob/v5.0.0/templates/generated-docs/README.md
 
 Document tests check generated links/fragments, source hashes and real Task
 references. Browser checks exercise the repository base path, search and opening
@@ -87,7 +87,8 @@ to public issues.
 
 ## Publication
 
-Pull requests produce read-only previews. The normal release workflow can
+[Pull requests produce read-only previews](documentation-recipe.md#pull-request-manual-preview).
+The normal release workflow can
 publish the versioned manual only after its matching immutable release and tooling
 evidence exist. See [manual delivery and retry](releases.md#deliver-this-repositorys-manual)
 for the two separate workflows. Inside the deployment lock, a read-only

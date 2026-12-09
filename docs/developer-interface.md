@@ -234,7 +234,7 @@ information, conceptual guides, and software test coverage in an HTML artifact.
 Its containerized Task commands and GitHub pipeline are optional starting
 points; they do not enable a public documentation site.
 
-[generated-docs-fixture]: https://github.com/Living-Proof-Labs/living-proof-labs.github.io/blob/main/templates/generated-docs/README.md
+[generated-docs-fixture]: https://github.com/Living-Proof-Labs/collaboration-guidelines/blob/v5.0.0/templates/generated-docs/README.md
 
 ## Observable behavior and feature coverage
 

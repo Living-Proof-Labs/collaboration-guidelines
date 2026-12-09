@@ -39,6 +39,7 @@ nav:
       - Release workflow: docs/releases.md
   - Reference:
       - Tasks: tasks.md
+      - Generated-docs example: examples/generated-docs.md
   - Verification: docs/manual.md
   - Contribute: CONTRIBUTING.md
   - Version and source: version.md

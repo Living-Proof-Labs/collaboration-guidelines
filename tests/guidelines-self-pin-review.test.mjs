@@ -8,22 +8,8 @@ const root = path.resolve(import.meta.dirname, '..');
 const REPO = 'Living-Proof-Labs/collaboration-guidelines';
 const config = JSON.parse(readFileSync(path.join(root, 'renovate.json'), 'utf8'));
 const preset = JSON.parse(readFileSync(path.join(root, 'renovate-preset.json'), 'utf8'));
-const lock = JSON.parse(readFileSync(path.join(root, 'docs-brand.lock.json'), 'utf8'));
 
-
-
-
-test('the shared preset keeps docs-brand updates disabled and the brand lock stays pinned', () => {
-  const brandRules = preset.packageRules.filter(rule => (rule.matchDepTypes ?? []).includes('docs-brand'));
-  assert.equal(brandRules.length, 1);
-  assert.equal(brandRules[0].enabled, false);
-  assert.equal(lock.repository, REPO);
-  assert.match(lock.version, /^v\d+\.\d+\.\d+$/);
-  assert.match(lock.commit, /^[0-9a-f]{40}$/);
-  assert.match(lock.sha256, /^[0-9a-f]{64}$/);
-});
-
-test('the working-tree preset automerges every update type, including majors, and holds docs-brand', () => {
+test('the working-tree preset automerges every update type, including majors', () => {
   assert.equal(preset.automerge, true);
   assert.equal(preset.platformAutomerge, true);
   assert.equal(Object.prototype.hasOwnProperty.call(preset, 'ignoreTests'), false);
@@ -38,12 +24,6 @@ test('the working-tree preset automerges every update type, including majors, an
   for (const rule of preset.packageRules) {
     assert.equal(Object.prototype.hasOwnProperty.call(rule, 'ignoreTests'), false, rule.description);
   }
-  const brand = preset.packageRules.filter(rule => (rule.matchDepTypes ?? []).includes('docs-brand'));
-  assert.equal(brand.length, 1);
-  assert.ok(preset.packageRules.indexOf(major[0]) < preset.packageRules.indexOf(brand[0]));
-  assert.equal(brand[0].enabled, false);
-  assert.equal(brand[0].automerge, false);
-  assert.equal(brand[0].platformAutomerge, false);
   const internal = preset.packageRules.at(-1);
   assert.match(internal.description, /Living Proof Labs releases/);
   assert.deepEqual(internal.schedule, ['at any time']);

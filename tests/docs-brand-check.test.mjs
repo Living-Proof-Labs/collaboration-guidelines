@@ -85,16 +85,3 @@ test('reusable action uses its own helper and read-only token; CI dogfoods the p
   assert.match(workflow, /uses: \.\/\.github\/actions\/docs-brand-check/);
   assert.ok(workflow.indexOf('actions/checkout@') < workflow.indexOf('uses: ./.github/actions/docs-brand-check'));
 });
-
-test('dormant updater forwards only the read-only token to fixed post-upgrade helper', () => {
-  assert.match(read('.github/actions/docs-brand-renovate/action.yml'), /GITHUB_TOKEN: \$\{\{ github.token \}\}/);
-  assert.match(read('tools/docs-brand/run.sh'), /-e RENOVATE_TOKEN -e GITHUB_TOKEN/);
-  const config = read('tools/docs-brand/runner.cjs');
-  assert.match(config, /customEnvVariables: \{GITHUB_TOKEN: process.env.GITHUB_TOKEN \?\? ''\}/);
-  assert.match(config, /allowedEnv: \[\]/);
-  assert.match(config, /exposeAllEnv: false/);
-  const workflow = read('.github/workflows/docs-brand-renovate.yml');
-  assert.match(workflow, /permissions: \{\}/);
-  assert.match(workflow, /update:\n    permissions:\n      contents: read/);
-  assert.doesNotMatch(workflow, /^  schedule:/m);
-});
