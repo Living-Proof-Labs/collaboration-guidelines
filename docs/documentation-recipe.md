@@ -211,7 +211,38 @@ the adopted contract and must be assessed under the
 - [ ] Record URL, source, run, outcomes, and remaining limits. Follow the existing
   14-day review-artifact default and documented exceptions; the live manual is
   separate from expiring downloads. Add its root-directory entry after acceptance.
+- [ ] Add the pull request manual preview workflow (see
+  [Pull request manual preview](#pull-request-manual-preview)).
 
 Reuse prepared publication cleanup and existing issues rather than creating
 duplicate work. Apply this recipe through deliberate per-repository adoption;
 publishing these guidelines does not itself migrate content or enable Pages.
+
+### Pull request manual preview
+
+Every repository with a manual runs a read-only preview workflow on pull
+requests, following the reference
+[`livingproof-sim` `Repository manual` workflow](https://github.com/Living-Proof-Labs/livingproof-sim/blob/bc3f5567ec7310b1f86812e1ee6aaac3bb406b0d/.github/workflows/manual.yml):
+
+1. Runs on `pull_request` (`opened`, `synchronize`, `reopened`, `edited`) with
+   top-level and job `permissions: contents: read` only, no Pages or `id-token`
+   permission, and never deploys.
+2. Checks out with `persist-credentials: false` and sets up the pinned
+   toolchain with SHA-pinned actions (`setup-uv` with Python 3.12 and
+   `go-task/setup-task` with Task `3.54.0`).
+3. Runs `task manual:setup`, `task manual:build`, and `task manual:verify` — the
+   same Task entry points a contributor runs locally
+   ([Preview and validation](manual.md#preview-and-validation)).
+4. Uploads `artifacts/manual/` as
+   `repository-manual-preview-${{ github.run_attempt }}` under
+   `if: ${{ !cancelled() }}`, with `retention-days: 14` and
+   `if-no-files-found: error`, so reviewers can download the preview even when
+   verification fails and a missing build fails loudly.
+5. Stays separate from publication: the live manual is deployed only by the
+   release workflow's `build-manual` and `deploy-docs` jobs after a release.
+
+A repository may instead call `manual.yml` as a reusable workflow from its
+`verify.yml` (add `workflow_call`), so the preview also runs in the merge queue
+and the verification gate can require it. `livingproof-verifier` and
+`verify-action` do this; the requirements above still apply to the called
+workflow.
