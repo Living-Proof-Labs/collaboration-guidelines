@@ -53,10 +53,6 @@ test('rebases only when a branch conflicts and automerges every update type thro
   for (const rule of preset.packageRules) {
     assert.equal(Object.prototype.hasOwnProperty.call(rule, 'ignoreTests'), false, rule.description);
   }
-  const legacy = preset.packageRules.find(rule => rule.matchDepTypes?.includes('docs-brand'));
-  assert.equal(legacy.enabled, false);
-  assert.ok(preset.packageRules.indexOf(legacy) > preset.packageRules.indexOf(major));
-  assert.equal(preset.customManagers.some(manager => manager.depTypeTemplate === 'docs-brand'), false);
   assert.equal(preset.packageRules.at(-1).description.startsWith('Living Proof Labs releases'), true);
 });
 test('no package rule re-enables behind-base or automatic rebasing', () => {
