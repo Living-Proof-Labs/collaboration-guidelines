@@ -149,11 +149,6 @@ test('routine PyPI, image, tooling and guidance yield one stable branch even whe
   assert.equal(cli.groupSlug, 'living-proof-labs-internal');
   assert.equal(cli.prHourlyLimit, 0);
   assert.equal((await apply(config, {...tooling, packageName: 'livingproof'})).groupSlug, null);
-  const brand = await apply(config, {...guidance, manager: 'regex', depType: 'docs-brand'});
-  assert.equal(brand.enabled, false);
-  assert.notEqual(brand.groupSlug, 'living-proof-labs-internal');
-  const brandByList = await apply(config, {...guidance, manager: 'regex', depType: undefined, depTypes: ['docs-brand']});
-  assert.notEqual(brandByList.groupSlug, 'living-proof-labs-internal');
 });
 
 test('alert updates bypass the routine schedule and group, with native PR protections intact', async (t) => {

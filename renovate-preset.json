@@ -29,15 +29,6 @@
       "platformAutomerge": true
     },
     {
-      "description": "Keep legacy docs brand locks fixed when an inherited manager still extracts them.",
-      "matchDepTypes": [
-        "docs-brand"
-      ],
-      "enabled": false,
-      "automerge": false,
-      "platformAutomerge": false
-    },
-    {
       "description": "Keep npm engines as a range. Pin would rewrite >=24.10.0 to an exact Node release and drop the Node 24 runtime this action installs.",
       "matchManagers": ["npm"],
       "matchDepTypes": ["engines"],
