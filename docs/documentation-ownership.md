@@ -53,9 +53,10 @@ Review and release the recipe first. Then establish canonical root destinations,
 shorten profile/LivingProof duplicates while preserving their links, publish the
 guidelines manual separately, and adopt the released recipe in each repository.
 Do not retarget published tags or force all projects into one build.
-Documentation sites share one pinned docs theme from
-[`brand/docs/`](../brand/docs/README.md); each project keeps its own build and
-deployment.
+Documentation sites share one pinned docs theme from [`brand/docs/`][brand-docs];
+each project keeps its own build and deployment.
+
+[brand-docs]: https://github.com/Living-Proof-Labs/living-proof-labs.github.io/blob/main/brand/docs/README.md
 
 Existing publication cleanup is tracked by
 [Reporter #17](https://github.com/Living-Proof-Labs/livingproof-capability-report/issues/17),

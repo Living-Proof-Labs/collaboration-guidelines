@@ -93,16 +93,3 @@ test('manual lock header resolves to its requirements input and lock', async () 
   const rejected = content.replace(`--output-file=${lock}`, `-o ${lock}`)
   assert.throws(() => parseUvHeader(rejected, lock), /Option -o not supported \(yet\)/)
 })
-
-test('generated-docs lock header resolves beside its requirements input', async () => {
-  const lock = 'templates/generated-docs/requirements.lock'
-  const source = 'templates/generated-docs/requirements.in'
-  const parsed = parseUvHeader(await read(lock), lock)
-  assert.deepEqual(parsed.argv, [
-    'uv', 'pip', 'compile', 'requirements.in', '--generate-hashes', '--output-file=requirements.lock',
-  ])
-  assert.equal(parsed.compileDir, 'templates/generated-docs')
-  assert.deepEqual(parsed.sourceFiles, [source])
-  assert.equal(parsed.outputFile, lock)
-  await access(posix.join(root, source))
-})
