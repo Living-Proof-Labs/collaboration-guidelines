@@ -14,6 +14,17 @@ const read = path => readFileSync(join(root, path), 'utf8');
 const wf = name => parse(read(`.github/workflows/${name}.yml`));
 const expectedScopes = { contents: 'read', pages: 'write', 'id-token': 'write' };
 const workflows = ['manual', 'manual-build', 'deploy-manual', 'release'];
+const candidateWorkflowUse = /^Living-Proof-Labs\/release-action\/\.github\/workflows\/semantic-release-candidate\.yml@v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
+
+test('manual candidate accepts stable SemVer pins without padded components', () => {
+  const uses = tag => `Living-Proof-Labs/release-action/.github/workflows/semantic-release-candidate.yml@${tag}`;
+  for (const valid of ['v0.0.0', 'v1.2.3', 'v12.34.56']) {
+    assert.match(uses(valid), candidateWorkflowUse);
+  }
+  for (const invalid of ['v01.2.3', 'v1.02.3', 'v1.2.03']) {
+    assert.doesNotMatch(uses(invalid), candidateWorkflowUse);
+  }
+});
 
 test('release is the first job after verify and every other job needs it', () => {
   const jobs = wf('release').jobs;
@@ -53,8 +64,9 @@ test('tooling recovery stays in release.yml and only the docs workflow exposes e
   assert.equal(manual.on.push, undefined);
   assert.equal(manual.on.pull_request, null);
   assert.equal(manual.on.workflow_dispatch.inputs.replay_tag.required, true);
-  assert.deepEqual(Object.values(manual.jobs).map(job => job.uses), [
-    'Living-Proof-Labs/release-action/.github/workflows/semantic-release-candidate.yml@v1.3.2',
+  const [candidate, ...localWorkflows] = Object.values(manual.jobs).map(job => job.uses);
+  assert.match(candidate, candidateWorkflowUse);
+  assert.deepEqual(localWorkflows, [
     './.github/workflows/manual-build.yml',
     './.github/workflows/deploy-manual.yml',
   ]);
