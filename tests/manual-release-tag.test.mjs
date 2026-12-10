@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, copyFileSync, rmSync, symlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, copyFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -14,6 +15,17 @@ const read = path => readFileSync(join(root, path), 'utf8');
 const wf = name => parse(read(`.github/workflows/${name}.yml`));
 const expectedScopes = { contents: 'read', pages: 'write', 'id-token': 'write' };
 const workflows = ['manual', 'manual-build', 'deploy-manual', 'release'];
+const candidateWorkflowUse = /^Living-Proof-Labs\/release-action\/\.github\/workflows\/semantic-release-candidate\.yml@v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
+
+test('manual candidate accepts stable SemVer pins without padded components', () => {
+  const uses = tag => `Living-Proof-Labs/release-action/.github/workflows/semantic-release-candidate.yml@${tag}`;
+  for (const valid of ['v0.0.0', 'v1.2.3', 'v12.34.56']) {
+    assert.match(uses(valid), candidateWorkflowUse);
+  }
+  for (const invalid of ['v01.2.3', 'v1.02.3', 'v1.2.03']) {
+    assert.doesNotMatch(uses(invalid), candidateWorkflowUse);
+  }
+});
 
 test('release is the first job after verify and every other job needs it', () => {
   const jobs = wf('release').jobs;
@@ -44,6 +56,12 @@ test('normal push releases first and builds and deploys the manual from release 
   const build = wf('manual-build').jobs.build;
   assert.deepEqual(build.permissions, { contents: 'read' });
   assert.deepEqual(build.steps.map(step => step.run).filter(run => run?.includes('task manual:')), ['task manual:verify']);
+  const theme = build.steps.findIndex(step => step.id === 'brand');
+  const render = build.steps.findIndex(step => step.run === 'task manual:verify');
+  assert.ok(theme >= 0 && theme < render);
+  assert.match(build.steps[theme].uses,
+    /^Living-Proof-Labs\/living-proof-labs\.github\.io@[0-9a-f]{40}$/);
+  assert.equal(build.steps[render].env.MANUAL_BRAND_STAGED, '${{ steps.brand.outputs.brand-css }}');
 });
 
 test('tooling recovery stays in release.yml and only the docs workflow exposes exact Pages replay', () => {
@@ -53,8 +71,9 @@ test('tooling recovery stays in release.yml and only the docs workflow exposes e
   assert.equal(manual.on.push, undefined);
   assert.equal(manual.on.pull_request, null);
   assert.equal(manual.on.workflow_dispatch.inputs.replay_tag.required, true);
-  assert.deepEqual(Object.values(manual.jobs).map(job => job.uses), [
-    'Living-Proof-Labs/release-action/.github/workflows/semantic-release-candidate.yml@v1.3.2',
+  const [candidate, ...localWorkflows] = Object.values(manual.jobs).map(job => job.uses);
+  assert.match(candidate, candidateWorkflowUse);
+  assert.deepEqual(localWorkflows, [
     './.github/workflows/manual-build.yml',
     './.github/workflows/deploy-manual.yml',
   ]);
@@ -75,7 +94,7 @@ test('tooling recovery stays in release.yml and only the docs workflow exposes e
 
 const command = (cwd, name, args) => execFileSync(name, args, { cwd, encoding: 'utf8' }).trim();
 
-test('host passes the planned version and attempt into one credential-free manual container', () => {
+test('host passes the planned identity and branded bytes into one offline, credential-free manual container', () => {
   const sandbox = mkdtempSync(join(tmpdir(), 'guidelines-manual-docker-'));
   try {
     mkdirSync(join(sandbox, 'tools/manual'), { recursive: true });
@@ -86,15 +105,70 @@ test('host passes the planned version and attempt into one credential-free manua
     mkdirSync(bin);
     writeFileSync(join(bin, 'docker'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "$LOG"\n[ "$1" != create ] || printf "%s\\n" fixture\n', { mode: 0o755 });
     const log = join(sandbox, 'test.log');
+    const css = '/* staged docs theme fixture */\n';
+    const staged = join(realpathSync(sandbox), 'brand.css');
+    writeFileSync(staged, css);
     const result = spawnSync('bash', ['tools/manual/container.sh', 'verify'], { cwd: sandbox, env: {
-      PATH: `${bin}:${process.env.PATH}`, LOG: log, GITHUB_RUN_ID: '901', GITHUB_RUN_ATTEMPT: '2', MANUAL_VERSION: '9.9.3-pr.132.15.2', GH_TOKEN: 'not-forwarded',
+      PATH: `${bin}:${process.env.PATH}`, LOG: log, GITHUB_RUN_ID: '901', GITHUB_RUN_ATTEMPT: '2', MANUAL_VERSION: '9.9.3-pr.132.15.2',
+      MANUAL_BRAND_STAGED: staged, GH_TOKEN: 'not-forwarded', GITHUB_TOKEN: 'not-forwarded',
     }, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     const commands = readFileSync(log, 'utf8').split('\n');
-    assert.equal(commands.filter(line => line.startsWith('build ')).length, 1);
-    const create = commands.find(line => line.startsWith('create '));
-    assert.match(create, /--network none -e GITHUB_RUN_ID=901 -e GITHUB_RUN_ATTEMPT=2 -e MANUAL_VERSION=9.9.3-pr.132.15.2/);
-    assert.doesNotMatch(create, /GH_TOKEN|not-forwarded/);
+    const builds = commands.filter(line => line.startsWith('build '));
+    assert.equal(builds.length, 1);
+    assert.match(builds[0], /--build-arg PREPARE_MANUAL_BRAND=false /);
+    const creates = commands.filter(line => line.startsWith('create '));
+    assert.equal(creates.length, 1);
+    const [create] = creates;
+    assert.match(create, /(?:^| )--network none(?: |$)/);
+    assert.ok(create.includes(`--mount type=bind,src=${realpathSync(staged)},dst=/tmp/manual-brand.css,readonly `));
+    assert.match(create, /-e MANUAL_BRAND_PATH=\/tmp\/manual-brand\.css /);
+    assert.doesNotMatch(create, /MANUAL_BRAND_SHA256/);
+    assert.match(create, /-e GITHUB_RUN_ID=901 -e GITHUB_RUN_ATTEMPT=2 -e MANUAL_VERSION=9\.9\.3-pr\.132\.15\.2 /);
+    assert.doesNotMatch(create, /GH_TOKEN|GITHUB_TOKEN|not-forwarded/);
+
+    writeFileSync(log, '');
+    const local = spawnSync('bash', ['tools/manual/container.sh', 'verify'], {
+      cwd: sandbox,
+      env: { PATH: `${bin}:${process.env.PATH}`, LOG: log },
+      encoding: 'utf8',
+    });
+    assert.equal(local.status, 0, local.stderr);
+    const localCommands = readFileSync(log, 'utf8').split('\n');
+    const localBuilds = localCommands.filter(line => line.startsWith('build '));
+    assert.equal(localBuilds.length, 1);
+    assert.match(localBuilds[0], /--build-arg PREPARE_MANUAL_BRAND=true /);
+    const localCreates = localCommands.filter(line => line.startsWith('create '));
+    assert.equal(localCreates.length, 1);
+    assert.match(localCreates[0], /(?:^| )--network none(?: |$)/);
+    assert.doesNotMatch(localCreates[0], /--mount|MANUAL_BRAND_PATH/);
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true });
+  }
+});
+
+test('offline renderer captures the staged stylesheet digest before build and tests', () => {
+  const sandbox = mkdtempSync(join(tmpdir(), 'guidelines-manual-digest-'));
+  try {
+    const digest = createHash('sha256').update('/* fixture */\n').digest('hex');
+    const bin = join(sandbox, 'bin');
+    mkdirSync(bin);
+    writeFileSync(join(bin, 'python'), [
+      '#!/bin/sh',
+      'case "$*" in',
+      '  "tools/manual/brand.py --digest") printf "%s\\n" "$FIXTURE_DIGEST" ;;',
+      '  "tools/manual/build.py" | "-m pytest "*)',
+      '    [ "$MANUAL_BRAND_SHA256" = "$FIXTURE_DIGEST" ] || exit 19 ;;',
+      '  *) exit 20 ;;',
+      'esac',
+      '',
+    ].join('\n'), { mode: 0o755 });
+    const result = spawnSync('bash', [join(root, 'tools/manual/verify.sh')], {
+      cwd: sandbox,
+      env: { PATH: `${bin}:${process.env.PATH}`, FIXTURE_DIGEST: digest },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
   } finally {
     rmSync(sandbox, { recursive: true, force: true });
   }

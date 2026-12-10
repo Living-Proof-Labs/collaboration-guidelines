@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Record released docs theme provenance; rendering reads only staged bytes."""
+import argparse
 import hashlib
 import os
 from pathlib import Path
@@ -34,8 +35,19 @@ def verify(data, expected):
     return data
 
 
+def staged_path():
+    return Path(os.environ.get('MANUAL_BRAND_PATH', CACHE))
+
+
+def staged_digest():
+    data = staged_path().read_bytes()
+    if not data:
+        raise ValueError('Missing released docs brand stylesheet')
+    return hashlib.sha256(data).hexdigest()
+
+
 def stylesheet():
-    data = Path(os.environ.get('MANUAL_BRAND_PATH', CACHE)).read_bytes()
+    data = staged_path().read_bytes()
     digest = os.environ.get('MANUAL_BRAND_SHA256')
     return verify(data, digest), dict(source(), sha256=digest)
 
@@ -54,4 +66,7 @@ def prepare():
 
 
 if __name__ == '__main__':
-    print(prepare())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--digest', action='store_true', help='hash staged bytes without fetching')
+    args = parser.parse_args()
+    print(staged_digest() if args.digest else prepare())
