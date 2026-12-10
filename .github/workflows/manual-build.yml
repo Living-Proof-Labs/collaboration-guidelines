@@ -64,8 +64,6 @@ jobs:
       - name: Stage the released shared manual theme
         id: brand
         uses: Living-Proof-Labs/living-proof-labs.github.io@67d26fa686d69dc5b726962b364dcdfc776836ed # v1.1.0
-        with:
-          destination: artifacts/manual-brand/brand.css
       # Verify the same offline build for preview and sealed releases.
       - run: task manual:verify
         env:
