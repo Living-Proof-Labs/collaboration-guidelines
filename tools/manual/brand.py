@@ -1,46 +1,57 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Prepare the released docs stylesheet; rendering only reads verified local bytes."""
+"""Record released docs theme provenance; rendering reads only staged bytes."""
 import hashlib
-import json
+import os
 from pathlib import Path
 import re
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
+WORKFLOW = '.github/workflows/manual-build.yml'
 CACHE = ROOT / 'artifacts/manual-brand/brand.css'
+REPOSITORY = 'Living-Proof-Labs/living-proof-labs.github.io'
+STYLESHEET = 'brand/docs/brand.css'
+TAG = r'v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)'
 
 
-def lock():
-    record = json.loads((ROOT / 'docs-brand.lock.json').read_text())
-    if (record.get('repository') != 'Living-Proof-Labs/collaboration-guidelines'
-            or record.get('path') != 'brand/docs/brand.css'
-            or not re.fullmatch(r'v\d+\.\d+\.\d+', record.get('version', ''))
-            or not re.fullmatch(r'[0-9a-f]{40}', record.get('commit', ''))
-            or not re.fullmatch(r'[0-9a-f]{64}', record.get('sha256', ''))):
-        raise ValueError('Expected a released docs brand tag, exact commit and SHA-256 lock')
-    return record
+def source(workflow=None):
+    # One dependency pin for the hosted action, local builds and provenance.
+    if workflow is None:
+        workflow = (ROOT / WORKFLOW).read_text()
+    pins = re.findall(
+        rf'^ *uses: {re.escape(REPOSITORY)}@([a-f0-9]{{40}}) # ({TAG}) *$',
+        workflow, re.MULTILINE,
+    )
+    if len(pins) != 1:
+        raise ValueError('Expected exactly one full-SHA docs brand action pin with a stable tag')
+    commit, version = pins[0]
+    return {'repository': REPOSITORY, 'version': version, 'commit': commit, 'path': STYLESHEET}
 
 
-def verify(data, record):
-    actual = hashlib.sha256(data).hexdigest()
-    if actual != record['sha256']:
-        raise ValueError(f"Docs brand checksum mismatch: expected {record['sha256']}, got {actual}")
+def verify(data, expected):
+    if not data or hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError('Docs brand checksum mismatch')
     return data
 
 
 def stylesheet():
-    return verify(CACHE.read_bytes(), lock())
+    data = Path(os.environ.get('MANUAL_BRAND_PATH', CACHE)).read_bytes()
+    digest = os.environ.get('MANUAL_BRAND_SHA256')
+    return verify(data, digest), dict(source(), sha256=digest)
 
 
 def prepare():
-    record = lock()
+    record = source()
     url = (f"https://raw.githubusercontent.com/{record['repository']}/"
            f"{record['commit']}/{record['path']}")
     with urlopen(url, timeout=30) as response:
-        data = verify(response.read(), record)
+        data = response.read()
+    if not data:
+        raise ValueError('Missing released docs brand stylesheet')
     CACHE.parent.mkdir(parents=True, exist_ok=True)
     CACHE.write_bytes(data)
+    return hashlib.sha256(data).hexdigest()
 
 
 if __name__ == '__main__':
-    prepare()
+    print(prepare())

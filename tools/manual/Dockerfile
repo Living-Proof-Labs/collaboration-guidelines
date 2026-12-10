@@ -14,11 +14,6 @@ COPY tools/manual/install-task.py /tmp/install-task.py
 RUN --mount=type=secret,id=ca,required=false \
     if [ -f /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca; fi; \
     python /tmp/install-task.py
-COPY docs-brand.lock.json ./docs-brand.lock.json
-COPY tools/manual/brand.py ./tools/manual/brand.py
-RUN --mount=type=secret,id=ca,required=false \
-    if [ -f /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca; fi; \
-    python tools/manual/brand.py
 COPY . .
 ARG SOURCE_COMMIT
 ARG SOURCE_DIRTY

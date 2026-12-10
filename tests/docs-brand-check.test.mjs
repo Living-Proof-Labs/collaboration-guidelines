@@ -75,13 +75,12 @@ test('the shipped command rejects version-only proposals and leaves files unchan
   } finally {process.chdir(before);}
 });
 
-test('reusable action uses its own helper and read-only token; CI dogfoods the proposed lock', () => {
+test('legacy action keeps its read-only helper without requiring a local lock', () => {
   const action = read('.github/actions/docs-brand-check/action.yml');
   assert.match(action, /GITHUB_TOKEN: \$\{\{ github.token \}\}/);
   assert.match(action, /node "\$ACTION_PATH\/\.\.\/\.\.\/\.\.\/tools\/docs-brand\/lock.mjs" --check/);
   assert.doesNotMatch(action, /--update|checkout|secrets\./);
   const workflow = read('.github/workflows/verify.yml');
   assert.match(workflow, /permissions:\n  contents: read/);
-  assert.match(workflow, /uses: \.\/\.github\/actions\/docs-brand-check/);
-  assert.ok(workflow.indexOf('actions/checkout@') < workflow.indexOf('uses: ./.github/actions/docs-brand-check'));
+  assert.doesNotMatch(workflow, /uses: \.\/\.github\/actions\/docs-brand-check/);
 });

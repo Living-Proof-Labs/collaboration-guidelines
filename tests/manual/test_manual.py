@@ -3,6 +3,7 @@ import functools
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import threading
 from html.parser import HTMLParser
@@ -194,14 +195,24 @@ def test_browser_mobile_navigation_and_theme(browser, base_url):
     page.close()
 
 
-def test_brand_provenance_and_every_page():
-    lock = json.loads((ROOT / "docs-brand.lock.json").read_text())
-    record = json.loads((SITE / "build.json").read_text())
-    assert record["docs_brand"] == lock
-    assert (
-        hashlib.sha256((SITE / "assets/brand.css").read_bytes()).hexdigest()
-        == lock["sha256"]
+def brand_module():
+    spec = importlib.util.spec_from_file_location(
+        "manual_brand", ROOT / "tools/manual/brand.py"
     )
+    brand = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(brand)
+    return brand
+
+
+def test_brand_provenance_and_every_page():
+    brand = brand_module()
+    record = json.loads((SITE / "build.json").read_text())
+    digest = hashlib.sha256((SITE / "assets/brand.css").read_bytes()).hexdigest()
+    assert digest == os.environ["MANUAL_BRAND_SHA256"]
+    assert record["docs_brand"] == dict(brand.source(), sha256=digest)
+    assert record["sources"][brand.WORKFLOW] == hashlib.sha256(
+        (ROOT / brand.WORKFLOW).read_bytes()
+    ).hexdigest()
     for path in SITE.rglob("*.html"):
         html = path.read_text()
         assert "assets/brand.css" in html, path
@@ -210,14 +221,24 @@ def test_brand_provenance_and_every_page():
         assert 'data-md-color-accent="custom"' in html, path
 
 
-def test_brand_rejects_tampered_stylesheet():
-    spec = importlib.util.spec_from_file_location(
-        "manual_brand", ROOT / "tools/manual/brand.py"
-    )
-    brand = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(brand)
+def test_brand_rejects_missing_or_tampered_stylesheet_digest():
+    brand = brand_module()
+    data = b"valid stylesheet"
+    expected = hashlib.sha256(data).hexdigest()
+    assert brand.verify(data, expected) == data
     with pytest.raises(ValueError, match="Docs brand checksum mismatch"):
-        brand.verify(b"tampered stylesheet", brand.lock())
+        brand.verify(data, None)
+    with pytest.raises(ValueError, match="Docs brand checksum mismatch"):
+        brand.verify(b"tampered stylesheet", expected)
+
+
+def test_brand_rejects_mutable_or_ambiguous_action_pins():
+    brand = brand_module()
+    source = brand.source()
+    pin = f"uses: {brand.REPOSITORY}@{source['commit']} # {source['version']}"
+    for invalid in (pin.replace(source["commit"], "main"), pin + "\n" + pin):
+        with pytest.raises(ValueError, match="exactly one full-SHA"):
+            brand.source(invalid)
 
 
 @pytest.mark.parametrize("width", [1280, 390])

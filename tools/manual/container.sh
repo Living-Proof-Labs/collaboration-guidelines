@@ -22,7 +22,17 @@ case ${1:-} in
     # Rebuild the source snapshot (cached dependency layers) before verifying.
     # Identity is embedded in that image, never supplied from a later checkout.
     bash tools/manual/container.sh build
-    cid=$(docker create --network none -e GITHUB_RUN_ID="${GITHUB_RUN_ID:-}" \
+    # GitHub supplies the exact action's bytes. For local builds only, fetch
+    # the same commit from the workflow pin before starting the offline container.
+    brand=${MANUAL_BRAND_STAGED:-artifacts/manual-brand/brand.css}
+    if [[ -z ${MANUAL_BRAND_STAGED:-} ]]; then python3 tools/manual/brand.py >/dev/null; fi
+    brand=$(realpath "$brand")
+    test -s "$brand"
+    hash=$(sha256sum "$brand")
+    cid=$(docker create --network none \
+      --mount "type=bind,src=$brand,dst=/tmp/manual-brand.css,readonly" \
+      -e MANUAL_BRAND_PATH=/tmp/manual-brand.css -e MANUAL_BRAND_SHA256="${hash%% *}" \
+      -e GITHUB_RUN_ID="${GITHUB_RUN_ID:-}" \
       -e GITHUB_RUN_ATTEMPT="${GITHUB_RUN_ATTEMPT:-}" -e MANUAL_VERSION="${MANUAL_VERSION:-}" \
       collaboration-manual:local)
     trap 'docker rm -f "$cid" >/dev/null' EXIT
