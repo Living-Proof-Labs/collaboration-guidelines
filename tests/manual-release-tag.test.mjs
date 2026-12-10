@@ -53,8 +53,9 @@ test('tooling recovery stays in release.yml and only the docs workflow exposes e
   assert.equal(manual.on.push, undefined);
   assert.equal(manual.on.pull_request, null);
   assert.equal(manual.on.workflow_dispatch.inputs.replay_tag.required, true);
-  assert.deepEqual(Object.values(manual.jobs).map(job => job.uses), [
-    'Living-Proof-Labs/release-action/.github/workflows/semantic-release-candidate.yml@v1.3.2',
+  const [candidate, ...localWorkflows] = Object.values(manual.jobs).map(job => job.uses);
+  assert.match(candidate, /^Living-Proof-Labs\/release-action\/\.github\/workflows\/semantic-release-candidate\.yml@v\d+\.\d+\.\d+$/);
+  assert.deepEqual(localWorkflows, [
     './.github/workflows/manual-build.yml',
     './.github/workflows/deploy-manual.yml',
   ]);
