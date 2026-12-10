@@ -61,8 +61,13 @@ jobs:
       - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e
         with:
           version: '3.54.0'
-      # This task builds the source snapshot, then runs the locked container once.
+      - name: Stage the released shared manual theme
+        id: brand
+        uses: Living-Proof-Labs/living-proof-labs.github.io@67d26fa686d69dc5b726962b364dcdfc776836ed # v1.1.0
+      # Verify the same offline build for preview and sealed releases.
       - run: task manual:verify
+        env:
+          MANUAL_BRAND_STAGED: ${{ steps.brand.outputs.brand-css }}
       - name: Publish individual manual checks
         id: tests
         if: ${{ !cancelled() }}

@@ -1,34 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // docs-brand.lock.json names a published release whose tag, commit and brand.css bytes all agree.
 // Proposed by Vera in the capability-verifier#72 review (guidelines bump checklist item 7).
-// Offline tests use a fake GitHub; LIVINGPROOF_NETWORK=1 checks the real release.
+// Check compatibility with historical locks against a fake GitHub.
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { verify } from "../tools/docs-brand/lock.mjs";
 
-function root() {
-  let dir = dirname(fileURLToPath(import.meta.url));
-  for (;;) {
-    if (existsSync(join(dir, "docs-brand.lock.json"))) return dir;
-    const parent = dirname(dir);
-    if (parent === dir) throw new Error("could not find docs-brand.lock.json");
-    dir = parent;
-  }
-}
-
-const ROOT = root();
 const REPO = "Living-Proof-Labs/collaboration-guidelines";
 const PATH = "brand/docs/brand.css";
 const API = `https://api.github.com/repos/${REPO}`;
-
-function lock() {
-  return JSON.parse(readFileSync(join(ROOT, "docs-brand.lock.json"), "utf8"));
-}
 
 function sha256(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
@@ -90,16 +71,6 @@ function pinFor(tag, commit, css) {
   return { repository: REPO, version: tag, commit, path: PATH, sha256: sha256(css) };
 }
 
-test("committed lock has the five fields and spellings", () => {
-  const pin = lock();
-  assert.deepEqual(Object.keys(pin).sort(), ["commit", "path", "repository", "sha256", "version"]);
-  assert.equal(pin.repository, REPO);
-  assert.equal(pin.path, PATH);
-  assert.match(pin.version, /^v\d+\.\d+\.\d+$/);
-  assert.match(pin.commit, /^[0-9a-f]{40}$/);
-  assert.match(pin.sha256, /^[0-9a-f]{64}$/);
-});
-
 test("a regenerated lock passes", () => {
   assert.deepEqual(problems(pinFor(...V920), fakeGithub([V740, V920])), []);
 });
@@ -125,6 +96,3 @@ test("a short tag is refused before any request", () => {
   ]);
 });
 
-test("committed lock matches the real release", { skip: process.env.LIVINGPROOF_NETWORK ? false : "set LIVINGPROOF_NETWORK=1" }, () => {
-  assert.deepEqual(verify(lock()), lock());
-});

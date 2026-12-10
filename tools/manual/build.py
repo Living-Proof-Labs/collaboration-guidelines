@@ -54,7 +54,8 @@ def build():
         shutil.rmtree(source)
     source.mkdir(parents=True)
     (source / 'assets').mkdir()
-    (source / 'assets/brand.css').write_bytes(brand.stylesheet())
+    stylesheet, brand_record = brand.stylesheet()
+    (source / 'assets/brand.css').write_bytes(stylesheet)
     paths = ['README.md', 'AGENTS.md', 'CONTRIBUTING.md']
     paths += [str(p.relative_to(ROOT)) for p in sorted((ROOT / 'docs').rglob('*.md'))]
     # Bot GitHub Apps is organization-specific and is not copied. The manual
@@ -77,11 +78,11 @@ def build():
               'run_id': os.environ.get('GITHUB_RUN_ID') or None,
               'run_attempt': os.environ.get('GITHUB_RUN_ATTEMPT') or None,
               'guidelines_baseline': BASELINE,
-              'guidelines_baseline_commit': BASELINE_SHA, 'docs_brand': brand.lock(), 'generator': 'zensical==0.0.73',
+              'guidelines_baseline_commit': BASELINE_SHA, 'docs_brand': brand_record, 'generator': 'zensical==0.0.73',
               'workflow_run': (REPO + '/actions/runs/' + os.environ['GITHUB_RUN_ID']
                                if os.environ.get('GITHUB_RUN_ID') else None), 'sources': {}}
-    record['sources']['docs-brand.lock.json'] = hashlib.sha256(
-        (ROOT / 'docs-brand.lock.json').read_bytes()).hexdigest()
+    record['sources'][brand.WORKFLOW] = hashlib.sha256(
+        (ROOT / brand.WORKFLOW).read_bytes()).hexdigest()
     source_link = REPO + '/tree/' + source_ref
     for path, destination in mapping.items():
         if path == 'LICENSE':
@@ -133,7 +134,7 @@ def build():
         f'Recipe baseline: [{BASELINE}]({REPO}/tree/{BASELINE}), resolved to `{BASELINE_SHA}`. '
         'This is a released guidance dependency, not the version of this guidelines manual. '
         f'[Published guidelines releases]({REPO}/releases) are separate.\n\n'
-        f"Docs brand: [{record['docs_brand']['version']}]({REPO}/tree/{record['docs_brand']['version']}/brand/docs), "
+        f"Docs brand: [{brand_record['version']}](https://github.com/{brand.REPOSITORY}/releases/tag/{brand_record['version']}), "
         'with the resolved commit and stylesheet SHA-256 recorded below.\n\n'
         '```json\n' + json.dumps(record, indent=2) + '\n```\n\n[Build record](build.json)\n')
     config = yaml.safe_load((ROOT / 'tools/manual/mkdocs.yml').read_text())
