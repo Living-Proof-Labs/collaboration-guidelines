@@ -36,7 +36,7 @@ jobs:
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     permissions:
       contents: read
-    uses: Living-Proof-Labs/release-action/.github/workflows/semantic-release-candidate.yml@v1.3.2
+    uses: Living-Proof-Labs/release-action/.github/workflows/semantic-release-candidate.yml@v1.5.0
   release-candidate-contract:
     if: always() && github.event_name == 'pull_request' && github.base_ref == 'main'
     needs: release-candidate
