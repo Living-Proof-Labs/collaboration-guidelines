@@ -9,7 +9,7 @@
     "check": "markdownlint \"*.md\" \"docs/*.md\" \"docs/platforms/*.md\" \".github/*.md\" \".gitlab/*.md\" \".codex/*.md\" \".cursor/*.md\" \".gemini/*.md\""
   },
   "devDependencies": {
-    "markdownlint-cli": "0.45.0",
+    "markdownlint-cli": "0.50.1",
     "yaml": "2.8.1"
   },
   "license": "Apache-2.0"
