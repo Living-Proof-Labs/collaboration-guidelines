@@ -125,7 +125,7 @@ repository access; they are not an unauthenticated PR preview mechanism.
 | `version` | Published or proposed version; empty when no release is needed |
 | `git-tag` | Published or proposed tag; empty when no release is needed |
 | `commit` | Exact source commit evaluated |
-| `release-url` | Published GitHub Release URL; empty for dry run or no release |
+| `release-url` | GitHub Release URL; empty for dry run or no release |
 
 A writer failure fails the job. It is never converted into a successful
 no-release outcome. The notes-push recovery below is a publication of the
