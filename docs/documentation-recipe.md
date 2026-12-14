@@ -226,7 +226,7 @@ requests, following the reference
 
 1. Runs on `pull_request` (`opened`, `synchronize`, `reopened`, `edited`) with
    top-level and job `permissions: contents: read` only, no Pages or `id-token`
-   permission, and never deploys.
+   permission, and never deploys itself.
 2. Checks out with `persist-credentials: false` and sets up the pinned
    toolchain with SHA-pinned actions (`setup-uv` with Python 3.12 and
    `go-task/setup-task` with Task `3.54.0`).
@@ -237,9 +237,33 @@ requests, following the reference
    `repository-manual-preview-${{ github.run_attempt }}` under
    `if: ${{ !cancelled() }}`, with `retention-days: 14` and
    `if-no-files-found: error`, so reviewers can download the preview even when
-   verification fails and a missing build fails loudly.
-5. Stays separate from publication: the live manual is deployed only by the
-   release workflow's `build-manual` and `deploy-docs` jobs after a release.
+   verification fails and a missing build fails loudly. In preview mode the
+   shared `build-manual` action also uploads the built HTML as
+   `pr-preview.tar` in a `pr-preview-site` artifact (also `retention-days: 14`).
+5. Stays separate from publication: the main site is deployed only by main's
+   release (the release workflow's `build-manual` and `deploy-docs` jobs). No
+   branch or pull request deploys to the main site, and no repository has an
+   exception.
+
+When main publishes, the shared `publish-pr-previews` reusable workflow
+(Aaron's 14 Dec 2026 decision;
+[living-proof-labs.github.io#174](https://github.com/Living-Proof-Labs/living-proof-labs.github.io/pull/174))
+builds and verifies the main manual, then adds previews so reviewers can open
+a pull request's manual without disturbing main:
+
+- It publishes only open same-repository pull requests. Fork pull requests
+  are rejected.
+- Each preview is the `pr-preview-site` artifact from the latest successful
+  preview run for the pull request's exact head SHA, placed under
+  `pr/<number>/`. `pr/index.html` lists the active previews with title,
+  number and short SHA.
+- Archives with unsafe paths, symlinks or hard links are rejected. A missing,
+  expired or invalid preview is skipped without failing main's publish.
+- The site is rebuilt from scratch on each publish, so a closed or merged pull
+  request's preview disappears at the next publish. Previews refresh only when
+  main publishes.
+- The publishing job has `contents: read`, `pages: write` and `id-token: write`;
+  the preview workflow itself keeps `contents: read` only.
 
 A repository may instead call `manual.yml` as a reusable workflow from its
 `verify.yml` (add `workflow_call`), so the preview also runs in the merge queue
