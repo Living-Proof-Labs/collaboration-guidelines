@@ -27,13 +27,15 @@ central lead. Keep one accountable Owner per delivery item.
   for Work, and keep Status and Owner current. After a merge, move the item
   to Verifying after Merge until the outcome is checked on the integrated main
   branch; Done means that verification is complete. Reuse existing evidence
-  when it already establishes the outcome. For blockers, set Owner to
+  when it already establishes the outcome. For blockers, set status to
+  Blocked and Owner to
   whoever can unblock it, and leave a one-line comment on the issue or pull
   request saying what is blocking it and what is needed. See the
   [delivery board guide](docs/delivery-board.md).
-- Integrate small changes into `main` early and often. The authorized merge
-  owner can proceed when required checks pass on the exact head and no known
-  blocker or explicit hold remains. Independent review is encouraged where it
+- Integrate small changes into `main` early and often. The authorized
+  developer who proposed the change owns it through merge. Merge when
+  required checks pass on the exact head and no material blocker or hold
+  remains; use the normal protected merge path. Independent review is encouraged where it
   can change a decision, including experimental changes; it is not a routine
   approval gate. See [how to scale review](docs/independent-review.md).
 - Test the changed behavior before merge and reuse relevant CI evidence. Keep

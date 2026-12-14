@@ -94,10 +94,13 @@ Revisit stale items instead of leaving an outdated status in place.
 
 ## Merge from In Review
 
-When required checks pass on the exact head, an authorized owner merges a
-ready pull request from **In Review**. No separate readiness status,
+The developer proposing the change owns delivery through the merge. They
+address feedback, fix relevant failing checks, and merge from **In Review**
+once required checks pass on the exact head and no material blocker or
+explicit hold remains. Use the normal protected merge path. No separate readiness status,
 verification column, or verification-agent comment is needed. If someone
-else needs to take an action, name them as Owner and link the PR evidence.
+else needs to take an action, link the PR evidence and name the action.
+Review does not transfer ownership of the PR.
 
 - **Approve and merge:** Move directly to **Verifying after Merge** and check
   the integrated outcome.

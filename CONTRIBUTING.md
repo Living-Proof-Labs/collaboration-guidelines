@@ -9,7 +9,8 @@ improvement. Explain the problem, affected consumers, intended behavior, and
 compatibility impact. Keep local exceptions in the consuming repository unless
 they demonstrate a common need.
 
-Open a PR early. Integrate small changes into `main` once required checks
+Open a PR early and own it through the merge. Integrate small changes into
+`main` once required checks
 pass on the exact head and no material blocker or explicit hold remains.
 Use the smallest checks that establish confidence in the changed behavior.
 Link the useful CI results, note meaningful gaps, and offer a direct preview
