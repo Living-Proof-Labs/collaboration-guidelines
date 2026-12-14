@@ -241,7 +241,7 @@ are patch. A `!` marker or `BREAKING CHANGE:` footer is major, including for
 maintenance changes. Unclassified messages follow upstream no-release behavior.
 Upstream batching and revert-pair filtering are intentional.
 
-Use a Conventional Commit squash title and retain the PR reference. Put necessary
+Use a Conventional Commit pull request title (it becomes the merge headline) and retain the PR reference. Put necessary
 breaking-change and migration details in the final commit body. Generated release
 notes come from commits, not the complete PR discussion; keep rationale in the
 linked PR rather than copying every discussion into notes.
