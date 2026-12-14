@@ -10,7 +10,9 @@ When you accept a review request, help take the branch through merge rather
 than handing comments back to the author by default. Improve it directly and
 merge when the required checks pass and no material blocker or hold remains.
 If you need another perspective or an authorized merger, bring one in and
-say what you need. Keel's Codex can review Keel's work independently.
+say what you need. Prefer auto-merge or the configured merge queue once the
+review is complete and only required checks are pending. Keel's Codex can
+review Keel's work independently.
 
 ## A small review loop
 

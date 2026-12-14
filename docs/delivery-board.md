@@ -103,6 +103,11 @@ state what they need. Don't send a fix back to the author if the reviewer can
 make it safely in scope. Use the normal protected merge path; no separate
 readiness status or verification-agent comment is needed.
 
+Prefer auto-merge rather than waiting to click Merge. When the PR is ready
+and only required checks are pending, enable auto-merge or use the configured
+merge queue, as the repository supports. Do not queue a draft or a held PR.
+Reassess if the head changes materially, a check fails, or a hold appears.
+
 - **Approve and merge:** Move directly to **Verifying after Merge** and check
   the integrated outcome.
 - **Changes needed:** Return the item to **In Progress** with the implementer

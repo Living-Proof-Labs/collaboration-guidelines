@@ -38,7 +38,9 @@ central lead. Keep one accountable Owner per delivery item.
   who takes the request should improve the branch, take it to `main`, or bring
   in another developer when needed. Do not make the author shuttle fixes
   between reviewers. Required checks, protections, and explicit holds still
-  apply. See [independent review](docs/independent-review.md).
+  apply. Prefer auto-merge or the configured merge queue once the PR is ready
+  and only required checks are pending. See
+  [independent review](docs/independent-review.md).
 - Test the changed behavior before merge and reuse relevant CI evidence. Keep
   the PR useful to a person: summarize what changed, link what was tested,
   disclose meaningful gaps, and link directly to a report, example, or docs

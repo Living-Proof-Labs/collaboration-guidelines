@@ -32,7 +32,7 @@ test('Health is Keel\'s area and the team stays out', () => {
 
 test('a review from Keel\'s Codex counts as independent review', () => {
   assert.match(read('docs/independent-review.md'),
-    /Keel's Codex can review Keel's work independently/);
+    /Keel's Codex can\s+review Keel's work independently/);
   assert.match(section(read('docs/delivery-board.md'), 'Health'),
     /A review from Keel's Codex counts as\s+\[independent review\]/);
 });
@@ -170,6 +170,8 @@ test('customer acceptance belongs at adoption, not every upstream merge', () => 
   assert.match(handoff, /fix what they can directly on the branch, then merge/);
   assert.match(handoff, /another perspective or an authorized merger/);
   assert.match(handoff, /no separate\s+readiness status/);
+  assert.match(handoff, /Prefer auto-merge rather than waiting to click Merge/);
+  assert.match(handoff, /only required checks are pending/);
   assert.match(handoff, /required checks\s+pass on the exact head/);
   assert.match(handoff, /material blocker\s+or explicit\s+hold/);
 });
