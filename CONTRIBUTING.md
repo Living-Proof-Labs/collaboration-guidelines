@@ -68,9 +68,10 @@ features. Do not assume default release rules publish every change type. Use
 commit/PR conventions consistent with the chosen configuration and verify the
 calculated version and notes before activation.
 
-Do not commit generated changelogs or version bumps. Preserve published release
-tags; correct mistakes with a new release. A deviation from semantic-release
-needs a concrete need and a documented tradeoff.
+Do not commit generated changelogs or version bumps. Never delete or yank a
+published tag, GitHub release, or artifact, even a broken one; fix forward with
+a new release (see [AGENTS.md](AGENTS.md#release-with-consumers-in-mind)). A
+deviation from semantic-release needs a concrete need and a documented tradeoff.
 
 The [shared release implementation](docs/releases.md) implements this policy.
 Release after verification on merged main; preserve existing consumer tags when

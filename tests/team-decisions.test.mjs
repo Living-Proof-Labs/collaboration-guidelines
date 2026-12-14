@@ -145,3 +145,13 @@ test('CI integrations stay thin wrappers over tested package code', () => {
   assert.match(agents, /or to the scripts\s+and tools in its own repository/);
   assert.match(agents, /docs\/developer-interface\.md#keep-ci-integrations-thin/);
 });
+
+test('published releases are never deleted; fix forward', () => {
+  const release = section(read('AGENTS.md'), 'Release with consumers in mind');
+  assert.match(release, /Never delete or yank a released tag, GitHub release, or published artifact/);
+  assert.match(release, /fix forward\s+with a new release/);
+  assert.match(release, /never published is not covered/);
+  assert.match(read('CONTRIBUTING.md'), /Never delete or yank a\s+published tag, GitHub release, or artifact/);
+  assert.match(read('docs/releases.md'), /registry images are never deleted/);
+  assert.doesNotMatch(read('docs/releases.md'), /Historical cleanup requires/);
+});
