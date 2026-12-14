@@ -169,3 +169,12 @@ test('customer acceptance belongs at adoption, not every upstream merge', () => 
   assert.match(handoff, /required checks pass on the exact head/);
   assert.match(handoff, /material blocker or explicit\s+hold/);
 });
+
+test('repeatable checks run in CI and manual testing focuses on experience', () => {
+  const agents = section(read('AGENTS.md'), 'Move work forward');
+  const dev = section(read('docs/developer-interface.md'), 'Observable behavior and feature coverage');
+  assert.match(agents, /write a deterministic automated test instead of a procedure/);
+  assert.match(agents, /Reserve manual testing for experience issues/);
+  assert.match(dev, /deterministic pull request CI the default/);
+  assert.match(dev, /fail without the fix and pass with it/);
+});

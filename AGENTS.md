@@ -51,6 +51,11 @@ central lead. Keep one accountable Owner per delivery item.
   access, and unreviewed external communications stay with the organization
   owner. Those decisions are not a merge gate. See
   [Decisions for Aaron](docs/delivery-board.md#decisions-for-aaron).
+- Build quality into pull request CI. When a check can be repeated reliably,
+  write a deterministic automated test instead of a procedure people or agents
+  have to repeat. Turn a reproducible defect into a focused regression test.
+  Reserve manual testing for experience issues automation can't reliably see,
+  such as confusing navigation, unclear copy, or awkward interactions.
 - Reuse [published test-result evidence](docs/developer-interface.md#definition-of-done)
   where applicable. Don't repeat broad suites just to produce a second report.
   Report failures, skipped checks, and uncertainty accurately, and fix or hold

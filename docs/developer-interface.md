@@ -238,6 +238,18 @@ points; they do not enable a public documentation site.
 
 ## Observable behavior and feature coverage
 
+Make deterministic pull request CI the default place to catch regressions.
+Test observable outcomes with controlled inputs and useful failure messages.
+Use fixtures or mocks when they can isolate the behavior without making the
+assertion unrealistic. Avoid timing, network, or account dependencies unless
+those are what the test is meant to prove.
+
+When a check is repeatable, invest developer time in a test that future PRs
+run automatically, rather than a manual procedure others have to repeat.
+A regression test should fail without the fix and pass with it. Reserve
+manual testing for exploratory experience checks that automation can't
+reliably judge. Automate any reproducible behavior those checks uncover.
+
 Executable behavior-driven development (BDD) feature scenarios document observable
 behavior: setup, user action, and expected outcome. Adopt them incrementally for
 changed features where they help describe and verify the user contract; this does

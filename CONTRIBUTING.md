@@ -16,6 +16,13 @@ Link the useful CI results, note meaningful gaps, and offer a direct preview
 when it helps someone try the deliverable. Independent review is encouraged
 when it adds a useful perspective; it is not a default merge gate.
 
+Spend developer time on deterministic tests that run in pull request CI.
+When a manual check is repeatable, automate it instead of asking the next
+person to repeat the procedure. When a defect is reproducible, add a test
+that fails without the fix. Use manual testing for experience and exploratory
+work that automation can't reliably judge, and use its findings to improve
+the automated coverage.
+
 Track that work on the organization
 [Living Proof Labs Delivery](https://github.com/orgs/Living-Proof-Labs/projects/2)
 board: give it an issue or draft item, link the pull request, and keep Status

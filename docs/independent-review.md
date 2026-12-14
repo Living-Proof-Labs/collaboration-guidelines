@@ -16,6 +16,11 @@ can integrate the PR without waiting for routine sign-off. See the
 
 ## A small review loop
 
+Use CI for repeatable checks. A manual test is for something deterministic
+checks don't reliably evaluate, such as whether the wording, visual layout,
+or interaction makes sense to a person. When a manual finding is repeatable,
+add or improve a PR test so the team doesn't have to check it by hand again.
+
 1. Read the purpose, diff, and existing CI evidence. Look for correctness,
    compatibility, security and maintainability risks that the evidence misses.
 2. Try the smallest check that addresses that gap. For docs, that may be a
