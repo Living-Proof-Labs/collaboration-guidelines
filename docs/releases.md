@@ -357,8 +357,8 @@ registry credentials or permissions.
 Keep short-lived internal image archives when jobs need to transfer the exact
 built and tested image, including untrusted pull-request previews. Normally retain
 candidate artifacts for 14 days. Preserve build-once/test/publish behavior and fork
-safety. Candidate retention does not authorize deletion of supported registry
-manifests or layers referenced by pinned releases.
+safety. Candidate retention does not authorize deletion of any published registry
+manifest or layer.
 
 Consumer release workflows should select public assets explicitly and test both
 that image archives are excluded and that required non-image assets remain.
