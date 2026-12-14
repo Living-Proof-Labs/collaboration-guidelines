@@ -93,7 +93,8 @@ Choose the depth based on changed behavior and where it reaches people.
 Post-merge verification is usually a smoke check. Confirm the affected
 result on integrated `main` or in the release or deployment it was meant to
 produce. Reuse the pipeline evidence and expand only if something doesn't
-match. Record failures and fix or revert promptly as appropriate.
+match. Record failures and fix forward promptly. If a release is broken,
+publish a corrected version without changing the existing one.
 
 ## Verification of user-run paths
 
