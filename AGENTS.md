@@ -12,6 +12,8 @@ or higher-priority instructions.
 Small changes belong on `main` early. Released pins keep downstream users on
 known versions, so an ordinary upstream merge doesn't need a release rehearsal.
 Work independently or in subteams; keep one accountable Owner per item.
+If a safe, authorized step moves the work forward, take it. Block only the
+step that depends on what's missing, and say what would unblock it.
 
 1. **Open a small PR.** Say what changed, link the checks, and link a preview
    when it helps people try the result.

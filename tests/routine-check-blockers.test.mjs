@@ -13,23 +13,17 @@ const section = (text, heading) => {
   return text.slice(start, end === -1 ? undefined : end);
 };
 
-test('routine check detects blockers on every in-progress item', () => {
+test('a blocked step does not stop independent work', () => {
   const doc = read('docs/routine-check.md');
+  const preflight = section(doc, 'Hourly preflight');
   const rule = section(doc, 'Blocker detection');
-  assert.match(rule, /every item in progress, not only items\s+Aaron asked about/);
-  assert.match(rule, /\*\*In Progress\*\* or\s+\*\*In Review\*\*/);
-  assert.match(rule, /failing required check/);
-  assert.match(rule, /about an hour or more/);
-  assert.match(rule, /one priority message/);
-  assert.match(rule, /takes the item over/);
-  assert.match(rule, /Owner \*\*Aaron\*\*, assign `aroller`, and add an evidence comment/);
-  assert.match(rule, /Do not re-ping the same stall/);
-  assert.match(rule, /escalate one step/);
-  assert.match(rule, /The author doesn't take over an independent review/);
-  assert.match(rule, /optional review\s+stalls and there is no material gap/);
-  assert.match(rule, /only if concrete evidence or an explicit requirement is missing/);
-  assert.match(rule, /run summary/);
-  assert.match(rule, /overrides any pacing guidance/);
+  const board = read('docs/delivery-board.md');
+  assert.match(preflight, /Hold only the operation that needs the missing tool/);
+  assert.match(rule, /failing check calls for diagnosis and a fix/);
+  assert.match(rule, /normal merge queue are not blockers on their own/);
+  assert.match(rule, /Try a safe workaround before escalating/);
+  assert.match(board, /no prior board approval is\s+needed/);
+  assert.match(board, /A failure or code change the owner can address/);
   assert.match(section(doc, 'Scheduled check scope'), /\[Blocker detection\]\(#blocker-detection\)/);
 });
 
@@ -38,7 +32,7 @@ test('pacing guidance points at the blocker-detection exception', () => {
   const running = doc.split('\n').find((l) => l.startsWith('| Already-running worker |'));
   assert.match(running, /\[Blocker detection\]\(#blocker-detection\)/);
   assert.match(section(doc, 'Dispatch, collect, and checkpoint'), /does not pause\s+\[Blocker detection\]/);
-  assert.match(section(doc, 'Event wakes (issue or pull request)'), /lists every stalled\s+item found by \[Blocker detection\]/);
+  assert.match(section(doc, 'Event wakes (issue or pull request)'), /lists actionable findings from \[Blocker detection\]/);
   assert.match(section(read('docs/delivery-board.md'), 'Status check'),
     /\[Blocker detection\]\(routine-check\.md#blocker-detection\)/);
 });

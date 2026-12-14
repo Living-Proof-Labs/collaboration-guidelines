@@ -57,39 +57,18 @@ waits until the merged routine is accessible.
 
 ## Hourly preflight
 
-Before delivery work, verify both checks:
+Check access and tooling for the step you're taking, not for the whole
+queue. Verify the expected account before a board read or write. Check the
+[development environment](shared-host.md) before using it. Never make a
+real write just to test access.
 
-1. **GitHub access.** Prefer the authenticated API. For Keel, verify the
-   expected account (`gh api user --jq .login` returns `keel-agent-lpl`)
-   and actual read access to the Delivery board. A signed-in browser is an
-   alternative for reads: verify the expected account and that the board loads;
-   a tab title or public repo page alone does not pass. Either verified route
-   is enough for read-only work. If neither works, the routine is **Blocked**.
-   For a pending authorized board write, verify that an authorized route can
-   perform that operation; API read access alone does not satisfy it. If the
-   write needs the signed-in browser and that browser is unavailable, block
-   the write and dependent delivery work. Restore that route and verify the
-   expected identity and required access before proceeding. Do not make a real
-   board write solely as a smoke check; perform only the pending authorized
-   operation and verify its result.
-2. **Codex development machines.** On the machines used for delivery, follow
-   the [shared host recipe](shared-host.md) to start the standard development
-   environment and run its documented smoke check. A connected machine alone
-   does not pass. If disk space is the blocker, follow the existing Docker
-   cleanup procedure on idle machines: remove only unused, rebuildable images
-   and cache or finished output that can be recreated. Preserve in-progress
-   work and volumes. Retry the same check.
+If a tool is unavailable, try an authorized alternative. Use GitHub and
+hosted checks for work they can verify. A board outage doesn't stop a code
+or docs review; unavailable Docker doesn't stop work that doesn't need it.
+Hold only the operation that needs the missing tool, not the rest of delivery.
 
-When the browser is available, close unneeded tabs at the start. Before ending
-the run, close newly unneeded tabs and verify the remaining tabs. Preserve
-unsaved work, active tasks, and pending handoffs at both checks. If the browser
-is unavailable, record that tab cleanup could not be verified; do not claim it
-passed. A browser outage does not block verified API read-only work, but it
-still blocks a pending write that requires that browser.
-
-If either readiness check fails or cannot be verified, record the failing
-check, who can resolve it, and the next check. Work on clearing the blocker,
-but do not continue delivery until both readiness checks pass.
+When the browser is available, close only your unneeded tabs and verify
+closure. Keep live handoffs and unsaved work open.
 
 ## Restart checklist
 
@@ -131,10 +110,8 @@ The scheduled check is the reliable path. Each run:
    comment names a team role without changing ownership, and only on what that
    comment asks. Read at most the 30 most recently updated such items per run;
    note any remainder in the checkpoint for the next run.
-3. Anything that needs someone's answer or decision, human or agent, goes on
-   the board as **Blocked** with that person as Owner, plus a comment saying
-   exactly what they need to answer. Do not use a chat message or a report for
-   decisions (priority wake messages between bots are still fine).
+3. Ask specific questions on the issue or PR. Keep making independent
+   progress while waiting.
 4. Once per ISO week, if no drift-run item exists for this week, add a dated
    one assigned to an available verifier covering the
    [user-run paths](independent-review.md#verification-of-user-run-paths).
@@ -152,40 +129,19 @@ The scheduled check is the reliable path. Each run:
 
 ## Blocker detection
 
-The coordinator's job is to detect blockers and help clear them, by assisting
-or by escalating to Aaron. This covers every item in progress, not only items
-Aaron asked about (Aaron, 26 Nov 2026). It overrides any pacing guidance that
-says to check on running work only when it reports back.
+Check items in **In Progress** or **In Review** for a useful next step.
+A failing check calls for diagnosis and a fix, not an automatic blocker.
+Silence, running CI, and a normal merge queue are not blockers on their own.
 
-Each scheduled run checks every board item in **In Progress** or
-**In Review**, along with its open linked pull requests. An item
-is stalled when either of these holds:
+Read the logs and current owner before acting. If you own the next step,
+take it. If someone else is already working it, don't duplicate the work.
+Try a safe workaround before escalating. Mark **Blocked** only when the
+item can't advance without a missing input, fix, or decision. Record what
+you tried, the exact unblock action, and who can take it. Ask Aaron only
+for something that needs his authority.
 
-- One of its pull requests has a failing required check.
-- Neither the item nor its pull requests has had a commit, comment, or status
-  change for about an hour or more.
-
-For each stalled item:
-
-1. **Find the cause.** Read the failing run logs and the latest comments.
-2. **Teammate owner.** If a teammate owns it, send them one priority message
-   with the cause and a suggested fix, or ask what is blocking them.
-3. **Within the coordinator's authority.** If the coordinator can clear it
-   within its own authority, it fixes the problem or takes the item over,
-   following the existing takeover rules, such as the
-   [First-draft handoff](#first-draft-handoff).
-4. **Needs Aaron.** If it truly needs Aaron, follow
-   [Decisions for Aaron](delivery-board.md#decisions-for-aaron): **Blocked**,
-   Owner **Aaron**, assign `aroller`, and add an evidence comment.
-5. **Escalate, do not repeat.** Do not re-ping the same stall. If nothing has
-   moved an hour after asking, escalate one step: assist or take over, or bring
-   it to Aaron.
-
-The author doesn't take over an independent review. If an optional review
-stalls and there is no material gap, return the PR to its authorized merge
-owner. Escalate only if concrete evidence or an explicit requirement is missing.
-
-List every stalled item and the action taken in the run summary.
+If optional review is unavailable and there's no material gap, return the
+PR to its authorized merge owner. Link meaningful findings in the run summary.
 
 ## Event wakes (issue or pull request)
 
@@ -210,10 +166,8 @@ signal.
    items.
 4. If the team does not own it, read only the latest comments for a team
    mention. Respond only if one asks something of a team role.
-5. Anything that needs someone's answer or decision, human or agent, goes on
-   the board as **Blocked** with that person as Owner, plus a comment saying
-   exactly what they need to answer. Do not use a chat message or a report for
-   decisions (priority wake messages between bots are still fine).
+5. Ask specific questions on the issue or PR. Keep making independent
+   progress while waiting.
    If nothing is owed, post no acknowledgement on the item; the run still ends
    with its brief summary.
 6. If another instance of your role has posted on the item recently (within the
@@ -247,8 +201,7 @@ and what the agent does, not by a platform's trigger names or limits.
   `Run [runbook link]. Role: <coordinator>. Sign as <instance signature>.`
 - **End each run with a brief summary.** Each run, scheduled or event, ends with
   a brief summary of the actions taken (or that none were needed) sent to the
-  runner's report destination. A scheduled run's summary lists every stalled
-  item found by [Blocker detection](#blocker-detection) and the action taken.
+  runner's report destination. A scheduled run's summary lists actionable findings from [Blocker detection](#blocker-detection) and the action taken.
   Decisions still go on the board, not in the summary.
 - **Split by platform limits when needed.** If a platform caps what one trigger
   can cover, use several triggers with the same pointer; the runbook stays the
@@ -308,12 +261,9 @@ settings-verification report's individual results, not just its overall job
 status; never apply settings during this check.
 
 Keep this inspection read-only except for authorized reports and coordination.
-Prioritize your own assigned work and assigned reviews. Respect the engineering
-lead's ownership. A coordinator other than the lead routes team coordination
-through the lead rather than directly dispatching another agent's roles. A
-handoff to those roles below then means arranging it through the lead. Assigned
-work advances under existing development/merge authority and action-specific
-approvals. Pipeline success is not proof of robot capability
+Prioritize your assigned work and reviews. Coordinate directly with the
+person doing the work; involve a lead only for a decision or access you
+actually need. Preserve existing ownership and authority. Pipeline success is not proof of robot capability
 success: link the relevant capability results and retain missing evidence.
 
 Deduplicate actionable findings against existing issues before reporting them.
@@ -343,10 +293,8 @@ some velocity for lower cost is fine.
   on the issue or pull request, not in agent-to-agent messages. Do not
   send messages that only share information and need no action, and do
   not send acknowledgements, thanks, or "on it" replies; a board move
-  or a GitHub comment is the acknowledgement. Report back to the
-  engineering lead once, when the lead must act, for example when work
-  is ready to merge, is blocked, or needs a decision. Progress goes on
-  the pull request.
+  or a GitHub comment is the acknowledgement. Involve a lead only when they need to act. A ready PR doesn't need
+  another handoff. Progress goes on the pull request.
 - The usual pace is to check running work when it reports back.
   [Blocker detection](#blocker-detection) is the exception: every item
   in **In Progress** or **In Review** is still checked
@@ -388,9 +336,8 @@ some velocity for lower cost is fine.
    Check the returned revision against the current head. Record substantive
    results on the issue or PR. If reviewing, make focused fixes directly,
    merge when eligible, or bring in another developer if needed. Return work
-   only when the original developer is needed. Run appropriate
-   local tests before relying on hosted checks; report passed, failed, blocked,
-   and not run separately. An implementor's pass is not independent review.
+   only when the original developer is needed. Reuse relevant hosted checks
+   and run focused additional tests for real gaps.
 5. **Verify the lifecycle.** Follow the existing
    [merge rule](delivery-board.md#merge-from-in-review) and your role
    boundaries. Before any authorized merge, re-read the exact head, required
@@ -420,7 +367,7 @@ assigns it explicitly. Don't take unrelated work based on a similar title.
 | Observed state | Action and next wake |
 | --- | --- |
 | Idle worker with authorized work | Resume that worker with the issue/PR instructions; confirm dispatch and record a concrete collection time. |
-| Already-running worker | Reuse its reference; collect at the recorded time or completion event. Do not launch another worker. A failing check or about an hour with no movement still triggers [Blocker detection](#blocker-detection). |
+| Already-running worker | Reuse its reference; collect at the recorded time or completion event. Do not launch another worker. A failing check or missing next step can trigger [Blocker detection](#blocker-detection). |
 | Returned result | Check the revision and evidence; dispatch fixes or independent review and checkpoint the next collection. |
 | Approval or decision blocked | Follow [Decisions for Aaron](delivery-board.md#decisions-for-aaron): **Blocked**, Owner **Aaron**, exact options on the issue/PR. Read replies at the next stated check; do not repeatedly ask the same question. |
 | Queue exhausted | Leave idle workers alone. Checkpoint that no authorized item is ready, plus the next routine check time or explicit ready-item event and its responsible observer. |

@@ -11,23 +11,17 @@ the intended workflow and how to keep the board accurate.
 
 ## Capture every piece of work
 
-Every piece of work has an issue, or a draft item when no repository issue
-exists yet, on this board. Open a pull request only for work that already has a
-board item, and link the pull request to that issue so the board's linked pull
-requests field stays complete. A pull request that only partly finishes an
-issue uses `Refs #N` in its description, not `Closes #N`. The merge queue
-uses merge commits, so a `Closes` keyword in the description or in a
-commit message can auto-close an issue that is not finished. If that
-happens, reopen the issue.
+Track delivery work with an issue or draft item. For a small change, open the
+PR and link its tracking item in the same pass; no prior board approval is
+needed. Agree on scope first only when it is ambiguous or consequential.
+A partial PR uses `Refs #N`, not `Closes #N`. The merge queue uses merge
+commits, so a closing keyword in the description or in a commit message can
+close unfinished work. If that happens, reopen the issue.
 
 A dependency bump is the exception. The Renovate pull request itself is the
 board item. That exception applies only to dependency bumps. When a bump
 becomes engineering work, open an issue and link the pull request to it.
 Triage is described in [Renovate updates](#renovate-updates).
-
-Write the definition of done before work starts. Move an item to
-**Ready for Work** only when that definition is written and agreed. Do not
-start implementation from **Backlog**.
 
 Dependency Dashboard issues stay off the board. Broader dependency automation
 remains in
@@ -48,7 +42,8 @@ added. After that, it keeps a Status or Owner that someone set on purpose.
 | --- | --- | --- |
 | A version or tag change only, with every check on the exact head green or skipped | **In Review** / authorized merge owner | **P2**, or the priority of the item it unblocks |
 | Regenerated locks or another step only engineering can run (for example the coordinated verifier and evaluator locks in [livingproof-verification](https://github.com/Living-Proof-Labs/livingproof-verification)) | **In Progress** / responsible contributor, with a comment saying what is missing | Same |
-| Failing checks, or code changes needed (for example a major version bump such as [unitree-g1#39](https://github.com/Living-Proof-Labs/livingproof-unitree-g1/pull/39) to sim-mujoco v3) | **Blocked** / contributor who can unblock it; link follow-up work | Same |
+| A failure or code change the owner can address | **In Review** if the reviewer is fixing the PR; **In Progress** if the developer is fixing it | Same |
+| A required step has no safe workaround and needs an outside action | **Blocked** / name the missing action and who can resolve it | Same |
 | Superseded by a newer Renovate pull request, or a duplicate | Closed with a comment, then **Done** | None |
 
 Same means the priority in the first row. None means the item has no priority.
@@ -69,14 +64,14 @@ Use these statuses for the delivery flow:
 
 - **Backlog:** The work is captured, but the definition of done is not
   yet agreed.
-- **Ready for Work:** The definition of done is written. The work may
-  begin.
+- **Ready for Work:** The scope is clear. This status is useful for queuing
+  work, not a prerequisite for starting a small change.
 - **In Progress:** Someone is actively doing the work.
 - **Blocked:** The work cannot proceed. Set Owner to whoever can
   unblock it, and leave a one-line comment on the issue or pull request
   saying what is blocking it and what is needed.
-  Anything waiting on Aaron is **Blocked** with Owner Aaron. See
-  [Decisions for Aaron](#decisions-for-aaron). Keep that comment current.
+  For a decision only Aaron can make, see
+  [Decisions for Aaron](#decisions-for-aaron).
 - **In Review:** A pull request is open. Review, verification, and merge happen
   from this status; use Owner and a PR note for any actual handoff.
 - **Verifying after Merge:** The change is on `main`; the assigned contributor
@@ -86,7 +81,7 @@ Use these statuses for the delivery flow:
 
 **Blocked** is a side state, not a step in the happy path. Use **In Progress**
 while the current owner can keep working on the item, and **Blocked** only when
-progress is stopped waiting on someone else's answer, decision, or fix. When
+no safe next step can advance the item. When
 the blocker is cleared, move the item back to the status that matches its
 current work, ordinarily **In Review** if its pull request is open.
 
@@ -194,9 +189,8 @@ repository creation, and deploys outside the pipeline.
 
 ## Status check
 
-The status check is the engineering lead's standard pass over the board, run
-on a schedule and whenever Aaron asks how things are going. These guidelines
-don't set how often it runs.
+The status check helps board owners see where they can move work forward.
+A developer doesn't wait for this check to fix or merge an eligible PR.
 
 1. **Blocked.** Act on items that are **Blocked** with the lead as Owner.
    Make sure anything waiting on Aaron follows
