@@ -270,8 +270,8 @@ and what the agent does, not by a platform's trigger names or limits.
 
 Two instances of one role working at once cause conflicting writes. Before
 writing on an item, look for posts from the last 24 hours, or since the last
-check if that is longer, signed with your own role name under a different
-account. Also compare the account shown as the author with the signature, and
+check if that is longer, signed with your own role name and a different
+number. Also compare the account shown as the author with the signature, and
 look for unsigned posts that read like your role's work.
 
 A concrete query, for example with the GitHub command line. The cutoff is UTC

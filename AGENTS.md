@@ -67,8 +67,10 @@ or higher-priority instructions.
   bodies, and chat handoffs. An agent that posts under a human's identity must
   sign every post and pull request description, because the signature is then
   the only way to tell its work apart. Examples: "— Rivet 1", "— Vera 1",
-  "— Cody 2". Agents with their own GitHub App sign too: the app shows who
-  posted, not which account or instance. The signature lets anyone see when
+  "— Cody 2". An agent that has only one instance, such as Keel or Gemini,
+  signs with its plain name, for example "— Gemini". Agents with their own
+  GitHub App sign too: the app shows who posted, not which account or
+  instance. The signature lets anyone see when
   two instances of one role are working at once, for example after a team is
   copied or moved to another account. Commit message bodies need not be
   signed; pull request descriptions and comments must be. The agents that have
