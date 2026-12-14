@@ -42,8 +42,9 @@ don't publish reports to the main site. They attach the whole built HTML site
 as a workflow artifact, and an open same-repository pull request's preview is
 published only under `pr/<number>/` beside main
 ([pull request manual preview](documentation-recipe.md#pull-request-manual-preview)).
-No branch or pull request deploys to the main site; only main's release
-publishes it, and no repository, the reporter included, has an exception. Each
+No branch or pull request can change the main manual's content;
+main is always the latest release's manual, and no repository, the reporter
+included, has an exception. Each
 repository's pull request
 tests that repository's own contract. The author, a person or an agent, covers
 every contract the change touches with that repository's tests.

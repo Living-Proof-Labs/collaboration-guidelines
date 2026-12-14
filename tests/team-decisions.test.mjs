@@ -97,7 +97,7 @@ test('README excerpts point at real files and demo reports are labelled per repo
   const demo = /Each\s+component\s+repo\s+\(evaluators,\s+reporter,\s+verifier,\s+Action\)\s+may\s+publish\s+reports\s+from\s+mock\s+or\s+fixture\s+runs\s+that\s+demonstrate\s+its\s+own\s+part,\s+clearly\s+labelled\s+as\s+demo\s+data/;
   const robots = /[Rr]obot\s+repos'\s+reports\s+remain\s+real\s+runs\s+only/;
   const pullRequests = /Pull\s+requests\s+don't\s+publish\s+reports\s+to\s+the\s+main\s+site\.\s+They\s+attach\s+the\s+whole\s+built\s+HTML\s+site\s+as\s+a\s+workflow\s+artifact,\s+and\s+an\s+open\s+same-repository\s+pull\s+request's\s+preview\s+is\s+published\s+only\s+under\s+.pr\/<number>\/.\s+beside\s+main/i;
-  const mainOnly = /No\s+branch\s+or\s+pull\s+request\s+deploys\s+to\s+the\s+main\s+site;\s+only\s+main's\s+release\s+publishes\s+it/i;
+  const mainOnly = /No\s+branch\s+or\s+pull\s+request\s+can\s+change\s+the\s+main\s+manual's\s+content;\s+main\s+is\s+always\s+the\s+latest\s+release's\s+manual/i;
   const recipe = section(read('docs/documentation-recipe.md'), 'Consistent navigation');
   const releases = section(read('docs/releases.md'), 'Integration through released tags');
   const agents = read('AGENTS.md');
@@ -112,6 +112,7 @@ test('README excerpts point at real files and demo reports are labelled per repo
     assert.match(body, pullRequests, file);
     assert.match(body, mainOnly, file);
     assert.doesNotMatch(body, /only\s+main\s+publishes/i, file);
+    assert.doesNotMatch(body, /deploys\s+to\s+the\s+main\s+site/i, file);
     assert.doesNotMatch(body, /no\s+reports\s+on\s+pull\s+requests/, file);
   }
 });
