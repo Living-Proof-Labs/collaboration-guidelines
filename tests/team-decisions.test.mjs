@@ -168,7 +168,7 @@ test('customer acceptance belongs at adoption, not every upstream merge', () => 
   assert.match(handoff, /merges a\s+ready pull request from \*\*In Review\*\*/);
   assert.match(handoff, /No separate readiness status/);
   assert.match(handoff, /required checks pass on the exact head/);
-  assert.match(handoff, /material blocker or explicit\s+hold/);
+  assert.match(handoff, /material blocker\s+or explicit\s+hold/);
 });
 
 test('repeatable checks run in CI and manual testing focuses on experience', () => {
