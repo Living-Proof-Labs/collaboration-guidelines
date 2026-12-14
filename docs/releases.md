@@ -8,8 +8,10 @@ contains the workflow, bundled Action, configuration, and dependency lock. A
 new upstream release does not update consumers automatically. Evaluate and
 update pins by PR.
 
-Published tags are never retargeted. Record the resolved SHA in adoption PRs as
-verification evidence; use the tag in the cross-repository reference.
+An occasional broken release is expected. Leave published tags, release records,
+packages and images intact. Fix forward in a new version; consumers can stay on
+an existing known-good pin while waiting for the fix. Record the resolved SHA
+in adoption PRs as evidence; use the tag in the cross-repository reference.
 
 A version tag is the preferred way to identify a commit. Published tags are
 never retargeted, so a tag alone names one commit. Wherever a release is named
