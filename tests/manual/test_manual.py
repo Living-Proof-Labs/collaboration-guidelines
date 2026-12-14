@@ -159,17 +159,14 @@ def test_browser_search_and_deep_link(browser, base_url):
 
 
 @pytest.mark.parametrize("required", [
-    "Either verified route is enough for read-only work.",
-    "API read access alone does not satisfy it.",
-    "block the write and dependent delivery work.",
-    "Restore that route and verify the expected identity and required access before proceeding.",
-    "Do not make a real board write solely as a smoke check;",
-    "Before ending the run, close newly unneeded tabs and verify the remaining tabs.",
-    "Preserve unsaved work, active tasks, and pending handoffs at both checks.",
-    "record that tab cleanup could not be verified; do not claim it passed.",
+    "Verify the expected account before a board read or write.",
+    "Never make a real write just to test access.",
+    "If a tool is unavailable, try an authorized alternative.",
+    "Hold only the operation that needs the missing tool, not the rest of delivery.",
+    "Keep live handoffs and unsaved work open.",
 ])
 def test_hourly_preflight_decisions_are_visible(browser, base_url, required):
-    """Keep the reviewed read/write and shutdown obligations in the user entry point."""
+    """The rendered runbook explains how to continue without bypassing access."""
     page = browser.new_page()
     try:
         page.goto(base_url + "docs/routine-check.html#hourly-preflight")

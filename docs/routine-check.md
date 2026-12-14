@@ -201,7 +201,8 @@ and what the agent does, not by a platform's trigger names or limits.
   `Run [runbook link]. Role: <coordinator>. Sign as <instance signature>.`
 - **End each run with a brief summary.** Each run, scheduled or event, ends with
   a brief summary of the actions taken (or that none were needed) sent to the
-  runner's report destination. A scheduled run's summary lists actionable findings from [Blocker detection](#blocker-detection) and the action taken.
+  runner's report destination. A scheduled run's summary lists actionable
+  findings from [Blocker detection](#blocker-detection) and the action taken.
   Decisions still go on the board, not in the summary.
 - **Split by platform limits when needed.** If a platform caps what one trigger
   can cover, use several triggers with the same pointer; the runbook stays the
