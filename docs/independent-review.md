@@ -66,6 +66,19 @@ offer them constructively and defer unrelated improvements. An unavailable
 environment is a verification gap, not proof of a product defect or a pass. State
 whether the missing evidence prevents a decision and what would resolve it.
 
+## Keep pull request history intact
+
+Once a pull request is open, add new commits to its branch. Do not amend,
+rebase, squash or force-push it, and bring in `main` with a merge, never a
+rebase. Reviewers pass an exact head commit and recheck only what changed
+since the commit they verified. A rewritten history removes that commit, so
+the reviewer has to review the whole change again, and earlier review comments
+no longer point at the code they described. The merge queue keeps merge commits,
+so every commit message stays in the history.
+
+Renovate's own branches are the exception: Renovate rebases them itself, and
+nobody else pushes to them.
+
 ## Review evidence comment template
 
 Copy this for each experiment. Sanitize inputs and output before posting: remove
