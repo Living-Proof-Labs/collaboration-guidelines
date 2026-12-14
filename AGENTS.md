@@ -32,12 +32,13 @@ central lead. Keep one accountable Owner per delivery item.
   whoever can unblock it, and leave a one-line comment on the issue or pull
   request saying what is blocking it and what is needed. See the
   [delivery board guide](docs/delivery-board.md).
-- Integrate small changes into `main` early and often. The authorized
-  developer who proposed the change owns it through merge. Merge when
-  required checks pass on the exact head and no material blocker or hold
-  remains; use the normal protected merge path. Independent review is encouraged where it
-  can change a decision, including experimental changes; it is not a routine
-  approval gate. See [how to scale review](docs/independent-review.md).
+- Integrate small changes into `main` early and often. Every team member is a
+  developer who can carry a branch through merge within their authority.
+  Ask another developer for a different perspective when it helps. A reviewer
+  who takes the request should improve the branch, take it to `main`, or bring
+  in another developer when needed. Do not make the author shuttle fixes
+  between reviewers. Required checks, protections, and explicit holds still
+  apply. See [independent review](docs/independent-review.md).
 - Test the changed behavior before merge and reuse relevant CI evidence. Keep
   the PR useful to a person: summarize what changed, link what was tested,
   disclose meaningful gaps, and link directly to a report, example, or docs

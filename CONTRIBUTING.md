@@ -9,15 +9,16 @@ improvement. Explain the problem, affected consumers, intended behavior, and
 compatibility impact. Keep local exceptions in the consuming repository unless
 they demonstrate a common need.
 
-Open a PR early and own it through the merge. Integrate small changes into
-`main` once required checks
+Open a PR early and integrate small changes into `main` once required checks
 pass on the exact head and no material blocker or explicit hold remains.
+Any developer can carry a branch through the full process. When you ask
+another developer for help, they should bring their perspective, improve the
+branch directly where practical, and carry it through merge or bring in
+another reviewer if needed. Avoid sending the same work back and forth.
+
 Use the smallest checks that establish confidence in the changed behavior.
-Link the useful CI results, note meaningful gaps, and offer a direct preview
-when it helps someone try the deliverable. Independent review is encouraged
-when it adds a useful perspective; it is not a default merge gate. Reviewers
-with branch access should make focused improvements directly on the PR when
-practical. Coordinate with the developer, who still owns delivery and merge.
+Link useful CI results, note meaningful gaps, and offer a direct preview when
+it helps someone try the deliverable.
 
 Spend developer time on deterministic tests that run in pull request CI.
 When a manual check is repeatable, automate it instead of asking the next

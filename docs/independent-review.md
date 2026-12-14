@@ -2,17 +2,15 @@
 
 # Supportive independent review
 
-Independent review brings a perspective the implementer doesn't have.
-Request it when it can improve a decision, particularly for experimental or
-higher-impact work. A person or agent other than the implementer can review;
-Keel's Codex can review Keel's work independently.
+Every team member is a developer. Different perspectives, experience and
+approaches are why a second developer can improve a change. Ask for a second
+perspective when it helps; it's not an approval gate on every PR.
 
-Required checks, branch protections, material blockers and explicit holds
-still apply. Optional independent review, a separate verification-agent
-comment, and a second run of green CI are not required for ordinary upstream
-merges. Once required checks pass on the exact head, an authorized merge owner
-can integrate the PR without waiting for routine sign-off. See the
-[delivery board guide](delivery-board.md) for handoffs.
+When you accept a review request, help take the branch through merge rather
+than handing comments back to the author by default. Improve it directly and
+merge when the required checks pass and no material blocker or hold remains.
+If you need another perspective or an authorized merger, bring one in and
+say what you need. Keel's Codex can review Keel's work independently.
 
 ## A small review loop
 
@@ -45,7 +43,8 @@ When a straightforward fix would improve the PR, make a focused commit on
 its branch if you have authorized access. Coordinate with the developer to
 avoid overlapping edits. Explain the change, and add a deterministic test
 when it prevents a regression. If access or scope makes a direct edit
-impractical, leave a specific finding instead. The developer still owns merge.
+impractical, bring in someone who can help or identify the material blocker.
+Return work to the author only when it genuinely needs their input or changes.
 A reviewer who authors a fix must not represent that fix as independently
 reviewed by them.
 

@@ -386,8 +386,9 @@ some velocity for lower cost is fine.
    [Blocker detection](#blocker-detection) on that item.
 4. **Collect and act.** At the next wake, inspect results and issue/PR activity.
    Check the returned revision against the current head. Record substantive
-   results on the issue/PR and act: send specific fixes back, arrange independent
-   review, advance an evidenced handoff, or record a blocker. Run appropriate
+   results on the issue or PR. If reviewing, make focused fixes directly,
+   merge when eligible, or bring in another developer if needed. Return work
+   only when the original developer is needed. Run appropriate
    local tests before relying on hosted checks; report passed, failed, blocked,
    and not run separately. An implementor's pass is not independent review.
 5. **Verify the lifecycle.** Follow the existing
@@ -396,9 +397,8 @@ some velocity for lower cost is fine.
    checks, holds, and relevant evidence. For a new head, check affected
    evidence; never bypass protections. After merge, record the revision and arrange
    [integrated-main verification](delivery-board.md#verifying-after-merge),
-   using the review guide's tree comparison and CI/deployment evidence. Record
-   the applicable documented exception when nothing needs post-merge checking;
-   do not invent a pass or mark ordinary work Done before verification.
+   using relevant CI or deployment evidence. Close verification promptly when
+   existing evidence already shows the outcome; don't invent a pass.
 6. **Checkpoint and report.** Save the next action and explicit next wake before
    ending the pass, including while waiting. Put substantive evidence and
    implementor instructions on the issue/PR first, then send Aaron a concise
