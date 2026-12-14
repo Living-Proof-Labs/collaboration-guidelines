@@ -26,9 +26,8 @@ central lead. Keep one accountable Owner per delivery item.
   link that issue. Write the definition of done before moving an item to Ready
   for Work, and keep Status and Owner current. After a merge, move the item
   to Verifying after Merge until the outcome is checked on the integrated main
-  branch; Done means that verification is complete. Docs-only or chore
-  changes with nothing to verify may go straight to Done. To get the
-  engineering lead's attention, move the item to Blocked, set Owner to
+  branch; Done means that verification is complete. Reuse existing evidence
+  when it already establishes the outcome. For blockers, set Owner to
   whoever can unblock it, and leave a one-line comment on the issue or pull
   request saying what is blocking it and what is needed. See the
   [delivery board guide](docs/delivery-board.md).
