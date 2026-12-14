@@ -47,7 +47,7 @@ added. After that, it keeps a Status or Owner that someone set on purpose.
 
 | What the update needs | Status / Owner | Priority |
 | --- | --- | --- |
-| A version or tag change only, with every check on the exact head green or skipped | **Verifying Pull Request** / Vera | **P2**, or the priority of the item it unblocks |
+| A version or tag change only, with every check on the exact head green or skipped | **Ready To Merge** / authorized merge owner | **P2**, or the priority of the item it unblocks |
 | Regenerated locks or another step only engineering can run (for example the coordinated verifier and evaluator locks in [livingproof-verification](https://github.com/Living-Proof-Labs/livingproof-verification)) | **In Progress** / Rivet, with a comment saying what is missing | Same |
 | Failing checks, or code changes needed (for example a major version bump such as [unitree-g1#39](https://github.com/Living-Proof-Labs/livingproof-unitree-g1/pull/39) to sim-mujoco v3) | **Blocked** / Rivet. Rivet fixes it, or opens an issue for Cody and links it | Same |
 | Superseded by a newer Renovate pull request, or a duplicate | Closed with a comment, then **Done** | None |
@@ -56,19 +56,12 @@ Same means the priority in the first row. None means the item has no priority.
 Closed means close the pull request with a comment, then move the card to
 **Done**.
 
-Vera's queue and blockers are set by the Owner field only. Assignees are never
-used for these items. An item in **Verifying Pull Request** with Owner Vera is
-her queue. The status check messages her about it, because changing a board
-field does not wake anyone. When she passes it, Rivet merges that exact head
-and the item goes straight to **Done**. A dependency bump skips a check after
-the merge unless she asks for one. When she fails it, the item goes to
-**Blocked** with Owner Rivet, plus a one-line comment on the pull request
-saying what is blocking it and what is needed.
-
-When the same update is open in many repositories, Rivet reviews the first one.
-Once that passes, the others are checked for green checks on their exact heads
-and merged together. Vera still sees each card, and she reviews the first one
-in depth.
+Don't duplicate green checks for each routine bump. Use the configured merge
+queue and required checks. For a repeated or higher-impact update, inspect the
+first affected consumer and reuse that evidence where it applies. Route a bump
+for independent verification when it has a material compatibility risk or
+when an affected consumer lacks meaningful coverage. Keep failing required
+checks and material blockers visible on the board.
 
 ## Status
 
@@ -87,10 +80,10 @@ The live options, in the board's current order, are:
   Anything waiting on Aaron is **Blocked** with Owner Aaron. See
   [Decisions for Aaron](#decisions-for-aaron). Keep that comment current.
 - **In Review:** A pull request is open.
-- **Verifying Pull Request:** Vera is performing independent verification.
-- **Ready To Merge:** Vera has ruled **Met** on the exact head (and set
-  Owner Rivet), or Aaron or Keel have placed the item here as a manual
-  handoff to the engineering lead.
+- **Verifying Pull Request:** An independent reviewer is checking the PR when
+  that review was chosen or explicitly required.
+- **Ready To Merge:** The authorized merge owner can proceed once required
+  checks pass on the exact head and no material blocker or hold remains.
 - **Verifying after Merge:** The change is on `main`. Vera is
   verifying it after integration.
 - **Done:** The work is finished. Done means verified after
@@ -108,25 +101,19 @@ Revisit stale items instead of leaving an outdated status in place.
 
 ## Ready To Merge handoff
 
-When Vera rules **Met** on the exact head revision, she moves the item to
-**Ready To Merge** with Owner Rivet. Aaron or Keel can also move a pull
-request to **Ready To Merge** as a manual handoff when they want the
-engineering lead to merge it. The engineering lead (Rivet) merges that pull
-request once required checks pass on the exact head revision and verification
-evidence is recorded. Required checks, branch rulesets in the organization
-[`.github` repository](https://github.com/Living-Proof-Labs/.github), and
-automated tests protect the merge; a human approval is not a merge gate. Honor
-any explicit hold. This is the same merge rule as
-[pull request 74](https://github.com/Living-Proof-Labs/collaboration-guidelines/pull/74)
-in these guidelines.
+The current owner can move a ready PR to **Ready To Merge** without obtaining
+a verification-agent comment. Route it to the person or agent authorized to
+merge it. Owners who can merge their own work needn't wait for another board
+handoff. An independent reviewer can also hand it back here after review.
 
-Do not move an item to **Ready To Merge** while required checks are failing, the
-pull request is still a draft that is waiting on other work, or independent
-verification that the change requires is still outstanding.
+Merge early when the required checks pass on the exact head. Don't merge a
+draft, bypass a branch protection, or ignore a material blocker or explicit
+hold. An optional review doesn't block the handoff; a customer adoption check
+that is required for the affected path still does.
 
 ## Verifying after Merge
 
-After the engineering lead merges a pull request, move the item to
+After an authorized owner merges a pull request, move the item to
 **Verifying after Merge**. Vera owns that post-merge verification: she
 checks the change on the integrated `main` branch. Only after that
 verification succeeds does the item move to **Done**.
@@ -137,7 +124,7 @@ goes straight to **Done** unless she asks for a check after the merge. See
 [Renovate updates](#renovate-updates).
 
 Post-merge verification is a smoke check, not a routine repeat of the
-pre-merge review. Confirm that the independently reviewed change landed on
+pre-merge review. Confirm that the intended change landed on
 `main` and check the integration evidence relevant to its intended outcome,
 such as the main-branch checks, release or deployment record, and a brief
 check of the affected live behavior. Record the revision, evidence, and
@@ -156,9 +143,8 @@ in a separate publisher can have separate delivery items.
 If the intended outcome did not land, remains incomplete, or an explicit
 acceptance gate still fails or is outstanding, keep the original work open
 or **Blocked**, with the missing outcome or gate recorded. Filing a follow-up
-does not turn a failed smoke check into a pass. These rules do not change
-Vera's acceptance role, explicit holds, pre-merge verification, merge
-protections, permissions, or release rules.
+does not turn a failed smoke check into a pass. Explicit holds, merge
+protections, permissions, and release rules still apply.
 
 ## Owner and Priority
 
@@ -195,8 +181,8 @@ Priority order.
 | Role | Current holder | Queue and handoff |
 | --- | --- | --- |
 | Engineering lead | Rivet | Sets Owner and Priority to steer work, fills the other queues, merges, and acts on items that are **Blocked** with the lead as Owner. Doesn't send ordered task lists. The board is the order. |
-| Developer | Cody | Works items in **Ready for Work** (Owner Cody). Opens a pull request with evidence, then hands off by setting **Verifying Pull Request** with Owner Vera. |
-| Verifier | Vera | Works items in **Verifying Pull Request** and **Verifying after Merge** (Owner Vera), and chooses her own verification depth. Turns automatable manual probes into tests (in the PR, a follow-up PR, or a blocking missing-test finding); a probe that found a defect must be a test before Met. Records her verdict on the pull request. On **Met** on the exact head, she moves the item to **Ready To Merge** with Owner Rivet; the engineering lead merges that exact head, and after a post-merge pass she moves the item to **Done**. On a failure, she sets **In Progress** with Owner the developer, plus a comment saying what's needed. A Renovate pull request has no developer, so it goes to **Blocked** with Owner the engineering lead (see [Renovate updates](#renovate-updates)). Aaron and Keel can also use **Ready To Merge** as a manual handoff. |
+| Developer | Cody | Opens a PR with concise evidence. Routes it to the merge owner when ready, or seeks independent review when it adds value. |
+| Verifier | Vera | Reviews PRs routed for independent verification and checks integrated outcomes. Chooses depth by risk, reuses CI, and sends material findings back to the developer. Moves verified integrated work to **Done**. |
 | Design and experience | Art | Works design items (Owner Art). Hands off by commenting with the spec and setting the Owner of the next step. |
 | Independent contributor | Keel | Takes its own items through the full lifecycle, including its own merges. Health is Keel's area; see [Health](#health). Never reviews its own pull requests. The lead steps in only on blockers. |
 | First-draft contributor | Gemini | Takes easy, bounded tasks when Owner is Gemini. The engineering lead delegates and takes the item back by setting **In Progress** with Owner the lead right away, as described in [Gemini handoff](routine-check.md#gemini-handoff). Its pull request is a first draft that gets reviewed against the same definition of done. |
