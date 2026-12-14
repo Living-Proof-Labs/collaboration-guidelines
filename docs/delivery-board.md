@@ -101,6 +101,14 @@ ready pull request from **In Review**. No separate readiness status,
 verification column, or verification-agent comment is needed. If someone
 else needs to take an action, name them as Owner and link the PR evidence.
 
+- **Approve and merge:** Move directly to **Verifying after Merge** and check
+  the integrated outcome.
+- **Changes needed:** Return the item to **In Progress** with the implementer
+  as Owner. Leave a PR note with what needs to change.
+
+Approval here is the decision that the change can proceed under the merge
+criteria, not an additional sign-off requirement.
+
 Don't merge a draft, bypass a branch protection, or ignore a material blocker
 or explicit hold. A required customer acceptance check still needs to pass.
 
