@@ -83,8 +83,6 @@ Use these statuses for the delivery flow:
   is checking the integrated outcome.
 - **Done:** The work is finished. Done means verified after
   integration: the relevant outcome on `main` or in the release was checked.
-  Docs-only or chore changes with nothing to verify may move
-  straight to **Done**.
 
 **Blocked** is a side state, not a step in the happy path. Use **In Progress**
 while the current owner can keep working on the item, and **Blocked** only when
@@ -118,10 +116,9 @@ After an authorized owner merges a pull request, move the item to
 **Verifying after Merge**. The Owner checks the integrated outcome or assigns
 that check to a contributor. Move to **Done** once that verification succeeds.
 
-Docs-only or chore changes with nothing to verify may skip this column
-and move straight to **Done**. A routine dependency bump also
-goes straight to **Done** unless it needs a check after the merge. See
-[Renovate updates](#renovate-updates).
+For a docs-only change or routine dependency update, this can be a quick
+check of the relevant green run or published page. Close it promptly when
+that evidence already establishes the outcome.
 
 Post-merge verification is a smoke check, not a routine repeat of the
 pre-merge review. Confirm that the intended change landed on
@@ -236,10 +233,9 @@ don't set how often it runs.
    Make sure anything waiting on Aaron follows
    [Decisions for Aaron](#decisions-for-aaron), and read his comments for
    answers.
-2. **Merges.** Merge eligible items [from In Review](#merge-from-in-review). Move merged work to
-   **Verifying after Merge** with its verification owner, or straight to
-   **Done** when there's nothing to verify. Move items to **Done** once a post-merge pass is
-   on record.
+2. **Merges.** Merge eligible items [from In Review](#merge-from-in-review).
+   Move merged work to **Verifying after Merge** with its verification owner.
+   If changes are needed, return it to **In Progress** with a PR note.
 3. **Queues.** Fill empty queues and wake idle agents, as described in
    [Roles and queues](#roles-and-queues).
 4. **Renovate.** Add open Renovate pull requests that are missing from the
