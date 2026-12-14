@@ -263,6 +263,16 @@ job assembles the site the same way:
   from a branch. With no published release nothing is deployed.
 - It publishes only open same-repository pull requests. Fork pull requests
   are rejected, and a fork's run does not trigger a deploy.
+- The reusable workflow does not filter its trigger, so every adopting
+  repository's caller must carry the same job guard as
+  [evaluator-mcp#51](https://github.com/Living-Proof-Labs/livingproof-evaluator-mcp/pull/51).
+  Without it, fork pull request runs and merge-queue runs wake a deploy:
+
+  ```yaml
+  if: >-
+    github.event.workflow_run.event == 'pull_request' &&
+    github.event.workflow_run.head_repository.full_name == github.repository
+  ```
 - Each preview is the `pr-preview-site` artifact from the latest successful
   same-repository `pull_request` preview run for the pull request's exact head
   SHA, placed under `pr/<number>/`. `pr/index.html` lists the active previews
