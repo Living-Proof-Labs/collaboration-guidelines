@@ -263,7 +263,6 @@ For the restart checklist and dispatch, collect, and checkpoint loop, use
 the [portable routine-check runbook](routine-check.md). It applies these roles
 and statuses without changing their authority.
 
-[pr139]: https://github.com/Living-Proof-Labs/collaboration-guidelines/pull/139
 [health-repo]: https://github.com/Living-Proof-Labs/livingproof-health
 [evaluator-health-repo]: https://github.com/Living-Proof-Labs/livingproof-evaluator-health
 [reports-action-repo]: https://github.com/Living-Proof-Labs/verification-reports-action
