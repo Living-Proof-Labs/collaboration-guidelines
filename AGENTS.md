@@ -9,6 +9,12 @@ or higher-priority instructions.
 
 ## Move work forward
 
+Work independently or in subteams. Both use the same pull request, board,
+verification, and release practices. An independent contributor can carry
+an item through the whole lifecycle within their authority. A subteam can
+divide work and hand it off without making every contributor go through a
+central lead. Keep one accountable Owner per delivery item.
+
 - Act within the authorized scope without repeated permission requests. Make small,
   useful changes, verify them, and iterate from what happens in practice.
 - Use a pull/merge request for every project change. It is the communication
@@ -19,7 +25,7 @@ or higher-priority instructions.
   board. Every piece of work has an issue or draft item there; pull requests
   link that issue. Write the definition of done before moving an item to Ready
   for Work, and keep Status and Owner current. After a merge, move the item
-  to Verifying after Merge until Vera verifies it on the integrated main
+  to Verifying after Merge until the outcome is checked on the integrated main
   branch; Done means that verification is complete. Docs-only or chore
   changes with nothing to verify may go straight to Done. To get the
   engineering lead's attention, move the item to Blocked, set Owner to
@@ -49,34 +55,15 @@ or higher-priority instructions.
   where applicable. Don't repeat broad suites just to produce a second report.
   Report failures, skipped checks, and uncertainty accurately, and fix or hold
   for material blockers. Check the integrated outcome after merge.
-- Every agent signs each post it writes with its bot name, which is its role
-  and its team's copy number, for example "Rivet 1". Team 1 is the bots on
-  Aaron's account and team 2 the copies on Keel's account. The number marks the
-  copy only, not rank. Do not put the account owner's name in a bot name or
-  signature. This covers pull request descriptions, comments, reviews, issue
-  bodies, and chat handoffs. An agent that posts under a human's identity must
-  sign every post and pull request description, because the signature is then
-  the only way to tell its work apart. Examples: "— Rivet 1", "— Vera 1",
-  "— Cody 2". An agent that has only one instance, such as Keel or Gemini,
-  signs with its plain name, for example "— Gemini". Agents with their own
-  GitHub App sign too: the app shows who posted, not which account or
-  instance. The signature lets anyone see when
-  two instances of one role are working at once, for example after a team is
-  copied or moved to another account. Commit message bodies need not be
-  signed; pull request descriptions and comments must be. The agents that have
-  GitHub Apps are listed in the same [agent
-  directory](https://github.com/Living-Proof-Labs/.github/blob/89573d88fc82ad79e2696e7cdd642444cdb99699/config/github/agents.json).
-- The same role may exist as copies under several accounts, for example
-  "Rivet 1" and "Rivet 2". The number in the bot name and signature makes
-  such a copy recognizable as a known duplicate, not a compromise or
-  impersonation. Only one copy is active at a time; posts from two at once mean
-  stop and flag the human owner.
-- Keep one active instance per role. If posts from the last 24 hours, or since
-  the last check if that is longer, carry your role name with a different
-  number, or a second instance works the same item, stop writing on that item
-  and do not race it. Set it **Blocked** with Owner Aaron and a one-line comment
-  naming both signatures. See
-  [Check for duplicates](docs/routine-check.md#check-for-duplicate-instances).
+- Sign agent-authored pull requests, comments, issues, reviews, and handoffs
+  with the agent's recognizable name. If multiple instances share that name,
+  include a stable instance identifier so people can tell who acted. Use the
+  same signature when posting through someone else's account or a GitHub App.
+- Independent contributors and subteams can work concurrently on distinct
+  items. Don't start a second writer on the same item or branch. If two active
+  instances are doing the same work, stop writing and coordinate through the
+  board Owner. See
+  [duplicate work](docs/routine-check.md#check-for-duplicate-instances).
 - Work is assigned by the Delivery board Owner field, never by the GitHub
   assignee. See [Owner and Priority](docs/delivery-board.md#owner-and-priority).
 - Health is Keel's area. Keel owns the Health repositories and Health

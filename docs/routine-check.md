@@ -16,31 +16,20 @@ coordinator manages board handoffs and never reviews its own work.
 
 ## Who fills a role
 
-A role such as developer or verifier can be filled in two ways:
+An independent contributor can run this routine for their own work. A subteam
+can assign a coordinator to run it for the team's scope and use persistent
+workers or start workers per task. A worker is not a separate board Owner
+unless it actually accepts accountability for the item.
 
-- **A persistent bot that is woken by message.** Cody and Vera run this way on
-  Grok Bot today. The coordinator wakes the bot and tells it to continue its
-  queue until the queue is empty.
-- **A per-task worker instance.** An example is a coordinator that dispatches
-  Codex workers per task. The coordinator starts or resumes the worker with the
-  issue or pull request instructions and collects the result. Codex is an
-  implementation worker, not a new board Owner option.
-
-The board, the Owner field, and the handoffs are the same either way. Only the
-wake and collect steps differ. Where this page says "worker", it means either.
-
-These are operating instructions, not evidence of installed schedules, working
-notifications, or active workers. A scheduled wake grants no permission. Honor
-explicit holds, normal confirmations, protected settings, and deployment rules.
-Keep private runtime instructions, credentials, sensitive worker identifiers,
-and personal details out of repository files and public comments.
+Use the same board, signatures, handoffs, and verification in either case.
+Keep private runtime instructions, credentials and personal details out of
+public comments and repository files. A scheduled wake grants no permissions.
 
 ## Hourly trigger and migration
 
-The team works 24/7. The scheduled check runs every hour of every day,
-including nights and weekends. Do not limit it to weekdays or business hours,
-even where a platform defaults to that. Event listeners also run around the
-clock.
+When the team uses an hourly check, run it throughout the configured coverage
+period. Independent contributors need not wait for a coordinator's schedule.
+Event listeners can run during the same coverage period.
 
 The repository routine is the single source of truth. Review and version changes
 through pull requests like other repository guidance. After this page is merged
@@ -134,8 +123,8 @@ signal.
 
 The scheduled check is the reliable path. Each run:
 
-1. Finds board items whose Owner is any team role (for example Rivet, Cody,
-   Vera, Art) and wakes each teammate whose queue is not empty, per the
+1. Finds items whose Owner is in the coordinator's assigned scope. Wake
+   teammates who have ready work and aren't already active, per the
    [delivery board guide](delivery-board.md#roles-and-queues).
 2. Also reads issues and pull requests in the organization updated since the
    last successful check that the team does not own. Act only when a recent
@@ -147,7 +136,7 @@ The scheduled check is the reliable path. Each run:
    exactly what they need to answer. Do not use a chat message or a report for
    decisions (priority wake messages between bots are still fine).
 4. Once per ISO week, if no drift-run item exists for this week, add a dated
-   one with Owner Vera covering the
+   one assigned to an available verifier covering the
    [user-run paths](independent-review.md#verification-of-user-run-paths).
    The run covers both the latest main and the latest release.
    The hourly check is the weekly runner. There is no new scheduler, cron,
@@ -184,7 +173,7 @@ For each stalled item:
 3. **Within the coordinator's authority.** If the coordinator can clear it
    within its own authority, it fixes the problem or takes the item over,
    following the existing takeover rules, such as the
-   [Gemini handoff](#gemini-handoff).
+   [First-draft handoff](#first-draft-handoff).
 4. **Needs Aaron.** If it truly needs Aaron, follow
    [Decisions for Aaron](delivery-board.md#decisions-for-aaron): **Blocked**,
    Owner **Aaron**, assign `aroller`, and add an evidence comment.
@@ -239,10 +228,8 @@ failed check on the main branch.
 
 ### Setting up the alert on a new platform
 
-For a worked example, see [Grok Bot](platforms/grok-bot.md).
-
-Any scheduler or automation works, for example Grok Bot routines, OpenAI Codex
-automations, GitHub Actions, or cron. Describe each trigger by what it delivers
+Choose any authorized scheduler or event listener that supports the workload.
+Describe each trigger by what it delivers
 and what the agent does, not by a platform's trigger names or limits.
 
 - **One scheduled check.** A recurring tick with no payload. The agent runs this
@@ -255,9 +242,9 @@ and what the agent does, not by a platform's trigger names or limits.
 - **Keep prompts to a runbook link plus role and signature.** The logic lives
   in the runbook, not the prompt. An event listener's prompt is a one-liner:
   <!-- markdownlint-disable-next-line MD013 -->
-  `Run Event wakes in [runbook link] for this event. Role: Rivet (coordinator). Sign as — Rivet 1.`
+  `Run Event wakes in [runbook link] for this event. Role: <coordinator>. Sign as <instance signature>.`
   The scheduled check's prompt is a one-liner:
-  `Run [runbook link]. Role: Rivet (coordinator). Sign as — Rivet 1.`
+  `Run [runbook link]. Role: <coordinator>. Sign as <instance signature>.`
 - **End each run with a brief summary.** Each run, scheduled or event, ends with
   a brief summary of the actions taken (or that none were needed) sent to the
   runner's report destination. A scheduled run's summary lists every stalled
@@ -297,7 +284,7 @@ GitHub author logins can show as `app/<name>` (for a GitHub App) or as a
 plain login. Flag a post that:
 
 - ends with your role name and a different number, for example
-  "— Rivet 2" when you are "— Rivet 1";
+  "— Coordinator B" when you are "— Coordinator A";
 - carries your role name and the same number but comes from a second instance
   (for example overlapping work you did not do); or
 - has no signature but is clearly your role's work, such as a verdict or a
@@ -406,9 +393,8 @@ some velocity for lower cost is fine.
 5. **Verify the lifecycle.** Follow the existing
    [merge handoff](delivery-board.md#ready-to-merge-handoff) and your role
    boundaries. Before any authorized merge, re-read the exact head, required
-   checks, holds, and independent evidence. A new head needs an explicit review
-   assessment and affected checks rerun; never bypass protections. After merge,
-   record the merge revision and arrange Vera's
+   checks, holds, and relevant evidence. For a new head, check affected
+   evidence; never bypass protections. After merge, record the revision and arrange
    [integrated-main verification](delivery-board.md#verifying-after-merge),
    using the review guide's tree comparison and CI/deployment evidence. Record
    the applicable documented exception when nothing needs post-merge checking;
@@ -421,32 +407,13 @@ some velocity for lower cost is fine.
    comments or notifications. Always answer when Aaron requested the check.
    When an item finishes, hand off and continue the next authorized queue item.
 
-### Gemini handoff
+### First-draft handoff
 
-Gemini is a fast, decent coder for new easy-to-medium issues. It adds coding
-capacity. It does not take work through the lifecycle, and it does not take
-feedback and keep going. The [engineering lead](delivery-board.md#roles-and-queues)
-delegates to Gemini and then takes the result back for review:
-
-1. **Delegate.** Set the issue Owner to **Gemini**. Gemini is told to pull
-   against the issues it owns. It opens a pull request and stops.
-2. **Take it back.** When the engineering lead takes a Gemini item, set it
-   to **In Progress** with Owner the engineering lead right away. Do not
-   leave Owner as Gemini. When the item has an unambiguous implementing
-   pull request, confirm its explicit issue link and scope against the
-   definition of done, reuse existing cards, and record the linkage.
-3. **Fix or repair.** If the fix is small, the lead makes it on the pull
-   request. If it is larger, the lead hands it to the developer (Cody) as
-   **In Progress** with a comment saying what is needed. Gemini is not asked
-   for further changes.
-4. **Finish the lifecycle.** Arrange independent review. When Vera begins,
-   follow the board's **Verifying Pull Request** / Owner **Vera** handoff.
-   After a pass, the lead merges that exact head, and Vera does the
-   [post-merge verification](delivery-board.md#verifying-after-merge).
-
-Name similarity alone is insufficient: leave ownership intact and clarify
-ambiguous linkage on the issue. This does not authorize taking Gemini's
-unrelated backlog.
+A contributor can ask a worker for a bounded first draft while retaining
+accountability. Set the scope and the return condition before dispatch.
+When the draft comes back, the accountable contributor takes it **In Progress**
+right away, checks the issue link and evidence, and handles the remainder or
+assigns it explicitly. Don't take unrelated work based on a similar title.
 
 ### Common outcomes
 
@@ -461,15 +428,9 @@ unrelated backlog.
 
 ## Personality and working style
 
-Process lives on this page and in the board guide, and does not depend on the
-platform. Each agent's personality and working style live in its Notion profile.
-These links are internal. They need Living Proof Labs Notion access and will
-not open for outside readers.
-
-- [Rivet](https://app.notion.com/p/402e1aa44c29810f9255c0f8cead3aa7)
-- [Cody](https://app.notion.com/p/daa01158038741c8ab8a19b5c6ac1f46)
-- [Vera](https://app.notion.com/p/82d89b4c970643588db46051b25642fa)
-- [Art](https://app.notion.com/p/d77b802278334a5a876bac97ae258fdb)
+Process is shared; individual profiles and platform setup stay with their
+owners. Neither an independent contributor nor a subteam needs another team's
+profile or account to follow these guidelines.
 
 ## Moving to another platform or account
 
@@ -488,9 +449,8 @@ Then follow these steps in order:
    no recent posts under its old signature, so the old and new instances never
    run at once.
 2. Set up the items above on the new account.
-3. If the move makes it a different team's copy, change the number in the bot
-   name and signature, for example from "— Rivet 1" to "— Rivet 2". The number
-   marks the copy, not the account owner.
+3. If a move creates a distinct instance, give it its own recognizable
+   signature. Don't identify it using an account owner's personal details.
 4. If the agent's identity changes, reassign the board Owner values for its
    role and its open items.
 5. Confirm the new app identity can post comments and read and edit the board.

@@ -48,8 +48,8 @@ added. After that, it keeps a Status or Owner that someone set on purpose.
 | What the update needs | Status / Owner | Priority |
 | --- | --- | --- |
 | A version or tag change only, with every check on the exact head green or skipped | **Ready To Merge** / authorized merge owner | **P2**, or the priority of the item it unblocks |
-| Regenerated locks or another step only engineering can run (for example the coordinated verifier and evaluator locks in [livingproof-verification](https://github.com/Living-Proof-Labs/livingproof-verification)) | **In Progress** / Rivet, with a comment saying what is missing | Same |
-| Failing checks, or code changes needed (for example a major version bump such as [unitree-g1#39](https://github.com/Living-Proof-Labs/livingproof-unitree-g1/pull/39) to sim-mujoco v3) | **Blocked** / Rivet. Rivet fixes it, or opens an issue for Cody and links it | Same |
+| Regenerated locks or another step only engineering can run (for example the coordinated verifier and evaluator locks in [livingproof-verification](https://github.com/Living-Proof-Labs/livingproof-verification)) | **In Progress** / responsible contributor, with a comment saying what is missing | Same |
+| Failing checks, or code changes needed (for example a major version bump such as [unitree-g1#39](https://github.com/Living-Proof-Labs/livingproof-unitree-g1/pull/39) to sim-mujoco v3) | **Blocked** / contributor who can unblock it; link follow-up work | Same |
 | Superseded by a newer Renovate pull request, or a duplicate | Closed with a comment, then **Done** | None |
 
 Same means the priority in the first row. None means the item has no priority.
@@ -75,8 +75,7 @@ The live options, in the board's current order, are:
 - **In Progress:** Someone is actively doing the work.
 - **Blocked:** The work cannot proceed. Set Owner to whoever can
   unblock it, and leave a one-line comment on the issue or pull request
-  saying what is blocking it and what is needed. Contributors (Cody,
-  Vera, or anyone else) get the engineering lead's attention this way.
+  saying what is blocking it and what is needed.
   Anything waiting on Aaron is **Blocked** with Owner Aaron. See
   [Decisions for Aaron](#decisions-for-aaron). Keep that comment current.
 - **In Review:** A pull request is open.
@@ -84,10 +83,10 @@ The live options, in the board's current order, are:
   that review was chosen or explicitly required.
 - **Ready To Merge:** The authorized merge owner can proceed once required
   checks pass on the exact head and no material blocker or hold remains.
-- **Verifying after Merge:** The change is on `main`. Vera is
-  verifying it after integration.
+- **Verifying after Merge:** The change is on `main`; the assigned contributor
+  is checking the integrated outcome.
 - **Done:** The work is finished. Done means verified after
-  integration: Vera has verified the merged change on `main`.
+  integration: the relevant outcome on `main` or in the release was checked.
   Docs-only or chore changes with nothing to verify may move
   straight to **Done**.
 
@@ -114,13 +113,12 @@ that is required for the affected path still does.
 ## Verifying after Merge
 
 After an authorized owner merges a pull request, move the item to
-**Verifying after Merge**. Vera owns that post-merge verification: she
-checks the change on the integrated `main` branch. Only after that
-verification succeeds does the item move to **Done**.
+**Verifying after Merge**. The Owner checks the integrated outcome or assigns
+that check to a contributor. Move to **Done** once that verification succeeds.
 
 Docs-only or chore changes with nothing to verify may skip this column
-and move straight to **Done**. A dependency bump that Vera has passed also
-goes straight to **Done** unless she asks for a check after the merge. See
+and move straight to **Done**. A routine dependency bump also
+goes straight to **Done** unless it needs a check after the merge. See
 [Renovate updates](#renovate-updates).
 
 Post-merge verification is a smoke check, not a routine repeat of the
@@ -148,12 +146,9 @@ protections, permissions, and release rules still apply.
 
 ## Owner and Priority
 
-The Owner field is one accountable owner per item. The live options are Aaron,
-Rivet, Cody, Vera, Art, Keel, and Gemini. Work is assigned by Owner, not by
-GitHub assignee, so an alert that fires when an issue is assigned to an agent's
-login is not the signal. Assignee can still record helpers; it does not replace
-Owner. For a Renovate update, Vera's queue and a return to
-Rivet are set by Owner alone. See [Renovate updates](#renovate-updates).
+The Owner field is one accountable contributor per item. Use the board's
+current Owner options. Assigning someone in GitHub can record a helper or
+notify them, but does not replace board ownership.
 
 Priority is **P0 - High**, **P1 - Medium**, or **P2 - Low**. Aaron or Keel
 set it, except when the status check first adds a Renovate pull request. See
@@ -174,40 +169,23 @@ lead keeps the board current through the
 
 ## Roles and queues
 
-Each agent works a queue. Its queue is the set of open items where it is the
-Owner and the Status isn't **Backlog**, **Blocked**, or **Done**, worked in
-Priority order.
+People and agents can work independently or in subteams. An independent
+contributor carries their own issue and PR through implementation, merge
+where authorized, and post-merge verification. Independent review, when
+useful, comes from someone other than the implementer. No central handoff is
+required for ordinary work.
 
-| Role | Current holder | Queue and handoff |
-| --- | --- | --- |
-| Engineering lead | Rivet | Sets Owner and Priority to steer work, fills the other queues, merges, and acts on items that are **Blocked** with the lead as Owner. Doesn't send ordered task lists. The board is the order. |
-| Developer | Cody | Opens a PR with concise evidence. Routes it to the merge owner when ready, or seeks independent review when it adds value. |
-| Verifier | Vera | Reviews PRs routed for independent verification and checks integrated outcomes. Chooses depth by risk, reuses CI, and sends material findings back to the developer. Moves verified integrated work to **Done**. |
-| Design and experience | Art | Works design items (Owner Art). Hands off by commenting with the spec and setting the Owner of the next step. |
-| Independent contributor | Keel | Takes its own items through the full lifecycle, including its own merges. Health is Keel's area; see [Health](#health). Never reviews its own pull requests. The lead steps in only on blockers. |
-| First-draft contributor | Gemini | Takes easy, bounded tasks when Owner is Gemini. The engineering lead delegates and takes the item back by setting **In Progress** with Owner the lead right away, as described in [Gemini handoff](routine-check.md#gemini-handoff). Its pull request is a first draft that gets reviewed against the same definition of done. |
+A subteam can choose a coordinator or divide implementation, design, review,
+and verification. Use one Owner per item. Make each handoff explicit: update
+the Owner and Status, link the relevant PR or evidence, and say what the next
+person needs to do. A board move alone may not notify the person.
 
-Vera owns the weekly drift run and files a `drift` issue per failure in the
-affected repository.
+On a handoff round, batch notifications by recipient. Distinct contributors
+or subteams can work concurrently on separate items. Coordinate before
+working on the same issue or branch; don't send the same task to two workers.
 
-Some agents have no schedule of their own. They work only when someone wakes
-them, and changing a board field doesn't wake anyone. The engineering lead
-keeps those agents working:
-
-- **On a handoff round,** send the agent one message that covers the items
-  just handed off and asks it to continue with the next items in its queue
-  until the queue is empty. Do not send a separate message for each item,
-  and do not send a message that needs no action. See
-  [Keep coordination cheap](routine-check.md#keep-coordination-cheap).
-- **On each status check,** fill any empty queue with the next ready
-  item (for example, the next evaluator issue that has a definition of done).
-  Then wake every agent whose queue isn't empty and whose top item has no
-  recent activity. List the queue in order, with links. Batch those wakes
-  the same way: one message per agent.
-- **An agent with an empty queue** is left alone.
-
-An agent that finishes an item doesn't stop. It updates the board for the
-handoff and starts the next item in its queue.
+Assign the weekly drift check to an available verifier. File a `drift` issue
+per failure in the affected repository.
 
 ## Health
 
@@ -240,14 +218,11 @@ that needs him has to be visible there:
    Once he has answered, move the item back into the flow with the right
    Owner.
 
-A chat message to Aaron is fine as well, but the board is the record. These
-decisions need Aaron's own words, or a decision he has delegated to Rivet or
-Keel (approved by Aaron on
-[pull request 139][pr139]), as described in
-[Rivet speaks for the account owner](platforms/grok-bot.md#rivet-speaks-for-the-account-owner):
-access and permissions, repository settings and rulesets, DNS, hosting,
-spending, signing, external communications, repository creation, and deploys
-outside the pipeline.
+A chat message to Aaron is fine as well, but the board is the record.
+Owner decisions stay with Aaron or a delegate acting within recorded
+authority. This includes access and permissions, repository settings and
+rulesets, DNS, hosting, spending, signing, external communications,
+repository creation, and deploys outside the pipeline.
 
 ## Status check
 
@@ -261,8 +236,8 @@ don't set how often it runs.
    answers.
 2. **Merges.** Merge items in **Ready To Merge** once the
    [merge rule](#ready-to-merge-handoff) is met. Move merged work to
-   **Verifying after Merge** with Owner Vera, or straight to **Done** when
-   there's nothing to verify. Move items to **Done** once a post-merge pass is
+   **Verifying after Merge** with its verification owner, or straight to
+   **Done** when there's nothing to verify. Move items to **Done** once a post-merge pass is
    on record.
 3. **Queues.** Fill empty queues and wake idle agents, as described in
    [Roles and queues](#roles-and-queues).

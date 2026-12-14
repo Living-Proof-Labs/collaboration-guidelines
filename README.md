@@ -9,6 +9,10 @@ A small, versioned baseline for ordinary project work. Start with
 [AGENTS.md](AGENTS.md); propose improvements using
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
+Contributors may work independently or in subteams. The same PR, board,
+verification, and release practices apply without depending on a particular
+team roster, agent platform, or centralized handoff.
+
 Integrate small changes early, show what was tested in the PR, and use a
 [direct preview](docs/documentation-recipe.md#pull-request-manual-preview)
 when it helps people try the deliverable. Test the affected customer path

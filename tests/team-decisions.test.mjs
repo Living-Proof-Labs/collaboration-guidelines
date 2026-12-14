@@ -67,17 +67,16 @@ test('cost rules batch handoffs and leave verification depth to the verifier', (
     /On a handoff round/);
 });
 
-test('taking a Gemini item sets In Progress with the lead as Owner right away', () => {
-  const doc = read('docs/routine-check.md');
-  const start = doc.indexOf('### Gemini handoff\n');
-  assert.notEqual(start, -1);
-  const end = doc.indexOf('\n## ', start + 1);
-  const handoff = doc.slice(start, end === -1 ? undefined : end);
-  assert.match(handoff, /set it\s+to \*\*In Progress\*\* with Owner the engineering lead right away/);
-  assert.match(handoff, /Do not\s+leave Owner as Gemini/);
-  assert.doesNotMatch(handoff, /Status \*\*In Review\*\*/);
-  assert.match(section(read('docs/delivery-board.md'), 'Roles and queues'),
-    /setting \*\*In Progress\*\* with Owner the lead right away/);
+test('independent contributors and subteams share one delivery process', () => {
+  const agents = section(read('AGENTS.md'), 'Move work forward');
+  const roles = section(read('docs/delivery-board.md'), 'Roles and queues');
+  const runbook = section(read('docs/routine-check.md'), 'Who fills a role');
+  assert.match(agents, /Work independently or in subteams/);
+  assert.match(agents, /one accountable Owner per delivery item/);
+  assert.match(roles, /No central handoff is\s+required for ordinary work/);
+  assert.match(roles, /Independent review,[\s\S]+?someone other than the implementer/);
+  assert.match(runbook, /An independent contributor can run this routine/);
+  assert.match(runbook, /A subteam\s+can assign a coordinator/);
 });
 
 test('a partial pull request uses Refs, not Closes', () => {

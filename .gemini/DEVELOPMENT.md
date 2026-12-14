@@ -123,10 +123,10 @@ background timer, follow this sequence on every task:
 2. **Verify `Owner` on Project #2:** Query `Project #2` via `gh api graphql`
    and confirm the item is assigned to `Owner: Gemini` before starting work.
    Preserve any existing owner; do not reassign another agent's item.
-3. **Coordinate collisions and blockers through Rivet:** If an item is
+3. **Coordinate with the responsible owner:** If an item is
    blocked (for example by missing `libosmesa6`, Docker, or a board-write
    permission limit), leave a concise one-line blocker comment on the issue or
-   pull request for Rivet.
+   pull request for the responsible owner.
 4. **Sign every GitHub post:** Because Gemini shares the connected GitHub
    account rather than posting from a dedicated GitHub App, sign every issue
    description, pull request body, review reply, and comment with your name,
@@ -137,4 +137,4 @@ background timer, follow this sequence on every task:
 5. **Report board-write limits honestly:** Never claim Project #2 status or
    owner fields were updated when `addProjectV2ItemById` or
    `updateProjectV2ItemFieldValue` fails; record the exact GraphQL error so
-   Rivet or an authorized owner can update the board.
+   the responsible owner or an authorized owner can update the board.
