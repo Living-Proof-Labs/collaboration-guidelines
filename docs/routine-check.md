@@ -263,8 +263,8 @@ status; never apply settings during this check.
 Keep this inspection read-only except for authorized reports and coordination.
 Prioritize your assigned work and reviews. Coordinate directly with the
 person doing the work; involve a lead only for a decision or access you
-actually need. Preserve existing ownership and authority. Pipeline success is not proof of robot capability
-success: link the relevant capability results and retain missing evidence.
+actually need. Preserve existing ownership and authority. Pipeline success
+is not proof of robot capability: link the result and note missing evidence.
 
 Deduplicate actionable findings against existing issues before reporting them.
 Record per-repository coverage gaps and retry them at an explicit next check;
@@ -293,8 +293,8 @@ some velocity for lower cost is fine.
   on the issue or pull request, not in agent-to-agent messages. Do not
   send messages that only share information and need no action, and do
   not send acknowledgements, thanks, or "on it" replies; a board move
-  or a GitHub comment is the acknowledgement. Involve a lead only when they need to act. A ready PR doesn't need
-  another handoff. Progress goes on the pull request.
+  or a GitHub comment is the acknowledgement. Involve a lead only when they
+  need to act. A ready PR doesn't need another handoff.
 - The usual pace is to check running work when it reports back.
   [Blocker detection](#blocker-detection) is the exception: every item
   in **In Progress** or **In Review** is still checked
