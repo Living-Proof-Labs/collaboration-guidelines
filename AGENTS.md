@@ -59,14 +59,15 @@ or higher-priority instructions.
   [agent directory](https://github.com/Living-Proof-Labs/.github/blob/89573d88fc82ad79e2696e7cdd642444cdb99699/config/github/agents.json)
   at commit `89573d88fc82ad79e2696e7cdd642444cdb99699`. See
   [verification of user-run paths](docs/independent-review.md#verification-of-user-run-paths).
-- Every agent signs each post it writes with its name and the account it runs
-  under. The account is the person whose account the bot runs under, for
-  example Aaron or Keel, not a login or a platform name. This covers pull
-  request descriptions, comments, reviews, issue bodies, and chat handoffs. An
-  agent that posts under a human's identity must sign every post and pull
-  request description, because the signature is then the only way to tell its
-  work apart. Examples: "— Rivet (Aaron)", "— Keel (Aaron)", "— Gemini
-  (Aaron)". Agents with their own GitHub App sign too: the app shows who
+- Every agent signs each post it writes with its bot name, which is its role
+  and its team's copy number, for example "Rivet 1". Team 1 is the bots on
+  Aaron's account and team 2 the copies on Keel's account. The number marks the
+  copy only, not rank. Do not put the account owner's name in a bot name or
+  signature. This covers pull request descriptions, comments, reviews, issue
+  bodies, and chat handoffs. An agent that posts under a human's identity must
+  sign every post and pull request description, because the signature is then
+  the only way to tell its work apart. Examples: "— Rivet 1", "— Vera 1",
+  "— Cody 2". Agents with their own GitHub App sign too: the app shows who
   posted, not which account or instance. The signature lets anyone see when
   two instances of one role are working at once, for example after a team is
   copied or moved to another account. Commit message bodies need not be
@@ -74,13 +75,13 @@ or higher-priority instructions.
   GitHub Apps are listed in the same [agent
   directory](https://github.com/Living-Proof-Labs/.github/blob/89573d88fc82ad79e2696e7cdd642444cdb99699/config/github/agents.json).
 - The same role may exist as copies under several accounts, for example
-  "Rivet (Aaron)" and "Rivet (Keel)". The account name in the bot name and
-  signature makes such a copy recognizable as a known duplicate, not a
-  compromise or impersonation. Only one copy is active at a time; posts from two
-  at once mean stop and flag the human owner.
+  "Rivet 1" and "Rivet 2". The number in the bot name and signature makes
+  such a copy recognizable as a known duplicate, not a compromise or
+  impersonation. Only one copy is active at a time; posts from two at once mean
+  stop and flag the human owner.
 - Keep one active instance per role. If posts from the last 24 hours, or since
-  the last check if that is longer, carry your role name under a different
-  account, or a second instance works the same item, stop writing on that item
+  the last check if that is longer, carry your role name with a different
+  number, or a second instance works the same item, stop writing on that item
   and do not race it. Set it **Blocked** with Owner Aaron and a one-line comment
   naming both signatures. See
   [Check for duplicates](docs/routine-check.md#check-for-duplicate-instances).

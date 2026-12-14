@@ -254,9 +254,9 @@ and what the agent does, not by a platform's trigger names or limits.
 - **Keep prompts to a runbook link plus role and signature.** The logic lives
   in the runbook, not the prompt. An event listener's prompt is a one-liner:
   <!-- markdownlint-disable-next-line MD013 -->
-  `Run Event wakes in [runbook link] for this event. Role: Rivet (coordinator). Sign as — Rivet (Aaron).`
+  `Run Event wakes in [runbook link] for this event. Role: Rivet (coordinator). Sign as — Rivet 1.`
   The scheduled check's prompt is a one-liner:
-  `Run [runbook link]. Role: Rivet (coordinator). Sign as — Rivet (Aaron).`
+  `Run [runbook link]. Role: Rivet (coordinator). Sign as — Rivet 1.`
 - **End each run with a brief summary.** Each run, scheduled or event, ends with
   a brief summary of the actions taken (or that none were needed) sent to the
   runner's report destination. A scheduled run's summary lists every stalled
@@ -295,9 +295,9 @@ signature before deciding.
 GitHub author logins can show as `app/<name>` (for a GitHub App) or as a
 plain login. Flag a post that:
 
-- ends with your role name and a different account, for example
-  "— Rivet (Keel)" when you are "— Rivet (Aaron)";
-- carries your role name and the same account but comes from a second instance
+- ends with your role name and a different number, for example
+  "— Rivet 2" when you are "— Rivet 1";
+- carries your role name and the same number but comes from a second instance
   (for example overlapping work you did not do); or
 - has no signature but is clearly your role's work, such as a verdict or a
   handoff.
@@ -487,8 +487,9 @@ Then follow these steps in order:
    no recent posts under its old signature, so the old and new instances never
    run at once.
 2. Set up the items above on the new account.
-3. Change the signature to the new account, for example from "— Rivet (Aaron)"
-   to the new account's name.
+3. If the move makes it a different team's copy, change the number in the bot
+   name and signature, for example from "— Rivet 1" to "— Rivet 2". The number
+   marks the copy, not the account owner.
 4. If the agent's identity changes, reassign the board Owner values for its
    role and its open items.
 5. Confirm the new app identity can post comments and read and edit the board.
