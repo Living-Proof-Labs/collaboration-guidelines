@@ -165,7 +165,9 @@ test('customer acceptance belongs at adoption, not every upstream merge', () => 
   assert.match(review, /template or downstream\s+pin PR should exercise the published version/);
   assert.match(review, /If a merge directly ships the change to users/);
   assert.match(release, /template or downstream PR that moves the pin\s+to a published tag/);
-  assert.match(handoff, /merges a\s+ready pull request from \*\*In Review\*\*/);
+  assert.match(handoff, /developer proposing the change owns delivery through the merge/);
+  assert.match(handoff, /and merge from \*\*In Review\*\*/);
+  assert.match(handoff, /Reviewers can improve the PR directly with focused commits/);
   assert.match(handoff, /No separate readiness status/);
   assert.match(handoff, /required checks pass on the exact head/);
   assert.match(handoff, /material blocker\s+or explicit\s+hold/);

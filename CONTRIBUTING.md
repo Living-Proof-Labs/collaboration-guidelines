@@ -15,7 +15,9 @@ pass on the exact head and no material blocker or explicit hold remains.
 Use the smallest checks that establish confidence in the changed behavior.
 Link the useful CI results, note meaningful gaps, and offer a direct preview
 when it helps someone try the deliverable. Independent review is encouraged
-when it adds a useful perspective; it is not a default merge gate.
+when it adds a useful perspective; it is not a default merge gate. Reviewers
+with branch access should make focused improvements directly on the PR when
+practical. Coordinate with the developer, who still owns delivery and merge.
 
 Spend developer time on deterministic tests that run in pull request CI.
 When a manual check is repeatable, automate it instead of asking the next

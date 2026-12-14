@@ -39,6 +39,16 @@ offer them constructively and defer unrelated improvements. An unavailable
 environment is a verification gap, not proof of a product defect or a pass. State
 whether the missing evidence prevents a decision and what would resolve it.
 
+## Improve the branch during review
+
+When a straightforward fix would improve the PR, make a focused commit on
+its branch if you have authorized access. Coordinate with the developer to
+avoid overlapping edits. Explain the change, and add a deterministic test
+when it prevents a regression. If access or scope makes a direct edit
+impractical, leave a specific finding instead. The developer still owns merge.
+A reviewer who authors a fix must not represent that fix as independently
+reviewed by them.
+
 ## Keep pull request history intact
 
 Once a pull request is open, add new commits to its branch. Do not amend,

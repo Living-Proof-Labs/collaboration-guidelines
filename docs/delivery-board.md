@@ -100,7 +100,9 @@ once required checks pass on the exact head and no material blocker or
 explicit hold remains. Use the normal protected merge path. No separate readiness status,
 verification column, or verification-agent comment is needed. If someone
 else needs to take an action, link the PR evidence and name the action.
-Review does not transfer ownership of the PR.
+Reviewers can improve the PR directly with focused commits when they have
+branch access. Coordinate edits so work isn't duplicated. Review does not
+transfer ownership of delivery or merge.
 
 - **Approve and merge:** Move directly to **Verifying after Merge** and check
   the integrated outcome.
