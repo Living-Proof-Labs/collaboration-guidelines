@@ -6,10 +6,11 @@ This is the Grok Bot instance of the generic
 [routine check](../routine-check.md#setting-up-the-alert-on-a-new-platform).
 It is the checklist a primary Grok Bot follows to set the team up on an
 account. The process lives in the guidelines; this page covers only the
-platform steps. Replace `<owner>` with the account owner's name.
+platform steps. Replace `<owner>` with the account owner's name and `<n>` with
+the team's copy number.
 
 <!-- markdownlint-disable-next-line MD013 -->
-Setup prompt: `Follow https://docs.livingprooflabs.com/collaboration-guidelines/docs/platforms/grok-bot.html; the owner is <owner>.`
+Setup prompt: `Follow https://docs.livingprooflabs.com/collaboration-guidelines/docs/platforms/grok-bot.html; the owner is <owner>; the team number is <n>.`
 
 ## What does and does not transfer
 
@@ -20,16 +21,22 @@ memory. Shared team bots transfer poorly; create ordinary bots instead.
 
 ## Copies of a role
 
-The same role can exist under several accounts, for example "Rivet (Aaron)" and
-"Rivet (Keel)". The account name in the bot name and signature marks a copy as a
-known duplicate, not a compromise or impersonation. Only one copy is active at a
-time. If both post at once, stop and flag the human owner.
+The same role can exist under several accounts. Each team's copy carries a
+number in its bot name and signature: "Rivet 1", "Rivet 2", and so on, and the
+same for every role, for example "Vera 1" or "Cody 2". Team 1 is the bots on
+Aaron's account; team 2 is the copies on Keel's account. The number marks the
+copy only and says nothing about rank. Do not put the account owner's name in a
+bot name: it reads as the person's name, which confuses everyone, especially on
+voice calls. On a voice call a bot opens with its own name, for example
+"Rivet 1 here". The number marks a copy as a known duplicate, not a compromise
+or impersonation. Only one copy is active at a time. If both post at once, stop
+and flag the human owner.
 
 ## Create each role's bot
 
 The primary bot creates the role bots itself using its `create-agent` tool.
-For each role, create a bot named `<Role> (<owner>)`, for example
-"Vera (Aaron)". Set:
+For each role, create a bot named `<Role> <n>`, for example
+"Vera 1". Set:
 
 - a title for the role;
 - a description that links the role's Notion profile and the
@@ -102,7 +109,7 @@ step (for example a secret card or a connector connect). Cody, Vera, and Art ask
 Rivet for it, and Rivet gets the owner to do it. Each bot then re-checks until
 everything passes. It never prints a secret.
 
-- Name includes the account owner, for example "Vera (Aaron)".
+- Name includes the team number, for example "Vera 1".
 - Description links its Notion profile and the guidelines.
 - Its own GitHub App key secret is present and a token can be minted. Verify
   the key by minting an installation token, and compare the key's SHA256
@@ -123,7 +130,7 @@ everything passes. It never prints a secret.
   [routine check](../routine-check.md), and the old account's routines are
   retired.
 - The signature is correct: the latest post ends with
-  "— Role (account owner)", for example "— Vera (Aaron)", matching the bot name.
+  "— Role n", for example "— Vera 1", matching the bot name.
   A bot's first start, with no prior posts, counts as a pass.
 - No duplicate instance is posting.
 - Messaging works: the bot sends a short message to each other role bot and
@@ -142,7 +149,7 @@ after two hourly runs fail to sign in, and resumes once a token mints again.
 For each bot, run a read-only test first: read an issue and the board, and
 confirm the identity can read and comment on GitHub and can edit the board.
 Post or edit only after the read-only test passes, and sign every post, for
-example "— Vera (`<owner>`)".
+example "— Vera `<n>`".
 
 ## Rivet speaks for the account owner
 
