@@ -9,13 +9,12 @@ improvement. Explain the problem, affected consumers, intended behavior, and
 compatibility impact. Keep local exceptions in the consuming repository unless
 they demonstrate a common need.
 
-Every change goes through a PR. The engineering lead (Rivet) may merge once
-required checks pass on the exact head revision and verification evidence is
-recorded. Required checks, branch rulesets in the organization
-[`.github` repository](https://github.com/Living-Proof-Labs/.github), and
-automated tests protect a merge; a human approval is not a merge gate. Test
-before merge, keep the PR's description accurate, and honor any explicit scope
-or merge hold.
+Open a PR early. Integrate small changes into `main` once required checks
+pass on the exact head and no material blocker or explicit hold remains.
+Use the smallest checks that establish confidence in the changed behavior.
+Link the useful CI results, note meaningful gaps, and offer a direct preview
+when it helps someone try the deliverable. Independent review is encouraged
+when it adds a useful perspective; it is not a default merge gate.
 
 Track that work on the organization
 [Living Proof Labs Delivery](https://github.com/orgs/Living-Proof-Labs/projects/2)
@@ -24,15 +23,10 @@ and Owner current. A pull request that only partly finishes an issue uses
 `Refs #N` in its description, not `Closes #N`. The merge queue uses merge
 commits, so a `Closes` keyword in the description or in a commit message can
 auto-close an issue that is not finished. If that happens, reopen the issue.
-Work is assigned by the Owner field, not
-the GitHub assignee. Aaron or Keel move a ready pull request to Ready To Merge;
-the engineering lead then merges it under the rule above. After merge, the
-item moves to Verifying after Merge until Vera verifies it on the integrated
-main branch; only then is it Done. Docs-only or chore changes with nothing to
-verify may go straight to Done. To get the engineering lead's attention, move
-the item to Blocked, set Owner to whoever can unblock it, and leave a
-one-line comment saying what is blocking it and what is needed. See the
-[delivery board guide](docs/delivery-board.md).
+Work is assigned by the Owner field, not the GitHub assignee. Use the
+[delivery board guide](docs/delivery-board.md) for merge handoffs and
+post-merge verification. Requesting optional review does not make another
+person's availability a prerequisite.
 
 For documentation changes, check relative links, Markdown structure, and adoption
 examples. Verify that pins resolve to content containing the guidance and that
