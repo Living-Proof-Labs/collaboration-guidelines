@@ -289,8 +289,9 @@ and
 
 ## Definition of done
 
-For the development and release paths above, record evidence for each applicable
-item before calling the work complete:
+These are project and release capabilities, not a checklist to rerun for each
+PR. Reuse CI evidence for the capabilities the change affects. Record applicable
+evidence before calling the work complete:
 
 - Docker setup and the development container reuse the intended tooling; direct
   Task commands work inside the prepared environment without a host-wrapper loop.
