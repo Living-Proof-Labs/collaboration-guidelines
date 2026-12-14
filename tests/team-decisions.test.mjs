@@ -49,7 +49,7 @@ test('cost rules batch handoffs and leave verification depth to the verifier', (
   assert.match(cost, /need no action/);
   assert.match(cost, /acknowledgements, thanks, or "on it" replies/);
   assert.match(cost, /a board move\s+or a GitHub comment is the acknowledgement/);
-  assert.match(cost, /Involve a lead only when they need to act/);
+  assert.match(cost, /Involve a lead only when they\s+need to act/);
   assert.match(cost, /Progress goes on\s+the pull request/);
   assert.match(cost, /check running work when it reports back/);
   assert.match(cost, /\[Blocker detection\]\(#blocker-detection\) is the exception/);
