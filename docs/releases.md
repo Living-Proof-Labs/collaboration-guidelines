@@ -40,9 +40,12 @@ today can stop working later.
 
 Upstream robot, evaluator, verifier and reporter PRs test their own changed
 contracts and can integrate early. Unreleased candidates can demonstrate
-component behavior in CI and in same-repository previews under
-`pr/<number>/`; they are not downstream pins. PR previews never replace the
-latest released main manual. See the
+component behavior in CI, but they are not downstream pins. Pull requests
+don't publish reports to the main site. They attach the whole built HTML site
+as a workflow artifact, and an open same-repository pull request's preview is
+published only under `pr/<number>/` beside main. No branch or pull request can
+change the main manual's content; main is always the latest release's manual.
+See the
 [manual preview workflow](documentation-recipe.md#pull-request-manual-preview).
 
 Put customer acceptance in the template or downstream PR that moves the pin
