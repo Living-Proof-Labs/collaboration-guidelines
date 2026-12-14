@@ -224,9 +224,12 @@ Every repository with a manual runs a read-only preview workflow on pull
 requests, following the reference
 [`livingproof-sim` `Repository manual` workflow](https://github.com/Living-Proof-Labs/livingproof-sim/blob/bc3f5567ec7310b1f86812e1ee6aaac3bb406b0d/.github/workflows/manual.yml):
 
-1. Runs on `pull_request` (`opened`, `synchronize`, `reopened`, `edited`) with
-   top-level and job `permissions: contents: read` only, no Pages or `id-token`
-   permission, and never deploys.
+1. Runs on `pull_request` (`opened`, `synchronize`, `reopened`, `edited`, plus
+   `closed` where previews are published; the job skips on `closed`, which only
+   wakes the publisher) with read-only permissions: `contents: read`, plus
+   `actions: read` only when it downloads another run's artifact (evaluator-mcp
+   reads its installed system-test report). It has no Pages or `id-token`
+   permission and never deploys itself.
 2. Checks out with `persist-credentials: false` and sets up the pinned
    toolchain with SHA-pinned actions (`setup-uv` with Python 3.12 and
    `go-task/setup-task` with Task `3.54.0`).
@@ -237,9 +240,55 @@ requests, following the reference
    `repository-manual-preview-${{ github.run_attempt }}` under
    `if: ${{ !cancelled() }}`, with `retention-days: 14` and
    `if-no-files-found: error`, so reviewers can download the preview even when
-   verification fails and a missing build fails loudly.
-5. Stays separate from publication: the live manual is deployed only by the
-   release workflow's `build-manual` and `deploy-docs` jobs after a release.
+   verification fails and a missing build fails loudly. In preview mode the
+   shared `build-manual` action also uploads the built HTML as
+   `pr-preview.tar` in a `pr-preview-site` artifact (also `retention-days: 14`).
+5. Stays separate from publication: it never deploys. No branch or pull
+   request can change the main manual's content; main is always the latest
+   release's manual, and no repository has an exception.
+
+The shared `publish-pr-previews` reusable workflow (Aaron's 14 Dec 2026 decision;
+[living-proof-labs.github.io#174](https://github.com/Living-Proof-Labs/living-proof-labs.github.io/pull/174),
+corrected by
+[#180](https://github.com/Living-Proof-Labs/living-proof-labs.github.io/pull/180))
+publishes the latest release's manual as main plus the open pull requests'
+previews, so reviewers can open a pull request's manual without disturbing
+main. It runs after each completed same-repository pull request manual run,
+including the run a close triggers, and the release workflow's `deploy-docs`
+job assembles the site the same way:
+
+- Main is always the latest published release's manual, built at the release
+  tag's exact commit with the release version as its identity. A pull request
+  run redeploys main with that unchanged release content; it never builds main
+  from a branch. With no published release nothing is deployed.
+- It publishes only open same-repository pull requests. Fork pull requests
+  are rejected, and a fork's run does not trigger a deploy.
+- The reusable workflow does not filter its trigger, so every adopting
+  repository's caller must carry the same job guard as
+  [evaluator-mcp#51](https://github.com/Living-Proof-Labs/livingproof-evaluator-mcp/pull/51).
+  Without it, fork pull request runs and merge-queue runs wake a deploy:
+
+  ```yaml
+  if: >-
+    github.event.workflow_run.event == 'pull_request' &&
+    github.event.workflow_run.head_repository.full_name == github.repository
+  ```
+
+- Each preview is the `pr-preview-site` artifact from the latest successful
+  same-repository `pull_request` preview run for the pull request's exact head
+  SHA, placed under `pr/<number>/`. `pr/index.html` lists the active previews
+  with title, number and short SHA.
+- Archives with unsafe paths, symlinks or hard links are rejected. A missing,
+  expired or invalid preview is skipped without failing the deploy.
+- The site is rebuilt from scratch on each deploy, so a closed or merged pull
+  request's preview is removed at the next deploy, normally the one its close
+  triggers. Previews refresh after each pull request manual run and on close,
+  as well as at a release deploy.
+- Every deploy, the release deploy included, runs in the one
+  `repository-manual-pages` concurrency group, so deploys never race and a
+  release keeps the open previews.
+- The publishing job has `contents: read`, `actions: read`, `pages: write` and
+  `id-token: write`. It never writes pull requests or comments.
 
 A repository may instead call `manual.yml` as a reusable workflow from its
 `verify.yml` (add `workflow_call`), so the preview also runs in the merge queue

@@ -86,7 +86,8 @@ to public issues.
 
 ## Publication
 
-[Pull requests produce read-only previews](documentation-recipe.md#pull-request-manual-preview).
+[Pull requests produce read-only previews](documentation-recipe.md#pull-request-manual-preview),
+published under `pr/<number>/` beside main for open same-repository pull requests.
 The normal release workflow can
 publish the versioned manual only after its matching immutable release and tooling
 evidence exist. See [manual delivery and retry](releases.md#deliver-this-repositorys-manual)

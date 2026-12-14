@@ -27,6 +27,13 @@ test('documentation-recipe.md defines the pull request manual preview standard',
     'repository-manual-preview-',
     'retention-days: 14',
     'if-no-files-found: error',
+    'pr-preview-site',
+    'pr/<number>/',
+    'same-repository',
+    'Fork pull requests',
+    'actions: read',
+    'repository-manual-pages',
+    "latest release's manual",
   ]) {
     assert.ok(section.includes(required), `Pull request manual preview subsection must mention ${required}`);
   }

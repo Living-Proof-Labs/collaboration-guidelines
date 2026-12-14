@@ -177,8 +177,13 @@ or higher-priority instructions.
   (evaluators, reporter, verifier, Action) may publish reports from mock or
   fixture runs that demonstrate its own part, clearly labelled as demo data;
   robot repos' reports remain real runs only. Pull requests don't publish
-  reports; they attach the whole built HTML site as a workflow artifact that
-  reviewers can download and open, and only main publishes. Follow
+  reports to the main site. They attach the whole built HTML site as a
+  workflow artifact, and an open same-repository pull request's preview is
+  published only under `pr/<number>/` beside main
+  ([pull request manual preview](docs/documentation-recipe.md#pull-request-manual-preview)).
+  No branch or pull request can change the main manual's content;
+  main is always the latest release's manual, and there is no per-repository
+  exception. Follow
   [tool usability and generated documentation](docs/tool-usability.md)
   and the
   [documentation recipe](docs/documentation-recipe.md#consistent-navigation).
