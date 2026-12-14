@@ -5,7 +5,8 @@
 ## Review artifacts
 
 The publisher maintains a [runnable manual example][example]. The
-[historical Sphinx example][sphinx] remains available at its released tag.
+[historical Sphinx example][sphinx] remains available at its released
+tag.
 
 Review the receiving repository’s preview artifact to confirm the staged CSS
 was included in its rendered manual.

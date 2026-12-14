@@ -39,7 +39,8 @@ These are dated observations, not continuing availability or compatibility claim
 
 [Website #19](https://github.com/Living-Proof-Labs/living-proof-labs.github.io/issues/19)
 found the architecture merged in
-[.github #12](https://github.com/Living-Proof-Labs/.github/pull/12) absent from the
+[.github #12](https://github.com/Living-Proof-Labs/.github/pull/12) absent
+from the
 root site, because organization content was maintained in two repositories. The
 recipe now makes `.github` the single authored source for the organization
 overview, vision, architecture, and directory, and keeps `living-proof-labs.github.io`
