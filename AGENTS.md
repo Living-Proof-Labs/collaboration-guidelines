@@ -239,11 +239,11 @@ or higher-priority instructions.
   changes are release-worthy; upstream changes may be batched.
 - Put generated release notes in the hosting provider's release records.
   Do not commit generated changelogs or version-bump commits.
-- Never delete or yank a released tag, GitHub release, or published artifact
-  (PyPI package, image), even a broken one. Real problems happen; fix forward
-  with a new release and make the future better. Pins give everyone the option
-  to revert to the previous working version. A draft or candidate that was
-  never published is not covered. Aaron set this rule on 2026-12-14.
+- Expect an occasional broken release. Never rewrite, retag, delete, or yank
+  a published version, including its release record, package, or image. Fix
+  forward and publish a new version. Consumers pinned to a known-good version
+  can stay there while the fix is prepared. Unpublished drafts and candidates
+  aren't covered by this rule.
 
 Contribution and release details for this repository are in
 [CONTRIBUTING.md](CONTRIBUTING.md); when consuming them remotely, read that file
