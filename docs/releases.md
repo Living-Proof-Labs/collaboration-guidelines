@@ -357,8 +357,8 @@ registry credentials or permissions.
 Keep short-lived internal image archives when jobs need to transfer the exact
 built and tested image, including untrusted pull-request previews. Normally retain
 candidate artifacts for 14 days. Preserve build-once/test/publish behavior and fork
-safety. Candidate retention does not authorize deletion of supported registry
-manifests or layers referenced by pinned releases.
+safety. Candidate retention does not authorize deletion of any published registry
+manifest or layer.
 
 Consumer release workflows should select public assets explicitly and test both
 that image archives are excluded and that required non-image assets remain.
@@ -377,8 +377,9 @@ release after merge.
 
 Explicit offline or air-gapped exports remain an opt-in use case. Changes to
 future asset selection leave existing release assets and registry images intact.
-Historical cleanup requires a separate inventory, reference/dependency protection,
-and explicit approval; it is not part of this distribution change.
+Published releases, their assets, and registry images are never deleted, even
+broken ones; fix forward with a new release (see
+[Release with consumers in mind](../AGENTS.md#release-with-consumers-in-mind)).
 
 ## Deliver this repository’s manual
 
