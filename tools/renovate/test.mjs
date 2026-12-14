@@ -180,10 +180,14 @@ test('native Docker extraction retains readable tag and existing digest', async 
 test('native npm extraction discovers committed lock and exact dependency versions', async () => {
   for (const file of ['package.json', 'package-lock.json']) cpSync(file, join(work, file));
   const result = await npmExtract(read('package.json'), 'package.json', {});
-  assert.ok(result.deps.some(d => d.depName === 'yaml' && d.currentValue === '2.8.1'));
+  // Compare the manifest with its lock rather than a frozen version, so Renovate updates keep passing.
+  const manifest = JSON.parse(read('package.json'));
+  const declared = {...manifest.dependencies, ...manifest.devDependencies}.yaml;
+  assert.match(declared, /^\d+\.\d+\.\d+$/);
+  assert.ok(result.deps.some(d => d.depName === 'yaml' && d.currentValue === declared));
   assert.equal(result.managerData.npmLock, 'package-lock.json');
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(lock.packages['node_modules/yaml'].version, '2.8.1');
+  assert.equal(lock.packages['node_modules/yaml'].version, declared);
   assert.ok(lock.packages['node_modules/yaml'].integrity);
 });
 
