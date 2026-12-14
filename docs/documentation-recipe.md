@@ -273,6 +273,7 @@ job assembles the site the same way:
     github.event.workflow_run.event == 'pull_request' &&
     github.event.workflow_run.head_repository.full_name == github.repository
   ```
+
 - Each preview is the `pr-preview-site` artifact from the latest successful
   same-repository `pull_request` preview run for the pull request's exact head
   SHA, placed under `pr/<number>/`. `pr/index.html` lists the active previews
