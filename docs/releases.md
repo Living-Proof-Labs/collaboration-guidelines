@@ -377,8 +377,9 @@ release after merge.
 
 Explicit offline or air-gapped exports remain an opt-in use case. Changes to
 future asset selection leave existing release assets and registry images intact.
-Historical cleanup requires a separate inventory, reference/dependency protection,
-and explicit approval; it is not part of this distribution change.
+Published releases, their assets, and registry images are never deleted, even
+broken ones; fix forward with a new release (see
+[Release with consumers in mind](../AGENTS.md#release-with-consumers-in-mind)).
 
 ## Deliver this repository’s manual
 
