@@ -9,95 +9,35 @@ or higher-priority instructions.
 
 ## Move work forward
 
-- Act within the authorized scope without repeated permission requests. Make small,
-  useful changes, verify them, and iterate from what happens in practice.
-- Use a pull/merge request for every project change. It is the communication
-  channel and durable record: explain the problem, result, validation, and
-  remaining limits.
-- Track Living Proof Labs delivery work on the organization
-  [Living Proof Labs Delivery](https://github.com/orgs/Living-Proof-Labs/projects/2)
-  board. Every piece of work has an issue or draft item there; pull requests
-  link that issue. Write the definition of done before moving an item to Ready
-  for Work, and keep Status and Owner current. After a merge, move the item
-  to Verifying after Merge until Vera verifies it on the integrated main
-  branch; Done means that verification is complete. Docs-only or chore
-  changes with nothing to verify may go straight to Done. To get the
-  engineering lead's attention, move the item to Blocked, set Owner to
-  whoever can unblock it, and leave a one-line comment on the issue or pull
-  request saying what is blocking it and what is needed. See the
-  [delivery board guide](docs/delivery-board.md).
-- The engineering lead (Rivet) may merge a pull request once required checks
-  pass on the exact head revision and verification evidence is recorded.
-  Required checks and branch rulesets, configured as code in the organization
-  [`.github` repository](https://github.com/Living-Proof-Labs/.github), and
-  automated tests are what protect a merge. A human approval is not a merge
-  gate. Seek human judgment when a real ambiguity, material risk, or explicit
-  requirement needs it. Honor any specific hold on merging or release.
-- Direction, priorities, commercial commitments, signing, purchasing, granting
-  access, and unreviewed external communications stay with the organization
-  owner. Those decisions are not a merge gate. See
-  [Decisions for Aaron](docs/delivery-board.md#decisions-for-aaron).
-- Test and verify before merge using checks appropriate to the change. Report
-  failures, skipped checks, and uncertainty truthfully; never call unrun checks
-  passing. Resolve relevant failures or document the unresolved blocker. Include
-  [published test-result evidence](docs/developer-interface.md#definition-of-done)
-  in verification completeness.
-- Keep the pull request current as scope changes. Report the delivered result
-  and any work still blocked, with enough evidence for someone else to assess it.
-- For independent review, use the [review guide](docs/independent-review.md) to
-  inspect code and exercise the installed change and adjacent behavior in a fresh
-  environment. Reviewers do not re-run the existing regression suite by hand;
-  continuous integration does. When a manual probe could be automated, it becomes
-  a test, and any probe that found a defect must exist as a test before Met, as
-  that guide requires. Keep findings proportionate.
-- The verifier chooses the verification depth from the change's risk.
-  Requesters do not specify a depth. See
-  [match verification depth to risk](docs/independent-review.md#match-verification-depth-to-risk).
-- A pull request that changes something users run, such as a quickstart, install
-  documentation, or a release, needs a verification comment from the
-  verification agent before merge. That agent is named in the
-  [agent directory](https://github.com/Living-Proof-Labs/.github/blob/89573d88fc82ad79e2696e7cdd642444cdb99699/config/github/agents.json)
-  at commit `89573d88fc82ad79e2696e7cdd642444cdb99699`. See
-  [verification of user-run paths](docs/independent-review.md#verification-of-user-run-paths).
-- Every agent signs each post it writes with its bot name, which is its role
-  and its team's copy number, for example "Rivet 1". Team 1 is the bots on
-  Aaron's account and team 2 the copies on Keel's account. The number marks the
-  copy only, not rank. Do not put the account owner's name in a bot name or
-  signature. This covers pull request descriptions, comments, reviews, issue
-  bodies, and chat handoffs. An agent that posts under a human's identity must
-  sign every post and pull request description, because the signature is then
-  the only way to tell its work apart. Examples: "— Rivet 1", "— Vera 1",
-  "— Cody 2". An agent that has only one instance, such as Keel or Gemini,
-  signs with its plain name, for example "— Gemini". Agents with their own
-  GitHub App sign too: the app shows who posted, not which account or
-  instance. The signature lets anyone see when
-  two instances of one role are working at once, for example after a team is
-  copied or moved to another account. Commit message bodies need not be
-  signed; pull request descriptions and comments must be. The agents that have
-  GitHub Apps are listed in the same [agent
-  directory](https://github.com/Living-Proof-Labs/.github/blob/89573d88fc82ad79e2696e7cdd642444cdb99699/config/github/agents.json).
-- The same role may exist as copies under several accounts, for example
-  "Rivet 1" and "Rivet 2". The number in the bot name and signature makes
-  such a copy recognizable as a known duplicate, not a compromise or
-  impersonation. Only one copy is active at a time; posts from two at once mean
-  stop and flag the human owner.
-- Keep one active instance per role. If posts from the last 24 hours, or since
-  the last check if that is longer, carry your role name with a different
-  number, or a second instance works the same item, stop writing on that item
-  and do not race it. Set it **Blocked** with Owner Aaron and a one-line comment
-  naming both signatures. See
-  [Check for duplicates](docs/routine-check.md#check-for-duplicate-instances).
-- Work is assigned by the Delivery board Owner field, never by the GitHub
-  assignee. See [Owner and Priority](docs/delivery-board.md#owner-and-priority).
-- Health is Keel's area. Keel owns the Health repositories and Health
-  web views; the rest of the team stays out of those. The team still
-  owns the rest of a published report. See
-  [Health](docs/delivery-board.md#health).
-- A pull request that only partly finishes an issue uses `Refs #N` in
-  its description, not `Closes #N`. The merge queue uses merge commits,
-  so a `Closes` keyword in the description or in a commit message can
-  auto-close an issue that is not finished. If that happens, reopen the
-  issue.
+Small changes belong on `main` early. Released pins keep downstream users on
+known versions, so an ordinary upstream merge doesn't need a release rehearsal.
+Work independently or in subteams; keep one accountable Owner per item.
+
+1. **Open a small PR.** Say what changed, link the checks, and link a preview
+   when it helps people try the result.
+2. **Automate repeatable checks.** Write deterministic tests in PR CI.
+   Use manual testing for experience issues automation can't reliably judge.
+3. **Improve and merge.** Any developer can carry work through. Ask for a
+   second perspective when it helps. If you accept a review, improve the
+   branch and merge it, or bring in another developer. Prefer auto-merge
+   or the merge queue once ready. Respect required checks and explicit holds.
+4. **Check where it lands.** Confirm the result after merge. Test the customer
+   path when a [template or downstream pin adopts the release](docs/releases.md#integration-through-released-tags),
+   or at the upstream boundary if that ships directly to users.
+5. **Fix forward.** Expect an occasional broken version. Leave published
+   versions intact, ship the fix, and add a regression test where practical.
+
+Use the [Delivery board](docs/delivery-board.md) for work and blockers and the
+[review guide](docs/independent-review.md) when a review needs more detail.
+Use `Refs #N` for a partial PR, not `Closes #N`. The merge queue uses merge
+commits; a closing keyword in the description or in a commit message can
+close unfinished work. If that happens, reopen the issue.
+
+Agents sign their posts with a recognizable name and distinguish instances
+that share a name. Don't duplicate work on the same branch; coordinate with
+the board Owner. Health is Keel's area; see [Health](docs/delivery-board.md#health).
+[Owner decisions](docs/delivery-board.md#decisions-for-aaron) still follow
+their own authority. They don't add a routine merge approval.
 
 ## Write plainly
 
@@ -249,11 +189,11 @@ or higher-priority instructions.
   changes are release-worthy; upstream changes may be batched.
 - Put generated release notes in the hosting provider's release records.
   Do not commit generated changelogs or version-bump commits.
-- Never delete or yank a released tag, GitHub release, or published artifact
-  (PyPI package, image), even a broken one. Real problems happen; fix forward
-  with a new release and make the future better. Pins give everyone the option
-  to revert to the previous working version. A draft or candidate that was
-  never published is not covered. Aaron set this rule on 2026-12-14.
+- Expect an occasional broken release. Never rewrite, retag, delete, or yank
+  a published version, including its release record, package, or image. Fix
+  forward and publish a new version. Consumers pinned to a known-good version
+  can stay there while the fix is prepared. Unpublished drafts and candidates
+  aren't covered by this rule.
 
 Contribution and release details for this repository are in
 [CONTRIBUTING.md](CONTRIBUTING.md); when consuming them remotely, read that file

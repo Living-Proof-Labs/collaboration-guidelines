@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // docs-brand.lock.json names a published release whose tag, commit and brand.css bytes all agree.
-// Proposed by Vera in the capability-verifier#72 review (guidelines bump checklist item 7).
+// Proposed in the capability-verifier#72 review (guidelines bump checklist item 7).
 // Check compatibility with historical locks against a fake GitHub.
 
 import assert from "node:assert/strict";

@@ -8,8 +8,10 @@ contains the workflow, bundled Action, configuration, and dependency lock. A
 new upstream release does not update consumers automatically. Evaluate and
 update pins by PR.
 
-Published tags are never retargeted. Record the resolved SHA in adoption PRs as
-verification evidence; use the tag in the cross-repository reference.
+An occasional broken release is expected. Leave published tags, release records,
+packages and images intact. Fix forward in a new version; consumers can stay on
+an existing known-good pin while waiting for the fix. Record the resolved SHA
+in adoption PRs as evidence; use the tag in the cross-repository reference.
 
 A version tag is the preferred way to identify a commit. Published tags are
 never retargeted, so a tag alone names one commit. Wherever a release is named
@@ -36,29 +38,28 @@ branches, pull requests, or unreleased commits. Artifacts from a branch, a
 pull request, or an unreleased commit are cleaned up, so a run that passes
 today can stop working later.
 
-The component repositories are the robots, the evaluators, the verifier, and
-the reporter. There are no preview runs of unreleased commits. Pull requests
+Upstream robot, evaluator, verifier and reporter PRs test their own changed
+contracts and can integrate early. Unreleased candidates can demonstrate
+component behavior in CI, but they are not downstream pins. Pull requests
 don't publish reports to the main site. They attach the whole built HTML site
 as a workflow artifact, and an open same-repository pull request's preview is
-published only under `pr/<number>/` beside main
-([pull request manual preview](documentation-recipe.md#pull-request-manual-preview)).
-No branch or pull request can change the main manual's content;
-main is always the latest release's manual, and no repository, the reporter
-included, has an exception. Each
-repository's pull request
-tests that repository's own contract. The author, a person or an agent, covers
-every contract the change touches with that repository's tests.
+published only under `pr/<number>/` beside main. No branch or pull request can
+change the main manual's content; main is always the latest release's manual.
+See the
+[manual preview workflow](documentation-recipe.md#pull-request-manual-preview).
 
-Integration runs in the downstream repository's pin pull request when the pin
-moves to a tag that already exists. For robot reports, that pull request is in
+Put customer acceptance in the template or downstream PR that moves the pin
+to a published tag. Verify the intended released dependencies actually run
+and exercise the customer path affected by the change. For example, merging
+Verifier doesn't update a pinned template; the template's adoption PR is
+where to run the affected scenario and check the resulting report. If the
+upstream merge or release directly affects customers, verify that boundary
+there too. Use the existing required checks and release protections; don't
+repeat the whole downstream suite for every upstream patch.
+
+For robot reports, the pin change can land in
 [livingproof-verification](https://github.com/Living-Proof-Labs/livingproof-verification).
-capability-verifier's pin of livingproof-evaluator-scenario is another
-downstream pin, and it moves in capability-verifier. Renovate opens the pull
-request, or a developer opens it on purpose, knowing the downstream effect. A
-breaking change that has merged in an upstream repository reaches a downstream
-repository when the downstream pin moves. A follow-up pin pull request is the
-designed way to bring that release in, and the pull request traces to a tag
-that already exists.
+Renovate or a developer opens the adoption PR against an existing release.
 
 For example, a verifier release reaches the robot reports when a pull request
 in livingproof-verification moves the verifier pin to that released tag. The

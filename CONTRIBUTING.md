@@ -4,40 +4,15 @@
 
 ## Small changes, visible decisions
 
-Open an issue for a shared need or go directly to a small PR with a concrete
-improvement. Explain the problem, affected consumers, intended behavior, and
-compatibility impact. Keep local exceptions in the consuming repository unless
-they demonstrate a common need.
+Follow [Move work forward](AGENTS.md#move-work-forward). Open small PRs early;
+say who or what is affected, show the relevant checks, and make the result
+easy to try. For docs, check changed links and examples. For adoption, check
+the released pin and the affected workflow.
 
-Every change goes through a PR. The engineering lead (Rivet) may merge once
-required checks pass on the exact head revision and verification evidence is
-recorded. Required checks, branch rulesets in the organization
-[`.github` repository](https://github.com/Living-Proof-Labs/.github), and
-automated tests protect a merge; a human approval is not a merge gate. Test
-before merge, keep the PR's description accurate, and honor any explicit scope
-or merge hold.
-
-Track that work on the organization
-[Living Proof Labs Delivery](https://github.com/orgs/Living-Proof-Labs/projects/2)
-board: give it an issue or draft item, link the pull request, and keep Status
-and Owner current. A pull request that only partly finishes an issue uses
-`Refs #N` in its description, not `Closes #N`. The merge queue uses merge
-commits, so a `Closes` keyword in the description or in a commit message can
-auto-close an issue that is not finished. If that happens, reopen the issue.
-Work is assigned by the Owner field, not
-the GitHub assignee. Aaron or Keel move a ready pull request to Ready To Merge;
-the engineering lead then merges it under the rule above. After merge, the
-item moves to Verifying after Merge until Vera verifies it on the integrated
-main branch; only then is it Done. Docs-only or chore changes with nothing to
-verify may go straight to Done. To get the engineering lead's attention, move
-the item to Blocked, set Owner to whoever can unblock it, and leave a
-one-line comment saying what is blocking it and what is needed. See the
-[delivery board guide](docs/delivery-board.md).
-
-For documentation changes, check relative links, Markdown structure, and adoption
-examples. Verify that pins resolve to content containing the guidance and that
-examples never imply links auto-load instructions. Record what was actually
-checked and any failures or unavailable checks in the PR.
+Link each PR to the issue on the [Delivery board](docs/delivery-board.md).
+A partial PR uses `Refs #N`, not `Closes #N`. The merge queue uses merge
+commits, so a closing keyword in the description or in a commit message can
+close unfinished work. If that happens, reopen the issue.
 
 ## Version the shared contract
 

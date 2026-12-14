@@ -76,8 +76,8 @@ checks remain separate verification evidence.
 Document tests check generated links/fragments, source hashes and real Task
 references. Browser checks exercise the repository base path, search and opening
 a result, deep-link reload, source/root navigation and mobile navigation. Offline
-checks do not establish remote availability. Independent review must use the
-generated artifact and report the exact source and observed limits.
+checks do not establish remote availability. When independently reviewing the
+rendered manual, use the generated artifact and report the source and limits.
 
 Help and corrections use this repository's Issues. This repository is licensed
 under [Apache-2.0](../LICENSE). No dedicated security-reporting destination has

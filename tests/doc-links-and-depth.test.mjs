@@ -6,8 +6,8 @@ import { join, dirname, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const files = ['AGENTS.md', 'CONTRIBUTING.md', 'README.md',
-  ...readdirSync(join(root, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`),
-  ...readdirSync(join(root, 'docs', 'platforms')).filter((f) => f.endsWith('.md')).map((f) => `docs/platforms/${f}`)]
+  ...readdirSync(join(root, 'docs'), { recursive: true })
+    .filter((f) => f.endsWith('.md')).map((f) => `docs/${f.replaceAll('\\', '/')}`)]
   .filter((f) => existsSync(join(root, f)));
 
 const slug = (h) => h.toLowerCase().replace(/`/g, '').replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s/g, '-');
@@ -30,10 +30,10 @@ test('relative markdown links and anchors resolve', () => {
 
 test('the verifier, not the requester, chooses the verification depth', () => {
   const stale = /(name the (verification )?depth (\(.*\) )?in each|names the depth in each|If none is named|Light by default|Light is the default\. A changed|coordinator.{0,40}(sets|names|chooses) (the )?(depth|tier))/i;
-  // The lead, Rivet, a coordinator or a requester must not be written as
-  // picking Vera's depth or tier. Prohibitions such as "do not name a depth"
+  // The lead, a coordinator or a requester must not be written as
+  // picking the verifier's depth or tier. Prohibitions such as "do not name a depth"
   // stay allowed.
-  const actorPicks = /(?:the |an |a )?(?:engineering lead|lead|Rivet|coordinator|requester|requesters|review requester)s?.{0,80}(?:picks?|picked|sets?|set|names?|named|chooses?|chose|specif(?:y|ies|ied)|selects?|selected|assigns?|assigned).{0,50}(?:Vera's |the verifier's |your |her |his )?(?:verification )?(?:depth|tier)(?: or (?:depth|tier))?/i;
+  const actorPicks = /(?:the |an |a )?(?:engineering lead|lead|coordinator|requester|requesters|review requester)s?.{0,80}(?:picks?|picked|sets?|set|names?|named|chooses?|chose|specif(?:y|ies|ied)|selects?|selected|assigns?|assigned).{0,50}(?:the verifier's |your |her |his )?(?:verification )?(?:depth|tier)(?: or (?:depth|tier))?/i;
   const prohibition = /\b(?:do not|does not|don't|never|not)\b/i;
   const hits = [];
   for (const f of [...files, '.codex', '.cursor', '.gemini', '.github', '.gitlab']) {

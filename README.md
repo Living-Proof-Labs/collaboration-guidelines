@@ -9,10 +9,13 @@ A small, versioned baseline for ordinary project work. Start with
 [AGENTS.md](AGENTS.md); propose improvements using
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
+[Move work forward](AGENTS.md#move-work-forward): merge small changes early,
+automate repeatable checks, and fix forward.
+
 Track organization delivery work on the
 [Living Proof Labs Delivery](https://github.com/orgs/Living-Proof-Labs/projects/2)
 board. The [delivery board guide](docs/delivery-board.md) describes statuses,
-ownership, the Ready To Merge handoff, and that done means verified
+ownership, merging from In Review, and that done means verified
 after integration.
 
 ## Adopt in a repository

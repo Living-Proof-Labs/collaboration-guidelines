@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // collaboration-guidelines bumps move every consumer pin together and keep the release interface.
-// Proposed by Vera in the capability-verifier#72 review (guidelines bump checklist items 2, 3 and 6).
+// Proposed in the capability-verifier#72 review (guidelines bump checklist items 2, 3 and 6).
 // Offline: the shared release interface is recorded here and checked against the workflow call
 // when this repo has one. LIVINGPROOF_NETWORK=1 also compares them with the pinned tag.
 

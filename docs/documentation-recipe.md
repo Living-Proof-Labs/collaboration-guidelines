@@ -201,8 +201,9 @@ the adopted contract and must be assessed under the
   silently upgrade release workflows or known-good demonstration dependencies.
 - [ ] Run existing documentation checks and applicable generation/result checks;
   verify local paths/fragments and separately check remote destinations.
-- [ ] Obtain independent review using the existing procedure. Keep checks and
-  evidence scoped to the actual change; no new publishing settings by implication.
+- [ ] Link a preview of the changed deliverable when useful. Request independent
+  review when it adds value; keep checks scoped to the change. No new settings
+  are implied.
 - [ ] After authorized deployment, verify the README-to-manual journey, root and
   sibling discovery, desktop/mobile/keyboard navigation, deep-link reload, and
   applicable search with a known term and opening its result.
@@ -219,6 +220,10 @@ duplicate work. Apply this recipe through deliberate per-repository adoption;
 publishing these guidelines does not itself migrate content or enable Pages.
 
 ### Pull request manual preview
+
+Use the preview to make a PR easy to try. Link the exact page, report, or
+example in the PR and tell readers what to look for. A preview is a delivery
+aid, not an extra approval step for unrelated changes.
 
 Every repository with a manual runs a read-only preview workflow on pull
 requests, following the reference

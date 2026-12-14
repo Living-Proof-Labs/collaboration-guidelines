@@ -6,9 +6,8 @@
 The organization tracks delivery work on the
 [Living Proof Labs Delivery](https://github.com/orgs/Living-Proof-Labs/projects/2)
 board. The board is the shared picture of what is queued, in progress, blocked,
-ready to merge, or waiting for verification after integration. This page
-describes how to keep it accurate. Field and option names below match the live
-board as of 20 November 2026.
+in review, or waiting for verification after integration. This page describes
+the intended workflow and how to keep the board accurate.
 
 ## Capture every piece of work
 
@@ -47,33 +46,26 @@ added. After that, it keeps a Status or Owner that someone set on purpose.
 
 | What the update needs | Status / Owner | Priority |
 | --- | --- | --- |
-| A version or tag change only, with every check on the exact head green or skipped | **Verifying Pull Request** / Vera | **P2**, or the priority of the item it unblocks |
-| Regenerated locks or another step only engineering can run (for example the coordinated verifier and evaluator locks in [livingproof-verification](https://github.com/Living-Proof-Labs/livingproof-verification)) | **In Progress** / Rivet, with a comment saying what is missing | Same |
-| Failing checks, or code changes needed (for example a major version bump such as [unitree-g1#39](https://github.com/Living-Proof-Labs/livingproof-unitree-g1/pull/39) to sim-mujoco v3) | **Blocked** / Rivet. Rivet fixes it, or opens an issue for Cody and links it | Same |
+| A version or tag change only, with every check on the exact head green or skipped | **In Review** / authorized merge owner | **P2**, or the priority of the item it unblocks |
+| Regenerated locks or another step only engineering can run (for example the coordinated verifier and evaluator locks in [livingproof-verification](https://github.com/Living-Proof-Labs/livingproof-verification)) | **In Progress** / responsible contributor, with a comment saying what is missing | Same |
+| Failing checks, or code changes needed (for example a major version bump such as [unitree-g1#39](https://github.com/Living-Proof-Labs/livingproof-unitree-g1/pull/39) to sim-mujoco v3) | **Blocked** / contributor who can unblock it; link follow-up work | Same |
 | Superseded by a newer Renovate pull request, or a duplicate | Closed with a comment, then **Done** | None |
 
 Same means the priority in the first row. None means the item has no priority.
 Closed means close the pull request with a comment, then move the card to
 **Done**.
 
-Vera's queue and blockers are set by the Owner field only. Assignees are never
-used for these items. An item in **Verifying Pull Request** with Owner Vera is
-her queue. The status check messages her about it, because changing a board
-field does not wake anyone. When she passes it, Rivet merges that exact head
-and the item goes straight to **Done**. A dependency bump skips a check after
-the merge unless she asks for one. When she fails it, the item goes to
-**Blocked** with Owner Rivet, plus a one-line comment on the pull request
-saying what is blocking it and what is needed.
-
-When the same update is open in many repositories, Rivet reviews the first one.
-Once that passes, the others are checked for green checks on their exact heads
-and merged together. Vera still sees each card, and she reviews the first one
-in depth.
+Don't duplicate green checks for each routine bump. Use the configured merge
+queue and required checks. For a repeated or higher-impact update, inspect the
+first affected consumer and reuse that evidence where it applies. Route a bump
+for independent verification when it has a material compatibility risk or
+when an affected consumer lacks meaningful coverage. Keep failing required
+checks and material blockers visible on the board.
 
 ## Status
 
 Use the board's Status field and keep it current when the work changes state.
-The live options, in the board's current order, are:
+Use these statuses for the delivery flow:
 
 - **Backlog:** The work is captured, but the definition of done is not
   yet agreed.
@@ -82,92 +74,49 @@ The live options, in the board's current order, are:
 - **In Progress:** Someone is actively doing the work.
 - **Blocked:** The work cannot proceed. Set Owner to whoever can
   unblock it, and leave a one-line comment on the issue or pull request
-  saying what is blocking it and what is needed. Contributors (Cody,
-  Vera, or anyone else) get the engineering lead's attention this way.
+  saying what is blocking it and what is needed.
   Anything waiting on Aaron is **Blocked** with Owner Aaron. See
   [Decisions for Aaron](#decisions-for-aaron). Keep that comment current.
-- **In Review:** A pull request is open.
-- **Verifying Pull Request:** Vera is performing independent verification.
-- **Ready To Merge:** Vera has ruled **Met** on the exact head (and set
-  Owner Rivet), or Aaron or Keel have placed the item here as a manual
-  handoff to the engineering lead.
-- **Verifying after Merge:** The change is on `main`. Vera is
-  verifying it after integration.
+- **In Review:** A pull request is open. Review, verification, and merge happen
+  from this status; use Owner and a PR note for any actual handoff.
+- **Verifying after Merge:** The change is on `main`; the assigned contributor
+  is checking the integrated outcome.
 - **Done:** The work is finished. Done means verified after
-  integration: Vera has verified the merged change on `main`.
-  Docs-only or chore changes with nothing to verify may move
-  straight to **Done**.
+  integration: the relevant outcome on `main` or in the release was checked.
 
 **Blocked** is a side state, not a step in the happy path. Use **In Progress**
 while the current owner can keep working on the item, and **Blocked** only when
 progress is stopped waiting on someone else's answer, decision, or fix. When
 the blocker is cleared, move the item back to the status that matches its
-current work, not automatically to **Ready To Merge**.
+current work, ordinarily **In Review** if its pull request is open.
 
 Revisit stale items instead of leaving an outdated status in place.
 
-## Ready To Merge handoff
+## Merge from In Review
 
-When Vera rules **Met** on the exact head revision, she moves the item to
-**Ready To Merge** with Owner Rivet. Aaron or Keel can also move a pull
-request to **Ready To Merge** as a manual handoff when they want the
-engineering lead to merge it. The engineering lead (Rivet) merges that pull
-request once required checks pass on the exact head revision and verification
-evidence is recorded. Required checks, branch rulesets in the organization
-[`.github` repository](https://github.com/Living-Proof-Labs/.github), and
-automated tests protect the merge; a human approval is not a merge gate. Honor
-any explicit hold. This is the same merge rule as
-[pull request 74](https://github.com/Living-Proof-Labs/collaboration-guidelines/pull/74)
-in these guidelines.
+A developer can take their own branch to main. If another developer accepts
+review, they improve the branch directly and merge it, or bring in someone
+who can help. Return work only when the author is needed.
 
-Do not move an item to **Ready To Merge** while required checks are failing, the
-pull request is still a draft that is waiting on other work, or independent
-verification that the change requires is still outstanding.
+- **Approve and merge:** Prefer auto-merge or the configured queue. Required
+  checks must pass on the exact head, with no material blocker or explicit
+  hold. The approving reviewer follows CI and fixes failures until the PR
+  passes and merges, or hands off a concrete blocker. Then move straight to
+  **Verifying after Merge**.
+- **Changes needed:** Return to **In Progress** with an Owner and a short note.
 
 ## Verifying after Merge
 
-After the engineering lead merges a pull request, move the item to
-**Verifying after Merge**. Vera owns that post-merge verification: she
-checks the change on the integrated `main` branch. Only after that
-verification succeeds does the item move to **Done**.
-
-Docs-only or chore changes with nothing to verify may skip this column
-and move straight to **Done**. A dependency bump that Vera has passed also
-goes straight to **Done** unless she asks for a check after the merge. See
-[Renovate updates](#renovate-updates).
-
-Post-merge verification is a smoke check, not a routine repeat of the
-pre-merge review. Confirm that the independently reviewed change landed on
-`main` and check the integration evidence relevant to its intended outcome,
-such as the main-branch checks, release or deployment record, and a brief
-check of the affected live behavior. Record the revision, evidence, and
-result. Expand the check when an integration change or finding warrants it.
-The verifier chooses the depth for post-merge checks, usually Light; see
-[independent review](independent-review.md#match-verification-depth-to-risk).
-
-If the original outcome is delivered and the smoke check passes, track a
-separately fixable finding in a small linked issue on Delivery. Include the
-evidence, an accountable Owner, and a testable definition of done. Link the
-original issue or pull request and the follow-up in both directions. Do not
-reopen correctly delivered work or leave it in this column solely to track
-that follow-up. For example, a delivered report migration and a stale link
-in a separate publisher can have separate delivery items.
-
-If the intended outcome did not land, remains incomplete, or an explicit
-acceptance gate still fails or is outstanding, keep the original work open
-or **Blocked**, with the missing outcome or gate recorded. Filing a follow-up
-does not turn a failed smoke check into a pass. These rules do not change
-Vera's acceptance role, explicit holds, pre-merge verification, merge
-protections, permissions, or release rules.
+Check the outcome on `main`, in the release, or in the deployment, whichever
+the PR was meant to change. Reuse the pipeline evidence; a brief smoke check
+is usually enough. Mark **Done** when it worked. Keep failed delivery open,
+and track unrelated improvements in a linked follow-up.
 
 ## Owner and Priority
 
-The Owner field is one accountable owner per item. The live options are Aaron,
-Rivet, Cody, Vera, Art, Keel, and Gemini. Work is assigned by Owner, not by
-GitHub assignee, so an alert that fires when an issue is assigned to an agent's
-login is not the signal. Assignee can still record helpers; it does not replace
-Owner. For a Renovate update, Vera's queue and a return to
-Rivet are set by Owner alone. See [Renovate updates](#renovate-updates).
+The Owner field is one accountable contributor per item. Use the board's
+current Owner options. Assigning someone in GitHub can record a helper or
+notify them, but does not replace board ownership.
 
 Priority is **P0 - High**, **P1 - Medium**, or **P2 - Low**. Aaron or Keel
 set it, except when the status check first adds a Renovate pull request. See
@@ -188,40 +137,23 @@ lead keeps the board current through the
 
 ## Roles and queues
 
-Each agent works a queue. Its queue is the set of open items where it is the
-Owner and the Status isn't **Backlog**, **Blocked**, or **Done**, worked in
-Priority order.
+People and agents can work independently or in subteams. An independent
+contributor carries their own issue and PR through implementation, merge
+where authorized, and post-merge verification. Independent review, when
+useful, comes from someone other than the implementer. No central handoff is
+required for ordinary work.
 
-| Role | Current holder | Queue and handoff |
-| --- | --- | --- |
-| Engineering lead | Rivet | Sets Owner and Priority to steer work, fills the other queues, merges, and acts on items that are **Blocked** with the lead as Owner. Doesn't send ordered task lists. The board is the order. |
-| Developer | Cody | Works items in **Ready for Work** (Owner Cody). Opens a pull request with evidence, then hands off by setting **Verifying Pull Request** with Owner Vera. |
-| Verifier | Vera | Works items in **Verifying Pull Request** and **Verifying after Merge** (Owner Vera), and chooses her own verification depth. Turns automatable manual probes into tests (in the PR, a follow-up PR, or a blocking missing-test finding); a probe that found a defect must be a test before Met. Records her verdict on the pull request. On **Met** on the exact head, she moves the item to **Ready To Merge** with Owner Rivet; the engineering lead merges that exact head, and after a post-merge pass she moves the item to **Done**. On a failure, she sets **In Progress** with Owner the developer, plus a comment saying what's needed. A Renovate pull request has no developer, so it goes to **Blocked** with Owner the engineering lead (see [Renovate updates](#renovate-updates)). Aaron and Keel can also use **Ready To Merge** as a manual handoff. |
-| Design and experience | Art | Works design items (Owner Art). Hands off by commenting with the spec and setting the Owner of the next step. |
-| Independent contributor | Keel | Takes its own items through the full lifecycle, including its own merges. Health is Keel's area; see [Health](#health). Never reviews its own pull requests. The lead steps in only on blockers. |
-| First-draft contributor | Gemini | Takes easy, bounded tasks when Owner is Gemini. The engineering lead delegates and takes the item back by setting **In Progress** with Owner the lead right away, as described in [Gemini handoff](routine-check.md#gemini-handoff). Its pull request is a first draft that gets reviewed against the same definition of done. |
+A subteam can choose a coordinator or divide implementation, design, review,
+and verification. Use one Owner per item. Make each handoff explicit: update
+the Owner and Status, link the relevant PR or evidence, and say what the next
+person needs to do. A board move alone may not notify the person.
 
-Vera owns the weekly drift run and files a `drift` issue per failure in the
-affected repository.
+On a handoff round, batch notifications by recipient. Distinct contributors
+or subteams can work concurrently on separate items. Coordinate before
+working on the same issue or branch; don't send the same task to two workers.
 
-Some agents have no schedule of their own. They work only when someone wakes
-them, and changing a board field doesn't wake anyone. The engineering lead
-keeps those agents working:
-
-- **On a handoff round,** send the agent one message that covers the items
-  just handed off and asks it to continue with the next items in its queue
-  until the queue is empty. Do not send a separate message for each item,
-  and do not send a message that needs no action. See
-  [Keep coordination cheap](routine-check.md#keep-coordination-cheap).
-- **On each status check,** fill any empty queue with the next ready
-  item (for example, the next evaluator issue that has a definition of done).
-  Then wake every agent whose queue isn't empty and whose top item has no
-  recent activity. List the queue in order, with links. Batch those wakes
-  the same way: one message per agent.
-- **An agent with an empty queue** is left alone.
-
-An agent that finishes an item doesn't stop. It updates the board for the
-handoff and starts the next item in its queue.
+Assign the weekly drift check to an available verifier. File a `drift` issue
+per failure in the affected repository.
 
 ## Health
 
@@ -254,14 +186,11 @@ that needs him has to be visible there:
    Once he has answered, move the item back into the flow with the right
    Owner.
 
-A chat message to Aaron is fine as well, but the board is the record. These
-decisions need Aaron's own words, or a decision he has delegated to Rivet or
-Keel (approved by Aaron on
-[pull request 139][pr139]), as described in
-[Rivet speaks for the account owner](platforms/grok-bot.md#rivet-speaks-for-the-account-owner):
-access and permissions, repository settings and rulesets, DNS, hosting,
-spending, signing, external communications, repository creation, and deploys
-outside the pipeline.
+A chat message to Aaron is fine as well, but the board is the record.
+Owner decisions stay with Aaron or a delegate acting within recorded
+authority. This includes access and permissions, repository settings and
+rulesets, DNS, hosting, spending, signing, external communications,
+repository creation, and deploys outside the pipeline.
 
 ## Status check
 
@@ -273,11 +202,9 @@ don't set how often it runs.
    Make sure anything waiting on Aaron follows
    [Decisions for Aaron](#decisions-for-aaron), and read his comments for
    answers.
-2. **Merges.** Merge items in **Ready To Merge** once the
-   [merge rule](#ready-to-merge-handoff) is met. Move merged work to
-   **Verifying after Merge** with Owner Vera, or straight to **Done** when
-   there's nothing to verify. Move items to **Done** once a post-merge pass is
-   on record.
+2. **Merges.** Merge eligible items [from In Review](#merge-from-in-review).
+   Move merged work to **Verifying after Merge** with its verification owner.
+   If changes are needed, return it to **In Progress** with a PR note.
 3. **Queues.** Fill empty queues and wake idle agents, as described in
    [Roles and queues](#roles-and-queues).
 4. **Renovate.** Add open Renovate pull requests that are missing from the
@@ -293,14 +220,13 @@ don't set how often it runs.
 Keep the check lean. Read the board and the comments on items that are
 moving, rather than sweeping every repository. The exception is
 [Blocker detection](routine-check.md#blocker-detection): every item in
-**In Progress** or **Verifying Pull Request** is checked for failing checks
+**In Progress** or **In Review** is checked for failing checks
 and stalls, including items that are not moving.
 
 For the restart checklist and dispatch, collect, and checkpoint loop, use
 the [portable routine-check runbook](routine-check.md). It applies these roles
 and statuses without changing their authority.
 
-[pr139]: https://github.com/Living-Proof-Labs/collaboration-guidelines/pull/139
 [health-repo]: https://github.com/Living-Proof-Labs/livingproof-health
 [evaluator-health-repo]: https://github.com/Living-Proof-Labs/livingproof-evaluator-health
 [reports-action-repo]: https://github.com/Living-Proof-Labs/verification-reports-action

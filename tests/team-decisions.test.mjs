@@ -32,7 +32,7 @@ test('Health is Keel\'s area and the team stays out', () => {
 
 test('a review from Keel\'s Codex counts as independent review', () => {
   assert.match(read('docs/independent-review.md'),
-    /A review from Keel's Codex counts as independent\s+review/);
+    /Keel's Codex can\s+review\s+Keel's work independently/);
   assert.match(section(read('docs/delivery-board.md'), 'Health'),
     /A review from Keel's Codex counts as\s+\[independent review\]/);
 });
@@ -60,23 +60,23 @@ test('cost rules batch handoffs and leave verification depth to the verifier', (
   assert.match(cost, /read the verdict there instead\s+of asking for it again/);
   assert.match(cost, /board\s+field change plus a GitHub comment already does the job/);
   const light = section(read('docs/independent-review.md'), 'Match verification depth to risk');
-  assert.match(light, /chores, and post-merge checks/);
+  assert.match(light, /\*\*Light:\*\*[\s\S]+?reuse\s+required CI/);
+  assert.match(light, /Post-merge verification is usually a smoke check/);
   assert.doesNotMatch(light, /explicitly marked Deep/);
   assert.match(section(read('docs/delivery-board.md'), 'Roles and queues'),
     /On a handoff round/);
 });
 
-test('taking a Gemini item sets In Progress with the lead as Owner right away', () => {
-  const doc = read('docs/routine-check.md');
-  const start = doc.indexOf('### Gemini handoff\n');
-  assert.notEqual(start, -1);
-  const end = doc.indexOf('\n## ', start + 1);
-  const handoff = doc.slice(start, end === -1 ? undefined : end);
-  assert.match(handoff, /set it\s+to \*\*In Progress\*\* with Owner the engineering lead right away/);
-  assert.match(handoff, /Do not\s+leave Owner as Gemini/);
-  assert.doesNotMatch(handoff, /Status \*\*In Review\*\*/);
-  assert.match(section(read('docs/delivery-board.md'), 'Roles and queues'),
-    /setting \*\*In Progress\*\* with Owner the lead right away/);
+test('independent contributors and subteams share one delivery process', () => {
+  const agents = section(read('AGENTS.md'), 'Move work forward');
+  const roles = section(read('docs/delivery-board.md'), 'Roles and queues');
+  const runbook = section(read('docs/routine-check.md'), 'Who fills a role');
+  assert.match(agents, /Work independently or in subteams/);
+  assert.match(agents, /one accountable Owner per item/);
+  assert.match(roles, /No central handoff is\s+required for ordinary work/);
+  assert.match(roles, /Independent review,[\s\S]+?someone other than the implementer/);
+  assert.match(runbook, /An independent contributor can run this routine/);
+  assert.match(runbook, /A subteam\s+can assign a coordinator/);
 });
 
 test('a partial pull request uses Refs, not Closes', () => {
@@ -85,7 +85,7 @@ test('a partial pull request uses Refs, not Closes', () => {
     ['CONTRIBUTING.md', read('CONTRIBUTING.md')],
     ['docs/delivery-board.md', section(read('docs/delivery-board.md'), 'Capture every piece of work')],
   ]) {
-    assert.match(body, /uses\s+`Refs #N`/, file);
+    assert.match(body, /[Uu]ses?\s+`Refs #N`/, file);
     assert.match(body, /not `Closes #N`/, file);
     assert.match(body, /reopen the\s+issue/, file);
     assert.match(body, /merge queue\s+uses merge\s+commits/, file);
@@ -149,10 +149,36 @@ test('CI integrations stay thin wrappers over tested package code', () => {
 
 test('published releases are never deleted; fix forward', () => {
   const release = section(read('AGENTS.md'), 'Release with consumers in mind');
-  assert.match(release, /Never delete or yank a released tag, GitHub release, or published artifact/);
-  assert.match(release, /fix forward\s+with a new release/);
-  assert.match(release, /never published is not covered/);
+  assert.match(release, /Never rewrite, retag, delete, or yank\s+a published version/);
+  assert.match(release, /Fix\s+forward and publish a new version/);
+  assert.match(release, /Unpublished drafts and candidates\s+aren't covered/);
   assert.match(read('CONTRIBUTING.md'), /Never delete or yank a\s+published tag, GitHub release, or artifact/);
   assert.match(read('docs/releases.md'), /registry images are never deleted/);
   assert.doesNotMatch(read('docs/releases.md'), /Historical cleanup requires/);
+});
+
+test('customer acceptance belongs at adoption, not every upstream merge', () => {
+  const guide = read('docs/independent-review.md');
+  const review = section(guide, 'Verification of user-run paths');
+  const release = section(read('docs/releases.md'), 'Integration through released tags');
+  const handoff = section(read('docs/delivery-board.md'), 'Merge from In Review');
+  assert.match(review, /template or downstream\s+pin PR should exercise the published version/);
+  assert.match(review, /If a merge directly ships the change to users/);
+  assert.match(release, /template or downstream PR that moves the pin\s+to a published tag/);
+  assert.match(handoff, /developer can take their own branch to main/);
+  assert.match(handoff, /accepts\s+review, they improve the branch directly and merge it/);
+  assert.match(handoff, /Prefer auto-merge or the configured queue/);
+  assert.match(handoff, /approving reviewer follows CI and fixes failures/);
+  assert.match(handoff, /passes and merges, or hands off a concrete blocker/);
+  assert.match(handoff, /Required\s+checks must pass on the exact head/);
+  assert.match(handoff, /material blocker or explicit\s+hold/);
+});
+
+test('repeatable checks run in CI and manual testing focuses on experience', () => {
+  const agents = section(read('AGENTS.md'), 'Move work forward');
+  const dev = section(read('docs/developer-interface.md'), 'Observable behavior and feature coverage');
+  assert.match(agents, /Write deterministic tests in PR CI/);
+  assert.match(agents, /Use manual testing for experience issues/);
+  assert.match(dev, /deterministic pull request CI the default/);
+  assert.match(dev, /fail without the fix and pass with it/);
 });
