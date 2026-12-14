@@ -192,8 +192,9 @@ For each stalled item:
    moved an hour after asking, escalate one step: assist or take over, or bring
    it to Aaron.
 
-Takeover never covers independent verification. A stalled **Verifying Pull
-Request** item goes back to the verifier, or to Aaron.
+The author doesn't take over an independent review. If an optional review
+stalls and there is no material gap, return the PR to its authorized merge
+owner. Escalate only if concrete evidence or an explicit requirement is missing.
 
 List every stalled item and the action taken in the run summary.
 
@@ -210,9 +211,9 @@ signal.
 1. Read the item, its latest comments, and its board Owner and Status.
 2. If it is the coordinator's own, act on it according to its Status. Handoffs
    follow the [roles and queues](delivery-board.md#roles-and-queues): a
-   verifier pass leaves Status alone for the coordinator to merge; a verifier
-   fail moves the item to **In Progress** with Owner the developer, plus a
-   comment saying what is needed.
+   ready PR can go directly to its authorized merge owner without optional
+   review. A material verifier finding moves the item to **In Progress** with
+   Owner the developer, plus a comment saying what is needed.
 3. If it concerns another team role, whether by Owner or by a comment that
    names them, the coordinator wakes that agent with a short priority message
    giving the item URL and what is needed, and tells them to continue with
