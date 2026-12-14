@@ -94,63 +94,21 @@ Revisit stale items instead of leaving an outdated status in place.
 
 ## Merge from In Review
 
-A developer can carry their own branch from first commit to merge. When
-another developer accepts a review request, they own moving the PR forward.
-They fix what they can directly on the branch, then merge when required checks
-pass on the exact head and no material blocker or hold remains. If they need
-another perspective or an authorized merger, they bring that person in and
-state what they need. Don't send a fix back to the author if the reviewer can
-make it safely in scope. Use the normal protected merge path; no separate
-readiness status or verification-agent comment is needed.
+A developer can take their own branch to main. If another developer accepts
+review, they improve the branch directly and merge it, or bring in someone
+who can help. Return work only when the author is needed.
 
-Prefer auto-merge rather than waiting to click Merge. When the PR is ready
-and only required checks are pending, enable auto-merge or use the configured
-merge queue, as the repository supports. Do not queue a draft or a held PR.
-Reassess if the head changes materially, a check fails, or a hold appears.
-
-- **Approve and merge:** Move directly to **Verifying after Merge** and check
-  the integrated outcome.
-- **Changes needed:** Return the item to **In Progress** with the implementer
-  as Owner. Leave a PR note with what needs to change.
-
-Approval here is the decision that the change can proceed under the merge
-criteria, not an additional sign-off requirement.
-
-Don't merge a draft, bypass a branch protection, or ignore a material blocker
-or explicit hold. A required customer acceptance check still needs to pass.
+- **Approve and merge:** Prefer auto-merge or the configured queue. Required
+  checks must pass on the exact head, with no material blocker or explicit
+  hold. Go straight to **Verifying after Merge** after it lands.
+- **Changes needed:** Return to **In Progress** with an Owner and a short note.
 
 ## Verifying after Merge
 
-After an authorized owner merges a pull request, move the item to
-**Verifying after Merge**. The Owner checks the integrated outcome or assigns
-that check to a contributor. Move to **Done** once that verification succeeds.
-
-For a docs-only change or routine dependency update, this can be a quick
-check of the relevant green run or published page. Close it promptly when
-that evidence already establishes the outcome.
-
-Post-merge verification is a smoke check, not a routine repeat of the
-pre-merge review. Confirm that the intended change landed on
-`main` and check the integration evidence relevant to its intended outcome,
-such as the main-branch checks, release or deployment record, and a brief
-check of the affected live behavior. Record the revision, evidence, and
-result. Expand the check when an integration change or finding warrants it.
-The verifier chooses the depth for post-merge checks, usually Light; see
-[independent review](independent-review.md#match-verification-depth-to-risk).
-
-If the original outcome is delivered and the smoke check passes, track a
-separately fixable finding in a small linked issue on Delivery. Include the
-evidence, an accountable Owner, and a testable definition of done. Link the
-original issue or pull request and the follow-up in both directions. Do not
-reopen correctly delivered work or leave it in this column solely to track
-that follow-up. For example, a delivered report migration and a stale link
-in a separate publisher can have separate delivery items.
-
-If the intended outcome did not land, remains incomplete, or an explicit
-acceptance gate still fails or is outstanding, keep the original work open
-or **Blocked**, with the missing outcome or gate recorded. Filing a follow-up
-does not turn a failed smoke check into a pass. Explicit holds, merge
-protections, permissions, and release rules still apply.
+Check the outcome on `main`, in the release, or in the deployment, whichever
+the PR was meant to change. Reuse the pipeline evidence; a brief smoke check
+is usually enough. Mark **Done** when it worked. Keep failed delivery open,
+and track unrelated improvements in a linked follow-up.
 
 ## Owner and Priority
 

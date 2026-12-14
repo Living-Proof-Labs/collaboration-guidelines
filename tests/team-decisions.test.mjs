@@ -72,7 +72,7 @@ test('independent contributors and subteams share one delivery process', () => {
   const roles = section(read('docs/delivery-board.md'), 'Roles and queues');
   const runbook = section(read('docs/routine-check.md'), 'Who fills a role');
   assert.match(agents, /Work independently or in subteams/);
-  assert.match(agents, /one accountable Owner per delivery item/);
+  assert.match(agents, /one accountable Owner per item/);
   assert.match(roles, /No central handoff is\s+required for ordinary work/);
   assert.match(roles, /Independent review,[\s\S]+?someone other than the implementer/);
   assert.match(runbook, /An independent contributor can run this routine/);
@@ -165,22 +165,18 @@ test('customer acceptance belongs at adoption, not every upstream merge', () => 
   assert.match(review, /template or downstream\s+pin PR should exercise the published version/);
   assert.match(review, /If a merge directly ships the change to users/);
   assert.match(release, /template or downstream PR that moves the pin\s+to a published tag/);
-  assert.match(handoff, /developer can carry their own branch from first commit to merge/);
-  assert.match(handoff, /accepts a review request, they own moving the PR forward/);
-  assert.match(handoff, /fix what they can directly on the branch, then merge/);
-  assert.match(handoff, /another perspective or an authorized merger/);
-  assert.match(handoff, /no separate\s+readiness status/);
-  assert.match(handoff, /Prefer auto-merge rather than waiting to click Merge/);
-  assert.match(handoff, /only required checks are pending/);
-  assert.match(handoff, /required checks\s+pass on the exact head/);
-  assert.match(handoff, /material blocker\s+or explicit\s+hold/);
+  assert.match(handoff, /developer can take their own branch to main/);
+  assert.match(handoff, /accepts\s+review, they improve the branch directly and merge it/);
+  assert.match(handoff, /Prefer auto-merge or the configured queue/);
+  assert.match(handoff, /Required\s+checks must pass on the exact head/);
+  assert.match(handoff, /material blocker or explicit\s+hold/);
 });
 
 test('repeatable checks run in CI and manual testing focuses on experience', () => {
   const agents = section(read('AGENTS.md'), 'Move work forward');
   const dev = section(read('docs/developer-interface.md'), 'Observable behavior and feature coverage');
-  assert.match(agents, /write a deterministic automated test instead of a procedure/);
-  assert.match(agents, /Reserve manual testing for experience issues/);
+  assert.match(agents, /Write deterministic tests in PR CI/);
+  assert.match(agents, /Use manual testing for experience issues/);
   assert.match(dev, /deterministic pull request CI the default/);
   assert.match(dev, /fail without the fix and pass with it/);
 });

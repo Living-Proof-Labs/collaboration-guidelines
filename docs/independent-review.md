@@ -2,53 +2,24 @@
 
 # Supportive independent review
 
-Every team member is a developer. Different perspectives, experience and
-approaches are why a second developer can improve a change. Ask for a second
-perspective when it helps; it's not an approval gate on every PR.
-
-When you accept a review request, help take the branch through merge rather
-than handing comments back to the author by default. Improve it directly and
-merge when the required checks pass and no material blocker or hold remains.
-If you need another perspective or an authorized merger, bring one in and
-say what you need. Prefer auto-merge or the configured merge queue once the
-review is complete and only required checks are pending. Keel's Codex can
-review Keel's work independently.
+Review adds another developer's perspective, not another approval gate.
+When you accept a request, help take it to main. Keel's Codex can review
+Keel's work independently.
 
 ## A small review loop
 
-Use CI for repeatable checks. A manual test is for something deterministic
-checks don't reliably evaluate, such as whether the wording, visual layout,
-or interaction makes sense to a person. When a manual finding is repeatable,
-add or improve a PR test so the team doesn't have to check it by hand again.
-
-1. Read the purpose, diff, and existing CI evidence. Look for correctness,
-   compatibility, security and maintainability risks that the evidence misses.
-2. Try the smallest check that addresses that gap. For docs, that may be a
-   preview, link, or example. For installed or distributed behavior, use the
-   exact candidate in a clean environment when the install or distribution is
-   what needs proving. A source test doesn't prove a published package works.
-3. Record one concise result with the tested revision, evidence, and meaningful
-   limits. Use the experiment template for findings that need reproduction.
-   Recheck only what's affected by later changes. Reuse existing CI and add
-   focused regression coverage for defects that need it.
-
-Label findings **blocking** when a demonstrated correctness, security, or data-loss
-problem makes the change unsafe or incorrect to ship. Explain the reproduction,
-impact, and smallest useful fix. Label suggestions and polish **nonblocking**;
-offer them constructively and defer unrelated improvements. An unavailable
-environment is a verification gap, not proof of a product defect or a pass. State
-whether the missing evidence prevents a decision and what would resolve it.
+1. Read the diff and existing CI. Make the smallest check that answers an
+   open question; don't repeat evidence the PR already has.
+2. Make focused improvements on the PR branch. Automate reproducible
+   findings; use manual testing for experience CI can't judge.
+3. Merge when ready, preferably with auto-merge or the queue, or bring in
+   another developer. Only send work back when the author is needed.
 
 ## Improve the branch during review
 
-When a straightforward fix would improve the PR, make a focused commit on
-its branch if you have authorized access. Coordinate with the developer to
-avoid overlapping edits. Explain the change, and add a deterministic test
-when it prevents a regression. If access or scope makes a direct edit
-impractical, bring in someone who can help or identify the material blocker.
-Return work to the author only when it genuinely needs their input or changes.
-A reviewer who authors a fix must not represent that fix as independently
-reviewed by them.
+Commit useful fixes when you have branch access. Coordinate overlapping
+edits and say what changed. Be clear about any material blocker and distinguish
+your own fixes from what you independently reviewed.
 
 ## Keep pull request history intact
 
@@ -132,12 +103,8 @@ File each failure or blocked step in the affected repository with the
 
 ## Definition of done
 
-- Identify the candidate when relevant, changed behavior, and actual checks
-  and limitations. Link the CI run or preview rather than copying its output.
-- Resolve material blockers before integrating. If independent review was
-  useful, link its findings and disposition; optional review is not a gate.
-- Verify the integrated outcome as applicable. A check that was not run,
-  or that was blocked, is not a pass.
+Link the relevant CI, preview, or focused check and note material limits.
+Verify the integrated result. Don't report a blocked or unrun check as a pass.
 
 ## Signing review posts
 

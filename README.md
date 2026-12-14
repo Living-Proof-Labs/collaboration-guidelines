@@ -9,14 +9,8 @@ A small, versioned baseline for ordinary project work. Start with
 [AGENTS.md](AGENTS.md); propose improvements using
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Contributors may work independently or in subteams. The same PR, board,
-verification, and release practices apply without depending on a particular
-team roster, agent platform, or centralized handoff.
-
-Integrate small changes early, show what was tested in the PR, and use a
-[direct preview](docs/documentation-recipe.md#pull-request-manual-preview)
-when it helps people try the deliverable. Test the affected customer path
-when a [template or downstream pin adopts a release](docs/releases.md#integration-through-released-tags).
+[Move work forward](AGENTS.md#move-work-forward): merge small changes early,
+automate repeatable checks, and fix forward.
 
 Track organization delivery work on the
 [Living Proof Labs Delivery](https://github.com/orgs/Living-Proof-Labs/projects/2)

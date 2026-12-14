@@ -4,45 +4,15 @@
 
 ## Small changes, visible decisions
 
-Open an issue for a shared need or go directly to a small PR with a concrete
-improvement. Explain the problem, affected consumers, intended behavior, and
-compatibility impact. Keep local exceptions in the consuming repository unless
-they demonstrate a common need.
+Follow [Move work forward](AGENTS.md#move-work-forward). Open small PRs early;
+say who or what is affected, show the relevant checks, and make the result
+easy to try. For docs, check changed links and examples. For adoption, check
+the released pin and the affected workflow.
 
-Open a PR early and integrate small changes into `main` once required checks
-pass on the exact head and no material blocker or explicit hold remains.
-Any developer can carry a branch through the full process. When you ask
-another developer for help, they should bring their perspective, improve the
-branch directly where practical, and carry it through merge or bring in
-another reviewer if needed. Avoid sending the same work back and forth.
-
-Use the smallest checks that establish confidence in the changed behavior.
-Link useful CI results, note meaningful gaps, and offer a direct preview when
-it helps someone try the deliverable.
-
-Spend developer time on deterministic tests that run in pull request CI.
-When a manual check is repeatable, automate it instead of asking the next
-person to repeat the procedure. When a defect is reproducible, add a test
-that fails without the fix. Use manual testing for experience and exploratory
-work that automation can't reliably judge, and use its findings to improve
-the automated coverage.
-
-Track that work on the organization
-[Living Proof Labs Delivery](https://github.com/orgs/Living-Proof-Labs/projects/2)
-board: give it an issue or draft item, link the pull request, and keep Status
-and Owner current. A pull request that only partly finishes an issue uses
-`Refs #N` in its description, not `Closes #N`. The merge queue uses merge
-commits, so a `Closes` keyword in the description or in a commit message can
-auto-close an issue that is not finished. If that happens, reopen the issue.
-Work is assigned by the Owner field, not the GitHub assignee. Use the
-[delivery board guide](docs/delivery-board.md) for merge handoffs and
-post-merge verification. Requesting optional review does not make another
-person's availability a prerequisite.
-
-For documentation changes, check relative links, Markdown structure, and adoption
-examples. Verify that pins resolve to content containing the guidance and that
-examples never imply links auto-load instructions. Record what was actually
-checked and any failures or unavailable checks in the PR.
+Link each PR to the issue on the [Delivery board](docs/delivery-board.md).
+A partial PR uses `Refs #N`, not `Closes #N`. The merge queue uses merge
+commits, so a closing keyword in the description or in a commit message can
+close unfinished work. If that happens, reopen the issue.
 
 ## Version the shared contract
 

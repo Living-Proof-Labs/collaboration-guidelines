@@ -9,81 +9,35 @@ or higher-priority instructions.
 
 ## Move work forward
 
-Work independently or in subteams. Both use the same pull request, board,
-verification, and release practices. An independent contributor can carry
-an item through the whole lifecycle within their authority. A subteam can
-divide work and hand it off without making every contributor go through a
-central lead. Keep one accountable Owner per delivery item.
+Small changes belong on `main` early. Released pins keep downstream users on
+known versions, so an ordinary upstream merge doesn't need a release rehearsal.
+Work independently or in subteams; keep one accountable Owner per item.
 
-- Act within the authorized scope without repeated permission requests. Make small,
-  useful changes, verify them, and iterate from what happens in practice.
-- Use a pull/merge request for every project change. It is the communication
-  channel and durable record: explain the problem, result, validation, and
-  remaining limits.
-- Track Living Proof Labs delivery work on the organization
-  [Living Proof Labs Delivery](https://github.com/orgs/Living-Proof-Labs/projects/2)
-  board. Every piece of work has an issue or draft item there; pull requests
-  link that issue. Write the definition of done before moving an item to Ready
-  for Work, and keep Status and Owner current. After a merge, move the item
-  to Verifying after Merge until the outcome is checked on the integrated main
-  branch; Done means that verification is complete. Reuse existing evidence
-  when it already establishes the outcome. For blockers, set status to
-  Blocked and Owner to
-  whoever can unblock it, and leave a one-line comment on the issue or pull
-  request saying what is blocking it and what is needed. See the
-  [delivery board guide](docs/delivery-board.md).
-- Integrate small changes into `main` early and often. Every team member is a
-  developer who can carry a branch through merge within their authority.
-  Ask another developer for a different perspective when it helps. A reviewer
-  who takes the request should improve the branch, take it to `main`, or bring
-  in another developer when needed. Do not make the author shuttle fixes
-  between reviewers. Required checks, protections, and explicit holds still
-  apply. Prefer auto-merge or the configured merge queue once the PR is ready
-  and only required checks are pending. See
-  [independent review](docs/independent-review.md).
-- Test the changed behavior before merge and reuse relevant CI evidence. Keep
-  the PR useful to a person: summarize what changed, link what was tested,
-  disclose meaningful gaps, and link directly to a report, example, or docs
-  preview when that makes it easier to try.
-- Put customer acceptance at the point where customers receive the change.
-  Pinned consumers stay on their current release after an upstream merge.
-  Exercise the actual released dependency and customer path in the template
-  or downstream adoption PR before rolling it out. If upstream merge itself
-  ships a material change, do those checks at that boundary instead. See
-  [integration through released tags](docs/releases.md#integration-through-released-tags).
-- Direction, priorities, commercial commitments, signing, purchasing, granting
-  access, and unreviewed external communications stay with the organization
-  owner. Those decisions are not a merge gate. See
-  [Decisions for Aaron](docs/delivery-board.md#decisions-for-aaron).
-- Build quality into pull request CI. When a check can be repeated reliably,
-  write a deterministic automated test instead of a procedure people or agents
-  have to repeat. Turn a reproducible defect into a focused regression test.
-  Reserve manual testing for experience issues automation can't reliably see,
-  such as confusing navigation, unclear copy, or awkward interactions.
-- Reuse [published test-result evidence](docs/developer-interface.md#definition-of-done)
-  where applicable. Don't repeat broad suites just to produce a second report.
-  Report failures, skipped checks, and uncertainty accurately, and fix or hold
-  for material blockers. Check the integrated outcome after merge.
-- Sign agent-authored pull requests, comments, issues, reviews, and handoffs
-  with the agent's recognizable name. If multiple instances share that name,
-  include a stable instance identifier so people can tell who acted. Use the
-  same signature when posting through someone else's account or a GitHub App.
-- Independent contributors and subteams can work concurrently on distinct
-  items. Don't start a second writer on the same item or branch. If two active
-  instances are doing the same work, stop writing and coordinate through the
-  board Owner. See
-  [duplicate work](docs/routine-check.md#check-for-duplicate-instances).
-- Work is assigned by the Delivery board Owner field, never by the GitHub
-  assignee. See [Owner and Priority](docs/delivery-board.md#owner-and-priority).
-- Health is Keel's area. Keel owns the Health repositories and Health
-  web views; the rest of the team stays out of those. The team still
-  owns the rest of a published report. See
-  [Health](docs/delivery-board.md#health).
-- A pull request that only partly finishes an issue uses `Refs #N` in
-  its description, not `Closes #N`. The merge queue uses merge commits,
-  so a `Closes` keyword in the description or in a commit message can
-  auto-close an issue that is not finished. If that happens, reopen the
-  issue.
+1. **Open a small PR.** Say what changed, link the checks, and link a preview
+   when it helps people try the result.
+2. **Automate repeatable checks.** Write deterministic tests in PR CI.
+   Use manual testing for experience issues automation can't reliably judge.
+3. **Improve and merge.** Any developer can carry work through. Ask for a
+   second perspective when it helps. If you accept a review, improve the
+   branch and merge it, or bring in another developer. Prefer auto-merge
+   or the merge queue once ready. Respect required checks and explicit holds.
+4. **Check where it lands.** Confirm the result after merge. Test the customer
+   path when a [template or downstream pin adopts the release](docs/releases.md#integration-through-released-tags),
+   or at the upstream boundary if that ships directly to users.
+5. **Fix forward.** Expect an occasional broken version. Leave published
+   versions intact, ship the fix, and add a regression test where practical.
+
+Use the [Delivery board](docs/delivery-board.md) for work and blockers and the
+[review guide](docs/independent-review.md) when a review needs more detail.
+Use `Refs #N` for a partial PR, not `Closes #N`. The merge queue uses merge
+commits; a closing keyword in the description or in a commit message can
+close unfinished work. If that happens, reopen the issue.
+
+Agents sign their posts with a recognizable name and distinguish instances
+that share a name. Don't duplicate work on the same branch; coordinate with
+the board Owner. Health is Keel's area; see [Health](docs/delivery-board.md#health).
+[Owner decisions](docs/delivery-board.md#decisions-for-aaron) still follow
+their own authority. They don't add a routine merge approval.
 
 ## Write plainly
 
