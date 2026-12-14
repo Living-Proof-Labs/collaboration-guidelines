@@ -81,7 +81,7 @@ has a locally tested implementation that has not been published. None of these
 facts establishes an end-to-end GitLab release integration.
 
 After an origin release, compare canonical `main` and every canonical tag with
-the public mirror, allowing known downstream-only branches. Record missing or
-mismatched refs and check again at a reasonable interval until synchronized or
-blocked. Do not force tags or repeatedly trigger mirror-update endpoints. Check
+the public mirror, allowing known downstream-only branches. Record any missing or
+mismatched refs and continue other independent work rather than polling in a
+loop. Do not force tags or repeatedly trigger mirror-update endpoints. Check
 provider release records and hosted CI separately from Git ref parity.

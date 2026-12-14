@@ -4,7 +4,10 @@
 
 Review adds another developer's perspective, not another approval gate.
 When you accept a request, help take it to main. Keel's Codex can review
-Keel's work independently.
+Keel's work independently. A single chat agent can also spawn an independent
+reviewer (a separate subagent or instance from the one that wrote the code) to
+get a fresh perspective, catch bugs efficiently, address findings on the branch,
+and carry the change through to `main` once CI passes.
 
 ## A small review loop
 
@@ -15,8 +18,8 @@ Keel's work independently.
 3. Merge when ready, preferably with auto-merge or the queue, or bring in
    another developer. If you approve or enable auto-merge, follow CI on the
    current head. Fix failures and repeat until required checks pass and the
-   PR merges, or hand off a concrete blocker. Only send work back when the
-   author is needed.
+   PR merges. Only pause or hand off when a concrete, unavoidable blocker
+   requires an outside action.
 
 ## Improve the branch during review
 

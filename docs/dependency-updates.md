@@ -138,8 +138,7 @@ Do not wait for a schedule window, a batch or a Renovate branch (decided
 If the manual update is needed because Renovate failed, open an issue for that
 failure and reference the failing Renovate pull request if there is one. We
 want Renovate to work so nobody has to update by hand, but fixing it does not
-block the work. A reviewer flags a manual update made because Renovate failed if
-it has no such issue.
+block the work, and a missing tracking issue should not block review or merge.
 
 A manual update follows the same rules as a Renovate one:
 
