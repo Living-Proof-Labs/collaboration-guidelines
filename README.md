@@ -9,6 +9,11 @@ A small, versioned baseline for ordinary project work. Start with
 [AGENTS.md](AGENTS.md); propose improvements using
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
+Integrate small changes early, show what was tested in the PR, and use a
+[direct preview](docs/documentation-recipe.md#pull-request-manual-preview)
+when it helps people try the deliverable. Test the affected customer path
+when a [template or downstream pin adopts a release](docs/releases.md#integration-through-released-tags).
+
 Track organization delivery work on the
 [Living Proof Labs Delivery](https://github.com/orgs/Living-Proof-Labs/projects/2)
 board. The [delivery board guide](docs/delivery-board.md) describes statuses,
