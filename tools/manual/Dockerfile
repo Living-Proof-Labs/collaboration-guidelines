@@ -2,6 +2,8 @@
 FROM ghcr.io/astral-sh/uv:0.12.23@sha256:61d393e44e249f2e4b526b6c7ddcecce245946826e608e11c93ad4f5bba55b21 AS uv
 FROM python:3.12.12-slim@sha256:f3fa41d74a768c2fce8016b98c191ae8c1bacd8f1152870a3f9f87d350920b7c
 COPY --from=uv /uv /usr/local/bin/uv
+# Playwright's bundled Node driver links libatomic.so.1, which the slim image lacks.
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 && rm -rf /var/lib/apt/lists/*
 WORKDIR /work
 COPY tools/manual/requirements.lock /tmp/requirements.lock
 RUN --mount=type=secret,id=ca,required=false \

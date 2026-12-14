@@ -199,8 +199,12 @@ test('native pip-compile resolves the repository manual lock header to its input
   assert.equal(result[0].packageFile, `${path}/requirements.in`);
   assert.deepEqual(result[0].lockFiles, [`${path}/requirements.lock`]);
   assert.equal(result[0].deps.filter(d => d.depType !== 'indirect').length, 3);
-  for (const [name, version] of [['zensical', '==0.0.73'], ['pytest', '==8.4.2'], ['playwright', '==1.64.1']]) {
-    assert.ok(result[0].deps.some(d => d.depName.toLowerCase() === name && d.currentValue === version), name);
+  // Compare with the committed input rather than frozen versions, so Renovate updates keep passing.
+  const inputs = read(`${path}/requirements.in`).split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  assert.equal(inputs.length, 3);
+  for (const line of inputs) {
+    const [, name, version] = line.match(/^([A-Za-z0-9_.-]+)(==\S+)$/);
+    assert.ok(result[0].deps.some(d => d.depName.toLowerCase() === name.toLowerCase() && d.currentValue === version), name);
   }
 });
 
