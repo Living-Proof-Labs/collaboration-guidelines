@@ -295,7 +295,8 @@ some velocity for lower cost is fine.
   send messages that only share information and need no action, and do
   not send acknowledgements, thanks, or "on it" replies; a board move
   or a GitHub comment is the acknowledgement. Involve a lead only when they
-  need to act. A ready PR doesn't need another handoff.
+  need to act. A ready PR doesn't need another handoff. Progress goes on
+  the pull request.
 - The usual pace is to check running work when it reports back.
   [Blocker detection](#blocker-detection) is the exception: every item
   in **In Progress** or **In Review** is still checked

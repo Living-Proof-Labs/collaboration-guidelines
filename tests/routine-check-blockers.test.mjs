@@ -32,7 +32,7 @@ test('pacing guidance points at the blocker-detection exception', () => {
   const running = doc.split('\n').find((l) => l.startsWith('| Already-running worker |'));
   assert.match(running, /\[Blocker detection\]\(#blocker-detection\)/);
   assert.match(section(doc, 'Dispatch, collect, and checkpoint'), /does not pause\s+\[Blocker detection\]/);
-  assert.match(section(doc, 'Event wakes (issue or pull request)'), /lists actionable findings from \[Blocker detection\]/);
+  assert.match(section(doc, 'Event wakes (issue or pull request)'), /lists actionable\s+findings from \[Blocker detection\]/);
   assert.match(section(read('docs/delivery-board.md'), 'Status check'),
     /\[Blocker detection\]\(routine-check\.md#blocker-detection\)/);
 });
