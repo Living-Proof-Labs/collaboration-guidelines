@@ -13,7 +13,8 @@ the intended workflow and how to keep the board accurate.
 
 Track delivery work with an issue or draft item. For a small change, open the
 PR and link its tracking item in the same pass; no prior board approval is
-needed. Agree on scope first only when it is ambiguous or consequential.
+needed. Agree on scope first only when it is genuinely ambiguous; otherwise open
+a draft PR and iterate.
 A partial PR uses `Refs #N`, not `Closes #N`. The merge queue uses merge
 commits, so a closing keyword in the description or in a commit message can
 close unfinished work. If that happens, reopen the issue.
