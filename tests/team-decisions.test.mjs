@@ -168,6 +168,8 @@ test('customer acceptance belongs at adoption, not every upstream merge', () => 
   assert.match(handoff, /developer can take their own branch to main/);
   assert.match(handoff, /accepts\s+review, they improve the branch directly and merge it/);
   assert.match(handoff, /Prefer auto-merge or the configured queue/);
+  assert.match(handoff, /approving reviewer follows CI and fixes failures/);
+  assert.match(handoff, /passes and merges, or hands off a concrete blocker/);
   assert.match(handoff, /Required\s+checks must pass on the exact head/);
   assert.match(handoff, /material blocker or explicit\s+hold/);
 });

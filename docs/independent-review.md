@@ -13,7 +13,10 @@ Keel's work independently.
 2. Make focused improvements on the PR branch. Automate reproducible
    findings; use manual testing for experience CI can't judge.
 3. Merge when ready, preferably with auto-merge or the queue, or bring in
-   another developer. Only send work back when the author is needed.
+   another developer. If you approve or enable auto-merge, follow CI on the
+   current head. Fix failures and repeat until required checks pass and the
+   PR merges, or hand off a concrete blocker. Only send work back when the
+   author is needed.
 
 ## Improve the branch during review
 

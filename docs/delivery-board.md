@@ -100,7 +100,9 @@ who can help. Return work only when the author is needed.
 
 - **Approve and merge:** Prefer auto-merge or the configured queue. Required
   checks must pass on the exact head, with no material blocker or explicit
-  hold. Go straight to **Verifying after Merge** after it lands.
+  hold. The approving reviewer follows CI and fixes failures until the PR
+  passes and merges, or hands off a concrete blocker. Then move straight to
+  **Verifying after Merge**.
 - **Changes needed:** Return to **In Progress** with an Owner and a short note.
 
 ## Verifying after Merge
