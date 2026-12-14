@@ -6,9 +6,8 @@
 The organization tracks delivery work on the
 [Living Proof Labs Delivery](https://github.com/orgs/Living-Proof-Labs/projects/2)
 board. The board is the shared picture of what is queued, in progress, blocked,
-ready to merge, or waiting for verification after integration. This page
-describes how to keep it accurate. Field and option names below match the live
-board as of 20 November 2026.
+in review, or waiting for verification after integration. This page describes
+the intended workflow and how to keep the board accurate.
 
 ## Capture every piece of work
 
@@ -47,7 +46,7 @@ added. After that, it keeps a Status or Owner that someone set on purpose.
 
 | What the update needs | Status / Owner | Priority |
 | --- | --- | --- |
-| A version or tag change only, with every check on the exact head green or skipped | **Ready To Merge** / authorized merge owner | **P2**, or the priority of the item it unblocks |
+| A version or tag change only, with every check on the exact head green or skipped | **In Review** / authorized merge owner | **P2**, or the priority of the item it unblocks |
 | Regenerated locks or another step only engineering can run (for example the coordinated verifier and evaluator locks in [livingproof-verification](https://github.com/Living-Proof-Labs/livingproof-verification)) | **In Progress** / responsible contributor, with a comment saying what is missing | Same |
 | Failing checks, or code changes needed (for example a major version bump such as [unitree-g1#39](https://github.com/Living-Proof-Labs/livingproof-unitree-g1/pull/39) to sim-mujoco v3) | **Blocked** / contributor who can unblock it; link follow-up work | Same |
 | Superseded by a newer Renovate pull request, or a duplicate | Closed with a comment, then **Done** | None |
@@ -66,7 +65,7 @@ checks and material blockers visible on the board.
 ## Status
 
 Use the board's Status field and keep it current when the work changes state.
-The live options, in the board's current order, are:
+Use these statuses for the delivery flow:
 
 - **Backlog:** The work is captured, but the definition of done is not
   yet agreed.
@@ -78,11 +77,8 @@ The live options, in the board's current order, are:
   saying what is blocking it and what is needed.
   Anything waiting on Aaron is **Blocked** with Owner Aaron. See
   [Decisions for Aaron](#decisions-for-aaron). Keep that comment current.
-- **In Review:** A pull request is open.
-- **Verifying Pull Request:** An independent reviewer is checking the PR when
-  that review was chosen or explicitly required.
-- **Ready To Merge:** The authorized merge owner can proceed once required
-  checks pass on the exact head and no material blocker or hold remains.
+- **In Review:** A pull request is open. Review, verification, and merge happen
+  from this status; use Owner and a PR note for any actual handoff.
 - **Verifying after Merge:** The change is on `main`; the assigned contributor
   is checking the integrated outcome.
 - **Done:** The work is finished. Done means verified after
@@ -94,21 +90,19 @@ The live options, in the board's current order, are:
 while the current owner can keep working on the item, and **Blocked** only when
 progress is stopped waiting on someone else's answer, decision, or fix. When
 the blocker is cleared, move the item back to the status that matches its
-current work, not automatically to **Ready To Merge**.
+current work, ordinarily **In Review** if its pull request is open.
 
 Revisit stale items instead of leaving an outdated status in place.
 
-## Ready To Merge handoff
+## Merge from In Review
 
-The current owner can move a ready PR to **Ready To Merge** without obtaining
-a verification-agent comment. Route it to the person or agent authorized to
-merge it. Owners who can merge their own work needn't wait for another board
-handoff. An independent reviewer can also hand it back here after review.
+When required checks pass on the exact head, an authorized owner merges a
+ready pull request from **In Review**. No separate readiness status,
+verification column, or verification-agent comment is needed. If someone
+else needs to take an action, name them as Owner and link the PR evidence.
 
-Merge early when the required checks pass on the exact head. Don't merge a
-draft, bypass a branch protection, or ignore a material blocker or explicit
-hold. An optional review doesn't block the handoff; a customer adoption check
-that is required for the affected path still does.
+Don't merge a draft, bypass a branch protection, or ignore a material blocker
+or explicit hold. A required customer acceptance check still needs to pass.
 
 ## Verifying after Merge
 
@@ -234,8 +228,7 @@ don't set how often it runs.
    Make sure anything waiting on Aaron follows
    [Decisions for Aaron](#decisions-for-aaron), and read his comments for
    answers.
-2. **Merges.** Merge items in **Ready To Merge** once the
-   [merge rule](#ready-to-merge-handoff) is met. Move merged work to
+2. **Merges.** Merge eligible items [from In Review](#merge-from-in-review). Move merged work to
    **Verifying after Merge** with its verification owner, or straight to
    **Done** when there's nothing to verify. Move items to **Done** once a post-merge pass is
    on record.
@@ -254,7 +247,7 @@ don't set how often it runs.
 Keep the check lean. Read the board and the comments on items that are
 moving, rather than sweeping every repository. The exception is
 [Blocker detection](routine-check.md#blocker-detection): every item in
-**In Progress** or **Verifying Pull Request** is checked for failing checks
+**In Progress** or **In Review** is checked for failing checks
 and stalls, including items that are not moving.
 
 For the restart checklist and dispatch, collect, and checkpoint loop, use

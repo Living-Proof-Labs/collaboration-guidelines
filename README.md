@@ -21,7 +21,7 @@ when a [template or downstream pin adopts a release](docs/releases.md#integratio
 Track organization delivery work on the
 [Living Proof Labs Delivery](https://github.com/orgs/Living-Proof-Labs/projects/2)
 board. The [delivery board guide](docs/delivery-board.md) describes statuses,
-ownership, the Ready To Merge handoff, and that done means verified
+ownership, merging from In Review, and that done means verified
 after integration.
 
 ## Adopt in a repository

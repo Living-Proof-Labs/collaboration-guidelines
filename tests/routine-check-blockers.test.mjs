@@ -17,7 +17,7 @@ test('routine check detects blockers on every in-progress item', () => {
   const doc = read('docs/routine-check.md');
   const rule = section(doc, 'Blocker detection');
   assert.match(rule, /every item in progress, not only items\s+Aaron asked about/);
-  assert.match(rule, /\*\*In Progress\*\* or\s+\*\*Verifying Pull Request\*\*/);
+  assert.match(rule, /\*\*In Progress\*\* or\s+\*\*In Review\*\*/);
   assert.match(rule, /failing required check/);
   assert.match(rule, /about an hour or more/);
   assert.match(rule, /one priority message/);

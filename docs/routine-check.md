@@ -148,7 +148,7 @@ The scheduled check is the reliable path. Each run:
    <!-- markdownlint-disable-next-line MD013 -->
    [independent-review.md](independent-review.md#verification-of-user-run-paths).
 5. Runs [Blocker detection](#blocker-detection) over every item in
-   **In Progress** or **Verifying Pull Request**.
+   **In Progress** or **In Review**.
 
 ## Blocker detection
 
@@ -158,7 +158,7 @@ Aaron asked about (Aaron, 26 Nov 2026). It overrides any pacing guidance that
 says to check on running work only when it reports back.
 
 Each scheduled run checks every board item in **In Progress** or
-**Verifying Pull Request**, along with its open linked pull requests. An item
+**In Review**, along with its open linked pull requests. An item
 is stalled when either of these holds:
 
 - One of its pull requests has a failing required check.
@@ -349,7 +349,7 @@ some velocity for lower cost is fine.
   the pull request.
 - The usual pace is to check running work when it reports back.
   [Blocker detection](#blocker-detection) is the exception: every item
-  in **In Progress** or **Verifying Pull Request** is still checked
+  in **In Progress** or **In Review** is still checked
   each scheduled run for failing checks and stalls.
 - Agents keep working their board queue without being prompted. A wake
   from the lead is only needed when an agent has no schedule of its
@@ -391,7 +391,7 @@ some velocity for lower cost is fine.
    local tests before relying on hosted checks; report passed, failed, blocked,
    and not run separately. An implementor's pass is not independent review.
 5. **Verify the lifecycle.** Follow the existing
-   [merge handoff](delivery-board.md#ready-to-merge-handoff) and your role
+   [merge rule](delivery-board.md#merge-from-in-review) and your role
    boundaries. Before any authorized merge, re-read the exact head, required
    checks, holds, and relevant evidence. For a new head, check affected
    evidence; never bypass protections. After merge, record the revision and arrange

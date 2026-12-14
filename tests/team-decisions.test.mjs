@@ -161,11 +161,12 @@ test('customer acceptance belongs at adoption, not every upstream merge', () => 
   const guide = read('docs/independent-review.md');
   const review = section(guide, 'Verification of user-run paths');
   const release = section(read('docs/releases.md'), 'Integration through released tags');
-  const handoff = section(read('docs/delivery-board.md'), 'Ready To Merge handoff');
+  const handoff = section(read('docs/delivery-board.md'), 'Merge from In Review');
   assert.match(review, /template or downstream\s+pin PR should exercise the published version/);
   assert.match(review, /If a merge directly ships the change to users/);
   assert.match(release, /template or downstream PR that moves the pin\s+to a published tag/);
-  assert.match(handoff, /without obtaining\s+a verification-agent comment/);
+  assert.match(handoff, /merges a\s+ready pull request from \*\*In Review\*\*/);
+  assert.match(handoff, /No separate readiness status/);
   assert.match(handoff, /required checks pass on the exact head/);
   assert.match(handoff, /material blocker or explicit\s+hold/);
 });
