@@ -32,7 +32,7 @@ test('Health is Keel\'s area and the team stays out', () => {
 
 test('a review from Keel\'s Codex counts as independent review', () => {
   assert.match(read('docs/independent-review.md'),
-    /Keel's Codex can\s+review Keel's work independently/);
+    /Keel's Codex can\s+review\s+Keel's work independently/);
   assert.match(section(read('docs/delivery-board.md'), 'Health'),
     /A review from Keel's Codex counts as\s+\[independent review\]/);
 });
@@ -85,7 +85,7 @@ test('a partial pull request uses Refs, not Closes', () => {
     ['CONTRIBUTING.md', read('CONTRIBUTING.md')],
     ['docs/delivery-board.md', section(read('docs/delivery-board.md'), 'Capture every piece of work')],
   ]) {
-    assert.match(body, /uses\s+`Refs #N`/, file);
+    assert.match(body, /[Uu]ses?\s+`Refs #N`/, file);
     assert.match(body, /not `Closes #N`/, file);
     assert.match(body, /reopen the\s+issue/, file);
     assert.match(body, /merge queue\s+uses merge\s+commits/, file);
