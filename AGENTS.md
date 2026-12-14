@@ -26,39 +26,29 @@ or higher-priority instructions.
   whoever can unblock it, and leave a one-line comment on the issue or pull
   request saying what is blocking it and what is needed. See the
   [delivery board guide](docs/delivery-board.md).
-- The engineering lead (Rivet) may merge a pull request once required checks
-  pass on the exact head revision and verification evidence is recorded.
-  Required checks and branch rulesets, configured as code in the organization
-  [`.github` repository](https://github.com/Living-Proof-Labs/.github), and
-  automated tests are what protect a merge. A human approval is not a merge
-  gate. Seek human judgment when a real ambiguity, material risk, or explicit
-  requirement needs it. Honor any specific hold on merging or release.
+- Integrate small changes into `main` early and often. The authorized merge
+  owner can proceed when required checks pass on the exact head and no known
+  blocker or explicit hold remains. Independent review is encouraged where it
+  can change a decision, including experimental changes; it is not a routine
+  approval gate. See [how to scale review](docs/independent-review.md).
+- Test the changed behavior before merge and reuse relevant CI evidence. Keep
+  the PR useful to a person: summarize what changed, link what was tested,
+  disclose meaningful gaps, and link directly to a report, example, or docs
+  preview when that makes it easier to try.
+- Put customer acceptance at the point where customers receive the change.
+  Pinned consumers stay on their current release after an upstream merge.
+  Exercise the actual released dependency and customer path in the template
+  or downstream adoption PR before rolling it out. If upstream merge itself
+  ships a material change, do those checks at that boundary instead. See
+  [integration through released tags](docs/releases.md#integration-through-released-tags).
 - Direction, priorities, commercial commitments, signing, purchasing, granting
   access, and unreviewed external communications stay with the organization
   owner. Those decisions are not a merge gate. See
   [Decisions for Aaron](docs/delivery-board.md#decisions-for-aaron).
-- Test and verify before merge using checks appropriate to the change. Report
-  failures, skipped checks, and uncertainty truthfully; never call unrun checks
-  passing. Resolve relevant failures or document the unresolved blocker. Include
-  [published test-result evidence](docs/developer-interface.md#definition-of-done)
-  in verification completeness.
-- Keep the pull request current as scope changes. Report the delivered result
-  and any work still blocked, with enough evidence for someone else to assess it.
-- For independent review, use the [review guide](docs/independent-review.md) to
-  inspect code and exercise the installed change and adjacent behavior in a fresh
-  environment. Reviewers do not re-run the existing regression suite by hand;
-  continuous integration does. When a manual probe could be automated, it becomes
-  a test, and any probe that found a defect must exist as a test before Met, as
-  that guide requires. Keep findings proportionate.
-- The verifier chooses the verification depth from the change's risk.
-  Requesters do not specify a depth. See
-  [match verification depth to risk](docs/independent-review.md#match-verification-depth-to-risk).
-- A pull request that changes something users run, such as a quickstart, install
-  documentation, or a release, needs a verification comment from the
-  verification agent before merge. That agent is named in the
-  [agent directory](https://github.com/Living-Proof-Labs/.github/blob/89573d88fc82ad79e2696e7cdd642444cdb99699/config/github/agents.json)
-  at commit `89573d88fc82ad79e2696e7cdd642444cdb99699`. See
-  [verification of user-run paths](docs/independent-review.md#verification-of-user-run-paths).
+- Reuse [published test-result evidence](docs/developer-interface.md#definition-of-done)
+  where applicable. Don't repeat broad suites just to produce a second report.
+  Report failures, skipped checks, and uncertainty accurately, and fix or hold
+  for material blockers. Check the integrated outcome after merge.
 - Every agent signs each post it writes with its bot name, which is its role
   and its team's copy number, for example "Rivet 1". Team 1 is the bots on
   Aaron's account and team 2 the copies on Keel's account. The number marks the
