@@ -75,8 +75,6 @@ Use these statuses for the delivery flow:
   [Decisions for Aaron](#decisions-for-aaron).
 - **In Review:** A pull request is open. Review, verification, and merge happen
   from this status; use Owner and a PR note for any actual handoff.
-- **Verifying after Merge:** The change is on `main`; the assigned contributor
-  is checking the integrated outcome.
 - **Done:** The work is finished. Done means verified after
   integration: the relevant outcome on `main` or in the release was checked.
 
@@ -97,16 +95,10 @@ who can help. Return work only when the author is needed.
 - **Approve and merge:** Prefer auto-merge or the configured queue. Required
   checks must pass on the exact head, with no material blocker or explicit
   hold. The approving reviewer follows CI and fixes failures until the PR
-  passes and merges, or hands off a concrete blocker. Then move straight to
-  **Verifying after Merge**.
+  passes and merges, or hands off a concrete blocker. Check the outcome on
+  `main`, in the release, or in the deployment, and move straight to **Done**
+  when it worked.
 - **Changes needed:** Return to **In Progress** with an Owner and a short note.
-
-## Verifying after Merge
-
-Check the outcome on `main`, in the release, or in the deployment, whichever
-the PR was meant to change. Reuse the pipeline evidence; a brief smoke check
-is usually enough. Mark **Done** when it worked. Keep failed delivery open,
-and track unrelated improvements in a linked follow-up.
 
 ## Owner and Priority
 
@@ -198,7 +190,7 @@ A developer doesn't wait for this check to fix or merge an eligible PR.
    [Decisions for Aaron](#decisions-for-aaron), and read his comments for
    answers.
 2. **Merges.** Merge eligible items [from In Review](#merge-from-in-review).
-   Move merged work to **Verifying after Merge** with its verification owner.
+   Move merged work to **Done** once the integrated outcome on `main` is verified.
    If changes are needed, return it to **In Progress** with a PR note.
 3. **Queues.** Fill empty queues and wake idle agents, as described in
    [Roles and queues](#roles-and-queues).
