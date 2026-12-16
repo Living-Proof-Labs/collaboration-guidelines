@@ -294,9 +294,39 @@ job assembles the site the same way:
   release keeps the open previews.
 - The publishing job has `contents: read`, `actions: read`, `pages: write` and
   `id-token: write`. It never writes pull requests or comments.
+- Repositories whose workflow guard tests (`tests/test_action_guards.py`)
+  previously hardcoded `release.yml`'s `deploy-docs` job as the sole holder of
+  `pages: write`, `id-token: write`, and `actions/upload-pages-artifact` must
+  update those guards when adding `manual-previews.yml` so only `release.yml`
+  and `manual-previews.yml` `deploy-docs` jobs hold that exact mapping (see
+  [report-action#33][report-action-preview-guards]).
 
 A repository may instead call `manual.yml` as a reusable workflow from its
 `verify.yml` (add `workflow_call`), so the preview also runs in the merge queue
 and the verification gate can require it. `livingproof-verifier` and
 `verify-action` do this; the requirements above still apply to the called
 workflow.
+
+### Static asset passthrough
+
+Repositories with pre-built or generated static files (such as assembled
+fixture reports, HTML viewers, or images) should pass them through using the
+shared [`build-manual` action (`v2.4.0`)][build-manual-v2-4-0] and
+[shared repository-manual builder template][manual-template-v2-4-0] instead of
+custom `cp` steps in `Taskfile.yml` or raw `<a href>` HTML links:
+
+- Default `static-dirs: 'docs/reports docs/static'` passes through existing
+  `docs/reports/` and `docs/static/` trees safely after `task manual:build`, and
+  `static-dir` / `static-destination` supports external build directories such
+  as `${{ runner.temp }}/reports`. Symlinks, hard links, special files, path
+  traversal, collisions, and reserved paths are rejected.
+- Listing relative directories under `"static_dirs"` in
+  `tools/manual/manual.json` keeps relative Markdown links targeting static
+  assets such as `reports/index.html` local during both CI and local
+  `task manual:build` runs. Put Markdown-embedded images under a
+  repository-local static directory such as `docs/static/` so they exist in
+  Zensical's build source before strict validation.
+
+[report-action-preview-guards]: https://github.com/Living-Proof-Labs/report-action/pull/33
+[build-manual-v2-4-0]: https://github.com/Living-Proof-Labs/living-proof-labs.github.io/tree/v2.4.0/.github/actions/build-manual
+[manual-template-v2-4-0]: https://github.com/Living-Proof-Labs/living-proof-labs.github.io/blob/v2.4.0/templates/repository-manual/build.py
