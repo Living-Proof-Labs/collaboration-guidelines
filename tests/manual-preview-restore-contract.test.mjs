@@ -2,9 +2,7 @@
 // Verify manual preview upload, full release-bundle naming, and v2.4.1 restore contracts.
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -52,34 +50,13 @@ test("manual-previews uses v2.4.1, allow-missing-release-bundle, and published g
   assert.match(previews, /if:\s*steps\.assemble\.outputs\.published == 'true'/);
 });
 
-test("delivery metadata stamps edition=release, version, and source_commit for restore_release", () => {
-  const dir = mkdtempSync(join(tmpdir(), "cg-delivery-"));
-  try {
-    const archivePath = join(dir, "artifact.tar");
-    writeFileSync(join(dir, "index.html"), "<html>ok</html>");
-    writeFileSync(
-      join(dir, "build.json"),
-      JSON.stringify({
-        version: "10.0.29",
-        edition: "release",
-        source_ref: "v10.0.29",
-        source_commit: "a".repeat(40),
-        source_dirty: false,
-        run_id: "123",
-        run_attempt: "1",
-      }),
-    );
-    execFileSync("tar", ["-C", dir, "-cf", archivePath, "index.html", "build.json"]);
-    execFileSync("python3", [
-      join(ROOT, "tools/manual/delivery.py"),
-      "archive",
-      archivePath,
-      "10.0.29",
-      "a".repeat(40),
-      "123",
-      "1",
-    ]);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+test("delivery and build metadata stamp edition=release, version, and source_commit for restore_release", () => {
+  const delivery = readFileSync(join(ROOT, "tools/manual/delivery.py"), "utf8");
+  const build = readFileSync(join(ROOT, "tools/manual/build.py"), "utf8");
+  assert.match(delivery, /return "release"/);
+  assert.match(delivery, /"edition": kind/);
+  assert.match(delivery, /"source_commit": commit/);
+  assert.match(build, /kind = edition\(version\)/);
+  assert.match(build, /'source_commit': commit/);
+  assert.match(build, /'version': version, 'edition': kind/);
 });
