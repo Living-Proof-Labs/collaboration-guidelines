@@ -36,16 +36,15 @@ test("deploy-manual uploads full release-bundle name, 90-day retention, and v2.4
 
 test("manual-previews uses v2.4.1, fork-PR guard, allow-missing-release-bundle, and published gate", () => {
   const previews = readWorkflow("manual-previews.yml");
-  const publishPreviewsStart = previews.indexOf("  publish-previews:");
-  assert.notEqual(publishPreviewsStart, -1);
-  const stepsStart = previews.indexOf("    steps:", publishPreviewsStart);
-  assert.notEqual(stepsStart, -1);
-  const publishPreviewsHeader = previews.slice(publishPreviewsStart, stepsStart);
-  assert.match(publishPreviewsHeader, /^\s+if:\s*>-\s*\n[\s\S]*github\.repository == 'Living-Proof-Labs\/collaboration-guidelines'/m);
-  assert.match(publishPreviewsHeader, /github\.event\.workflow_run\.event == 'pull_request'/);
-  assert.match(
-    publishPreviewsHeader,
-    /github\.event\.workflow_run\.head_repository\.full_name == github\.repository/,
+  const jobMatch = previews.match(/^  publish-previews:\r?\n([\s\S]*?)^    steps:\s*$/m);
+  assert.ok(jobMatch);
+  const ifMatch = jobMatch[1].match(/^    if:\s*>-\r?\n((?:      (?!#).*\r?\n)+)/m);
+  assert.ok(ifMatch);
+  assert.equal(
+    ifMatch[1].trim().replace(/\s+/g, " "),
+    "github.repository == 'Living-Proof-Labs/collaboration-guidelines' && " +
+      "github.event.workflow_run.event == 'pull_request' && " +
+      "github.event.workflow_run.head_repository.full_name == github.repository",
   );
   assert.match(
     previews,
