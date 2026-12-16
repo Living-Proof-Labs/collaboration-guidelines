@@ -13,7 +13,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const { parse } = createRequire(new URL('../package.json', import.meta.url))('yaml');
 const read = path => readFileSync(join(root, path), 'utf8');
 const wf = name => parse(read(`.github/workflows/${name}.yml`));
-const expectedScopes = { contents: 'read', pages: 'write', 'id-token': 'write' };
+const expectedScopes = { contents: 'read', actions: 'read', pages: 'write', 'id-token': 'write' };
 const workflows = ['manual', 'manual-build', 'deploy-manual', 'release'];
 const candidateWorkflowUse = /^Living-Proof-Labs\/release-action\/\.github\/workflows\/semantic-release-candidate\.yml@v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
 
@@ -69,7 +69,7 @@ test('tooling recovery stays in release.yml and only the docs workflow exposes e
   assert.equal(release.on.workflow_dispatch, null);
   const manual = wf('manual');
   assert.equal(manual.on.push, undefined);
-  assert.equal(manual.on.pull_request, null);
+  assert.deepEqual(manual.on.pull_request, { types: ['opened', 'synchronize', 'reopened', 'edited', 'closed'] });
   assert.equal(manual.on.workflow_dispatch.inputs.replay_tag.required, true);
   const [candidate, ...localWorkflows] = Object.values(manual.jobs).map(job => job.uses);
   assert.match(candidate, candidateWorkflowUse);
@@ -84,7 +84,7 @@ test('tooling recovery stays in release.yml and only the docs workflow exposes e
   for (const [name, job] of Object.entries(manual.jobs)) {
     assert.deepEqual(job.permissions, name === 'deploy-manual' ? expectedScopes : { contents: 'read' });
   }
-  for (const name of workflows) assert.doesNotMatch(read(`.github/workflows/${name}.yml`), /actions: write|actions: read|secrets: inherit/);
+  for (const name of workflows) assert.doesNotMatch(read(`.github/workflows/${name}.yml`), /actions: write|secrets: inherit/);
   const deploy = wf('deploy-manual').jobs.deploy;
   assert.deepEqual(deploy.permissions, expectedScopes);
   assert.equal(deploy.environment.name, 'github-pages');
