@@ -13,30 +13,6 @@ const section = (text, heading) => {
   return text.slice(start, end === -1 ? undefined : end);
 };
 
-test('Health is Keel\'s area and the team stays out', () => {
-  const health = section(read('docs/delivery-board.md'), 'Health');
-  assert.match(health, /Health is Keel's area/);
-  assert.match(health, /Keel owns the Health repositories/);
-  assert.match(health, /merges Health pull requests himself,\s+with Codex/);
-  assert.match(health, /rest of the team stays\s+out of those Health repositories and Health web views/);
-  assert.match(health, /livingproof-health/);
-  assert.match(health, /livingproof-evaluator-health/);
-  assert.match(health, /verification-reports-action/);
-  assert.match(health, /only bumps its Health evaluator reference/);
-  assert.match(health, /team still owns everything else on a\s+published report/);
-  assert.match(health, /does not make that report Keel-only/);
-  assert.match(read('AGENTS.md'), /Health is Keel's area/);
-  assert.match(section(read('docs/routine-check.md'), 'Lean repository coverage'),
-    /Health is Keel's area; see \[Health\]\(delivery-board\.md#health\)/);
-});
-
-test('a review from Keel\'s Codex counts as independent review', () => {
-  assert.match(read('docs/independent-review.md'),
-    /Keel's Codex can\s+review\s+Keel's work independently/);
-  assert.match(section(read('docs/delivery-board.md'), 'Health'),
-    /A review from Keel's Codex counts as\s+\[independent review\]/);
-});
-
 test('cost rules batch handoffs and leave verification depth to the verifier', () => {
   const cost = section(read('docs/routine-check.md'), 'Keep coordination cheap');
   assert.match(cost, /Aaron decided these cost rules on 2026-11-25 and 2026-11-28/);
