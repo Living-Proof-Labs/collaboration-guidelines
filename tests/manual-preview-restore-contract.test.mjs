@@ -36,9 +36,16 @@ test("deploy-manual uploads full release-bundle name, 90-day retention, and v2.4
 
 test("manual-previews uses v2.4.1, fork-PR guard, allow-missing-release-bundle, and published gate", () => {
   const previews = readWorkflow("manual-previews.yml");
-  assert.match(previews, /github\.repository == 'Living-Proof-Labs\/collaboration-guidelines'/);
-  assert.match(previews, /github\.event\.workflow_run\.event == 'pull_request'/);
-  assert.match(previews, /github\.event\.workflow_run\.head_repository\.full_name == github\.repository/);
+  const jobMatch = previews.match(/^  publish-previews:\r?\n([\s\S]*?)^    steps:\s*$/m);
+  assert.ok(jobMatch);
+  const ifMatch = jobMatch[1].match(/^    if:\s*>-\r?\n((?:      (?!#).*\r?\n)+)/m);
+  assert.ok(ifMatch);
+  assert.equal(
+    ifMatch[1].trim().replace(/\s+/g, " "),
+    "github.repository == 'Living-Proof-Labs/collaboration-guidelines' && " +
+      "github.event.workflow_run.event == 'pull_request' && " +
+      "github.event.workflow_run.head_repository.full_name == github.repository",
+  );
   assert.match(
     previews,
     /resolve-latest-release@e242d29088af7929955361d6ac57ba33aa2de589 # v2\.4\.1/,
