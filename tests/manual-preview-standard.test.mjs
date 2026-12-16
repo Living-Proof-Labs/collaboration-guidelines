@@ -34,6 +34,8 @@ test('documentation-recipe.md defines the pull request manual preview standard',
     'actions: read',
     'repository-manual-pages',
     "latest release's manual",
+    'tests/test_action_guards.py',
+    'manual-previews.yml',
   ]) {
     assert.ok(section.includes(required), `Pull request manual preview subsection must mention ${required}`);
   }
@@ -43,6 +45,8 @@ test('documentation-recipe.md defines the pull request manual preview standard',
     /https:\/\/github\.com\/Living-Proof-Labs\/livingproof-sim\/blob\/[0-9a-f]{40}\/\.github\/workflows\/manual\.yml/,
     'Pull request manual preview subsection must link livingproof-sim/.github/workflows/manual.yml at a 40-character SHA'
   );
+  assert.ok(recipe.includes('### Static asset passthrough'), 'documentation-recipe.md must document static asset passthrough');
+  assert.ok(recipe.includes('v2.4.0'), 'documentation-recipe.md must reference the released v2.4.0 build-manual tag');
 });
 
 test('manual.md links to the pull request manual preview standard', () => {
