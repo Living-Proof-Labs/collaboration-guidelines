@@ -114,9 +114,14 @@ The Owner field is one accountable contributor per item. Use the board's
 current Owner options. Assigning someone in GitHub can record a helper or
 notify them, but does not replace board ownership.
 
-Priority is **P0 - High**, **P1 - Medium**, or **P2 - Low**. Aaron sets it,
-except when the status check first adds a Renovate pull request. See
-[Renovate updates](#renovate-updates).
+Priority is **P0 - High**, **P1 - Medium**, or **P2 - Low**. Owners adjust
+priorities as they feel appropriate, and add a comment to justify anything
+higher than **P2 - Low** (for Renovate pull requests, see
+[Renovate updates](#renovate-updates)):
+
+- **P0 - High**: urgent fix for a workflow or action failure on `main`.
+- **P1 - Medium**: work on next.
+- **P2 - Low**: regular work, equivalent to backlog without a higher priority.
 
 Every post an agent writes carries its signature, so two instances of one role
 are visible on the board. See the
