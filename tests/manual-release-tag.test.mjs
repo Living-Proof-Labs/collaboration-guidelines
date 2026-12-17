@@ -295,3 +295,26 @@ test('delivery.py accepts a manual sealed at attempt 1 when the job is on attemp
     rmSync(sandbox, { recursive: true, force: true });
   }
 });
+
+test('verify, manual, and release share one release-action pin supporting fetch-based replay', () => {
+  const pins = [
+    ['verify', wf('verify').jobs['release-candidate'].uses, 'semantic-release-candidate.yml'],
+    ['manual', wf('manual').jobs.version.uses, 'semantic-release-candidate.yml'],
+    ['release', wf('release').jobs.release.uses, 'semantic-release.yml'],
+  ];
+  const versions = new Set();
+  for (const [name, uses, workflow] of pins) {
+    const pattern = new RegExp(
+      `^Living-Proof-Labs/release-action/\\.github/workflows/${workflow.replace('.', '\\.')}@v(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$`,
+    );
+    const match = uses.match(pattern);
+    assert.ok(match, `${name} must pin ${workflow} at a released SemVer tag: ${uses}`);
+    const [, major, minor, patch] = match.map(Number);
+    assert.ok(
+      major > 1 || (major === 1 && (minor > 5 || (minor === 5 && patch >= 10))),
+      `${name} must pin release-action >= v1.5.10 for fetch-based replay_tag recovery`,
+    );
+    versions.add(`${major}.${minor}.${patch}`);
+  }
+  assert.equal(versions.size, 1, `expected aligned release-action tags, got ${[...versions].join(', ')}`);
+});

@@ -21,6 +21,8 @@ jobs:
       - run: task setup
       - run: task verify
   shared-host:
+    # Optional Ubuntu 24.04 and Debian 13 clean-image installer test: runs outside
+    # Repository verification gate so Docker Hub base pulls never block merges or releases.
     uses: ./.github/workflows/host.yml
     permissions:
       contents: read
@@ -33,7 +35,7 @@ jobs:
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     permissions:
       contents: read
-    uses: Living-Proof-Labs/release-action/.github/workflows/semantic-release-candidate.yml@v1.5.0
+    uses: Living-Proof-Labs/release-action/.github/workflows/semantic-release-candidate.yml@v1.5.15
   release-candidate-contract:
     # Lightweight output/regex check with no checkout; runs on the host runner so
     # it stays independent of tooling container availability.
@@ -75,9 +77,7 @@ jobs:
             exit 1
           fi
           base="${SEMVER_VERSION%"$suffix"}"
-          printf -v padded_id '%20s' "$CALLER_RUN_ID"
-          printf -v padded_attempt '%20s' "$CALLER_RUN_ATTEMPT"
-          if [[ "$PEP440_VERSION" != "$base.dev${CALLER_RUN_NUMBER}${padded_id// /0}${padded_attempt// /0}" ||
+          if [[ "$PEP440_VERSION" != "$base.dev${CALLER_RUN_NUMBER}+gha.${CALLER_RUN_ID}.${CALLER_RUN_ATTEMPT}" ||
                 "$DEBIAN_VERSION" != "$base~${suffix#-}" ]]; then
             echo 'Package versions disagree with the PR build identity.' >&2
             exit 1
@@ -98,9 +98,10 @@ jobs:
     # Always runs on the host runner (no container pull or checkout) so a failed
     # or cancelled job—including container setup failure—still reports this check.
     # Only the skips listed per event in ALLOWED_SKIPS pass; every other job must succeed.
-    # Adding a verification job to this workflow requires adding it to `needs` here.
+    # Adding a required verification job to this workflow requires adding it to `needs` here;
+    # optional clean-image installer checks (`shared-host`) sit outside the gate.
     if: always()
-    needs: [verify, shared-host, tooling-image, release-candidate, release-candidate-contract]
+    needs: [verify, tooling-image, release-candidate, release-candidate-contract]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions: {}
