@@ -61,9 +61,9 @@ For robot reports, update the pin in the maintained repository that runs and
 publishes those reports. Renovate or a developer opens an adoption PR against
 an existing release. Its verification run stores a report as a GitHub Actions
 artifact; the publishing workflow decides when to deploy to GitHub Pages.
-Component repositories may publish reports from mock or fixture runs that
-demonstrate their own part, clearly labelled as demo data. Robot repositories'
-reports remain real runs only.
+Each component repo (evaluators, reporter, verifier, Action) may publish
+reports from mock or fixture runs that demonstrate its own part, clearly
+labelled as demo data. Robot repos' reports remain real runs only.
 
 Aaron loosened the demo report rule and set the pull request artifact rule on
 2026-11-30: each repo has a purpose to show its results, and mocks avoid
