@@ -55,8 +55,8 @@ remain direct commands for prepared Node environments. Normal shared-host users
 use the container commands and do not install Node on the host.
 
 `host:reporter` clones the published reporter
-[v1.4.0](https://github.com/Living-Proof-Labs/livingproof-capability-report/tree/v1.4.0),
-verifies commit `bbdc54544b900bfed9ef7e799e94f45dbe6d8df3`, builds its documented
+[v6.0.1](https://github.com/Living-Proof-Labs/livingproof-capability-report/tree/v6.0.1),
+verifies commit `87a0af24ad9021a4d0a76d701c290fca8e6e5574`, builds its documented
 `development` target, and executes `task setup` and `task test` inside it. The
 checkout is disposable; this validation does not adopt changes in the reporter.
 Its own issue tracks adoption separately.

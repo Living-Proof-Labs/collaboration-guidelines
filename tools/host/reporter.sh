@@ -4,8 +4,8 @@ set -euo pipefail
 source environments/host/trust.sh
 # Cross-repository consumer proof only; never edit or publish reporter sources.
 repo=https://github.com/Living-Proof-Labs/livingproof-capability-report.git
-ref=v1.4.0
-expected=bbdc54544b900bfed9ef7e799e94f45dbe6d8df3
+ref=v6.0.1
+expected=87a0af24ad9021a4d0a76d701c290fca8e6e5574
 mkdir -p artifacts
 rm -f artifacts/reporter.xml
 output=$(cd artifacts && pwd)
@@ -30,7 +30,7 @@ runtime_args=()
 if [[ -n ${HOST_BUILD_CA_FILE:-} ]]; then
   runtime_args+=(--mount "type=bind,src=$HOST_BUILD_CA_FILE,dst=/run/provider-ca.pem,readonly" --env SSL_CERT_FILE=/run/provider-ca.pem)
 fi
-cid=$(docker create "${runtime_args[@]}" --user 0:0 living-proof-reporter-validation:local bash -ec 'task setup && task test')
+cid=$(docker create "${runtime_args[@]}" --user 0:0 living-proof-reporter-validation:local bash -ec 'git config --global --add safe.directory /workspace/report && task setup && task test')
 docker cp "$work/report/." "$cid:/workspace/report/"
 status=0
 docker start -a "$cid" || status=$?
