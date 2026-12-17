@@ -53,8 +53,10 @@ test("manual-previews uses v2.4.2, fork-PR guard, allow-missing-release-bundle, 
       "github.event.workflow_run.event == 'pull_request' && " +
       "github.event.workflow_run.head_repository.full_name == github.repository",
   );
+  assert.equal(actionPin(readWorkflow("deploy-manual.yml"), "deploy-pages"), publishedPin);
   assert.equal(actionPin(previews, "resolve-latest-release"), publishedPin);
   assert.equal(actionPin(previews, "publish-pr-previews"), publishedPin);
+  assert.equal(actionPin(previews, "deploy-pages"), publishedPin);
   assert.match(previews, /preview-workflow:\s*manual\.yml/);
   assert.match(previews, /release-workflow:\s*release\.yml/);
   assert.match(previews, /allow-missing-release-bundle:\s*'true'/);
