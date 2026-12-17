@@ -90,20 +90,47 @@ export function defaultGh(args, { token, encoding = 'utf8' } = {}) {
 export const defaultSleep = ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms));
 
 // Bounded retry with exponential backoff (1s, 2s, ...), shared by the public
-// download check and the strict asset re-download.
-export async function withRetries(attemptFn, { sleep = defaultSleep, retries = 3 } = {}) {
+// download check and transient GitHub CLI / API failures.
+export async function withRetries(attemptFn, {
+  sleep = defaultSleep,
+  retries = 3,
+  shouldRetry = () => true,
+} = {}) {
   let lastError;
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
       return await attemptFn();
     } catch (error) {
       lastError = error;
-      if (attempt < retries) {
+      if (attempt < retries && shouldRetry(error)) {
         await sleep(1000 * (2 ** (attempt - 1)));
+      } else {
+        throw error;
       }
     }
   }
   throw lastError;
+}
+
+export function isTransientGhError(error) {
+  const text = [
+    error?.message,
+    Buffer.isBuffer(error?.stderr) ? error.stderr.toString('utf8') : error?.stderr,
+    Buffer.isBuffer(error?.stdout) ? error.stdout.toString('utf8') : error?.stdout,
+    error?.code,
+  ].filter(Boolean).join('\n');
+  if (!text) return false;
+  if (/\bHTTP(?:\/(?:1\.[01]|2))?\s+4\d\d\b/i.test(text)) return false;
+  return (
+    /\bHTTP(?:\/(?:1\.[01]|2))?\s+5\d\d\b/i.test(text)
+    || /\b5\d\d\s+(?:Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)\b/i.test(text)
+    || /\bNo server is currently available to service your request\b/i.test(text)
+    || /\b(?:ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|EPIPE|ENOTFOUND|ENETUNREACH|EHOSTUNREACH)\b/.test(text)
+    || /\b(?:connection reset by peer|connection refused|connection timed out|socket hang up|TLS handshake timeout|i\/o timeout|context deadline exceeded|Client\.Timeout exceeded|temporary failure in name resolution|broken pipe|unexpected EOF)\b/i.test(text)
+    || /\bhttp2:\s*(?:client connection lost|server sent GOAWAY)\b/i.test(text)
+    || /(?:^|:\s+)EOF(?:\s|$)/m.test(text)
+    || /\b(?:read|write|dial)\s+tcp\b/i.test(text)
+  );
 }
 
 export async function verifyPublicDownloads(assets, baseUrl, {
@@ -134,9 +161,18 @@ export async function verifyPublicDownloads(assets, baseUrl, {
 
 // Read every asset page; never treat a truncated list or a metadata digest as
 // verification of the bytes that will become immutable.
-async function strictRelease(gh, token, repository, tag, assets, { complete = false, releaseId, sleep = defaultSleep } = {}) {
-  const release = JSON.parse(gh(['release', 'view', tag, '--repo', repository,
-    '--json', 'apiUrl,isDraft,url,tagName'], { token }));
+async function strictRelease(gh, token, repository, tag, assets, {
+  complete = false,
+  releaseId,
+  sleep = defaultSleep,
+  retries = 3,
+} = {}) {
+  const callGh = (args, options = {}) => withRetries(
+    () => gh(args, { token, ...options }),
+    { sleep, retries, shouldRetry: isTransientGhError },
+  );
+  const release = JSON.parse(await callGh(['release', 'view', tag, '--repo', repository,
+    '--json', 'apiUrl,isDraft,url,tagName']));
   const prefix = `https://api.github.com/repos/${repository}/releases/`;
   const id = typeof release.apiUrl === 'string' && release.apiUrl.startsWith(prefix)
     ? release.apiUrl.slice(prefix.length) : '';
@@ -147,8 +183,8 @@ async function strictRelease(gh, token, repository, tag, assets, { complete = fa
       || (releaseId !== undefined && release.databaseId !== releaseId)) {
     throw new Error('Invalid or changed release identity.');
   }
-  const pages = JSON.parse(gh(['api', `repos/${repository}/releases/${release.databaseId}/assets`,
-    '--paginate', '--slurp'], { token }));
+  const pages = JSON.parse(await callGh(['api', `repos/${repository}/releases/${release.databaseId}/assets`,
+    '--paginate', '--slurp']));
   if (!Array.isArray(pages) || !pages.length || !pages.every(Array.isArray)) {
     throw new Error('Invalid release asset list.');
   }
@@ -161,9 +197,9 @@ async function strictRelease(gh, token, repository, tag, assets, { complete = fa
     if (remote.state !== 'uploaded' || !Number.isSafeInteger(remote.id) || remote.id <= 0) {
       throw new Error(`Incomplete release asset: ${remote.name}`);
     }
-    // Only the download is retried; a SHA-256 mismatch below fails at once.
-    const bytes = await withRetries(() => gh(['api', `repos/${repository}/releases/assets/${remote.id}`,
-      '-H', 'Accept: application/octet-stream'], { token, encoding: null }), { sleep });
+    // Only transient API/connection failures are retried; a SHA-256 mismatch below fails at once.
+    const bytes = await callGh(['api', `repos/${repository}/releases/assets/${remote.id}`,
+      '-H', 'Accept: application/octet-stream'], { encoding: null });
     if (!Buffer.isBuffer(bytes) || createHash('sha256').update(bytes).digest('hex') !== local.sha256) {
       throw new Error(`SHA-256 mismatch for existing asset: ${remote.name}`);
     }
@@ -185,6 +221,7 @@ export async function publishDraftRelease({
   gh = defaultGh,
   fetchImpl = fetch,
   sleep = defaultSleep,
+  retries = 3,
   downloadBaseUrl,
   githubOutputPath = process.env.GITHUB_OUTPUT,
 } = {}) {
@@ -195,6 +232,11 @@ export async function publishDraftRelease({
   if (typeof token !== 'string' || !token.trim()) {
     throw new Error('A GitHub token with contents:write permission is required.');
   }
+
+  const callGh = (args, options = {}) => withRetries(
+    () => gh(args, { token, ...options }),
+    { sleep, retries, shouldRetry: isTransientGhError },
+  );
 
   const assets = resolveAssets(assetsInput, cwd);
 
@@ -209,25 +251,39 @@ export async function publishDraftRelease({
 
   const strict = assetPolicy === 'strict';
   const before = strict
-    ? await strictRelease(gh, token, repository, tag, assets, { sleep })
-    : JSON.parse(gh(['release', 'view', tag, '--repo', repository, '--json', 'isDraft,url'], { token }));
+    ? await strictRelease(gh, token, repository, tag, assets, { sleep, retries })
+    : JSON.parse(await callGh(['release', 'view', tag, '--repo', repository, '--json', 'isDraft,url']));
   const alreadyPublished = strict && before.isDraft === false;
   if (!alreadyPublished) {
     if (before?.isDraft !== true) {
       throw new Error(`Expected an unpublished draft release for ${tag}; refusing to modify a non-draft release.`);
     }
-    const toUpload = strict ? before.missing : assets;
-    if (toUpload.length) {
-      gh(['release', 'upload', tag, ...toUpload.map(asset => asset.path), '--repo', repository,
-        ...(strict ? [] : ['--clobber'])], { token });
+    if (strict) {
+      let remaining = before.missing;
+      let uploadAttempt = 0;
+      await withRetries(async () => {
+        uploadAttempt += 1;
+        if (uploadAttempt > 1) {
+          const refreshed = await strictRelease(gh, token, repository, tag, assets,
+            { releaseId: before.databaseId, sleep, retries });
+          if (!refreshed.isDraft) throw new Error('Release changed before publication; refusing to upload.');
+          remaining = refreshed.missing;
+        }
+        if (remaining.length) {
+          gh(['release', 'upload', tag, ...remaining.map(asset => asset.path), '--repo', repository], { token });
+        }
+      }, { sleep, retries, shouldRetry: isTransientGhError });
+    } else if (assets.length) {
+      await callGh(['release', 'upload', tag, ...assets.map(asset => asset.path), '--repo', repository, '--clobber']);
     }
   }
 
   const editArgs = ['release', 'edit', tag, '--repo', repository, '--draft=false'];
   let tempDir = null;
+  let publishedDuringEditRetry = null;
   try {
     if (!alreadyPublished && appendNotes) {
-      const currentBody = gh(['release', 'view', tag, '--repo', repository, '--json', 'body', '--jq', '.body'], { token }).trimEnd();
+      const currentBody = (await callGh(['release', 'view', tag, '--repo', repository, '--json', 'body', '--jq', '.body'])).trimEnd();
       const combined = currentBody ? `${currentBody}\n\n${appendNotes}\n` : `${appendNotes}\n`;
       tempDir = mkdtempSync(join(tmpdir(), 'publish-draft-release-'));
       const notesFile = join(tempDir, 'notes.md');
@@ -237,25 +293,47 @@ export async function publishDraftRelease({
     if (!alreadyPublished) {
       if (strict) {
         const ready = await strictRelease(gh, token, repository, tag, assets,
-          { complete: true, releaseId: before.databaseId, sleep });
+          { complete: true, releaseId: before.databaseId, sleep, retries });
         if (!ready.isDraft) throw new Error('Release changed before publication; refusing to edit.');
       }
-      gh(editArgs, { token });
+      let editAttempt = 0;
+      await withRetries(async () => {
+        editAttempt += 1;
+        if (editAttempt > 1) {
+          if (strict) {
+            const current = await strictRelease(gh, token, repository, tag, assets,
+              { complete: true, releaseId: before.databaseId, sleep, retries });
+            if (!current.isDraft) {
+              publishedDuringEditRetry = current;
+              return;
+            }
+          } else {
+            const current = JSON.parse(await callGh(
+              ['release', 'view', tag, '--repo', repository, '--json', 'isDraft,url'],
+            ));
+            if (current?.isDraft === false && typeof current?.url === 'string' && current.url) {
+              publishedDuringEditRetry = current;
+              return;
+            }
+          }
+        }
+        gh(editArgs, { token });
+      }, { sleep, retries, shouldRetry: isTransientGhError });
     }
   } finally {
     if (tempDir) rmSync(tempDir, { recursive: true, force: true });
   }
 
-  const after = alreadyPublished ? before : strict
-    ? await strictRelease(gh, token, repository, tag, assets, { complete: true, releaseId: before.databaseId, sleep })
-    : JSON.parse(gh(['release', 'view', tag, '--repo', repository, '--json', 'isDraft,url'], { token }));
+  const after = alreadyPublished ? before : publishedDuringEditRetry ?? (strict
+    ? await strictRelease(gh, token, repository, tag, assets, { complete: true, releaseId: before.databaseId, sleep, retries })
+    : JSON.parse(await callGh(['release', 'view', tag, '--repo', repository, '--json', 'isDraft,url'])));
   if (after?.isDraft !== false || typeof after?.url !== 'string' || !after.url) {
     throw new Error(`Release ${tag} did not transition to a published release.`);
   }
 
   if (shouldVerify) {
     const baseUrl = downloadBaseUrl ?? `https://github.com/${repository}/releases/download/${tag}`;
-    await verifyPublicDownloads(assets, baseUrl, { fetchImpl, sleep });
+    await verifyPublicDownloads(assets, baseUrl, { fetchImpl, sleep, retries });
   }
 
   if (githubOutputPath) {
