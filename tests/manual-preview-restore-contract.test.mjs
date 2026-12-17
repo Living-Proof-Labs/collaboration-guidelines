@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Verify manual preview upload, full release-bundle naming, and v2.4.1 restore contracts.
+// Verify manual preview upload, full release-bundle naming, and v2.4.2 restore contracts.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -20,7 +20,7 @@ test("manual-build archives and uploads pr-preview-site on pull requests", () =>
   assert.match(manualBuild, /path:\s*\$\{\{\s*runner\.temp\s*\}\}\/pr-preview\.tar/);
 });
 
-test("deploy-manual uploads full release-bundle name, 90-day retention, and v2.4.1 publisher", () => {
+test("deploy-manual uploads full release-bundle name, 90-day retention, and v2.4.2 publisher", () => {
   const deployManual = readWorkflow("deploy-manual.yml");
   const expectedName =
     "github-pages-${{ env.RELEASE_TAG }}-${{ env.SOURCE }}-${{ env.PLAN_RUN }}-${{ github.run_attempt }}";
@@ -28,13 +28,13 @@ test("deploy-manual uploads full release-bundle name, 90-day retention, and v2.4
   assert.match(deployManual, /retention-days:\s*90/);
   assert.match(
     deployManual,
-    /Living-Proof-Labs\/living-proof-labs\.github\.io\/\.github\/actions\/publish-pr-previews@e242d29088af7929955361d6ac57ba33aa2de589 # v2\.4\.1/,
+    /Living-Proof-Labs\/living-proof-labs\.github\.io\/\.github\/actions\/publish-pr-previews@28e3b26caf4690e05a90e909455437ac64a7778e # v2\.4\.2/,
   );
   assert.match(deployManual, /preview-workflow:\s*manual\.yml/);
   assert.match(deployManual, /steps\.assemble\.outputs\.published == 'true'/);
 });
 
-test("manual-previews uses v2.4.1, fork-PR guard, allow-missing-release-bundle, and published gate", () => {
+test("manual-previews uses v2.4.2, fork-PR guard, allow-missing-release-bundle, and published gate", () => {
   const previews = readWorkflow("manual-previews.yml");
   const jobMatch = previews.match(/^  publish-previews:\r?\n([\s\S]*?)^    steps:\s*$/m);
   assert.ok(jobMatch);
@@ -48,11 +48,11 @@ test("manual-previews uses v2.4.1, fork-PR guard, allow-missing-release-bundle, 
   );
   assert.match(
     previews,
-    /resolve-latest-release@e242d29088af7929955361d6ac57ba33aa2de589 # v2\.4\.1/,
+    /resolve-latest-release@28e3b26caf4690e05a90e909455437ac64a7778e # v2\.4\.2/,
   );
   assert.match(
     previews,
-    /publish-pr-previews@e242d29088af7929955361d6ac57ba33aa2de589 # v2\.4\.1/,
+    /publish-pr-previews@28e3b26caf4690e05a90e909455437ac64a7778e # v2\.4\.2/,
   );
   assert.match(previews, /preview-workflow:\s*manual\.yml/);
   assert.match(previews, /release-workflow:\s*release\.yml/);
