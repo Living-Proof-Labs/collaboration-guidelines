@@ -13,7 +13,7 @@ tasks:
   test:
     desc: Test release policy, engine, contracts, and docs deploy authentication
     cmds:
-      - node --test tests/pip-compile-header.test.mjs tests/retired-settings-references.test.mjs tests/guidelines-pins.test.mjs tests/docs-brand-lock.test.mjs tests/docs-brand-check.test.mjs tools/docs-brand/test.mjs tests/action-sha-pins.test.mjs tests/guidelines-self-pin-review.test.mjs tests/deploy-freshness-auth.test.mjs tests/gemini-setup.test.mjs tests/tooling-image.test.mjs tests/doc-links-and-depth.test.mjs tests/manual-release-tag.test.mjs tests/apache-only-license.test.mjs tests/routine-check-blockers.test.mjs tests/team-decisions.test.mjs tests/verification-gate.test.mjs tests/publish-draft-release.test.mjs tests/host-apt-resilience.test.mjs tests/manual-preview-standard.test.mjs tests/manual-preview-restore-contract.test.mjs tests/release-boundary.test.mjs
+      - node --test tests/pip-compile-header.test.mjs tests/retired-settings-references.test.mjs tests/guidelines-pins.test.mjs tests/docs-brand-lock.test.mjs tests/docs-brand-check.test.mjs tools/docs-brand/test.mjs tests/action-sha-pins.test.mjs tests/guidelines-self-pin-review.test.mjs tests/deploy-freshness-auth.test.mjs tests/gemini-setup.test.mjs tests/doc-links-and-depth.test.mjs tests/manual-release-tag.test.mjs tests/apache-only-license.test.mjs tests/routine-check-blockers.test.mjs tests/team-decisions.test.mjs tests/verification-gate.test.mjs tests/publish-draft-release.test.mjs tests/host-apt-resilience.test.mjs tests/manual-preview-standard.test.mjs tests/manual-preview-restore-contract.test.mjs tests/release-boundary.test.mjs
   verify:
     desc: Run checks and tests
     cmds:
@@ -31,12 +31,8 @@ tasks:
     desc: Test an isolated common host against the existing authorized Docker daemon
     cmds:
       - bash tools/host/integration.sh
-  container:build:
-    desc: Build this repository's tooling container
-    cmds:
-      - bash tools/host/build.sh tooling
   container:test:
-    desc: Run checks and individual tests inside the tooling container
+    desc: Run checks and individual tests inside the shared browser-development container
     cmds:
       - bash tools/host/container-test.sh
   host:consumer:
@@ -55,11 +51,11 @@ tasks:
     desc: Run a credential-free, no-write local extraction dry run
     cmds:
       - bash tools/renovate/run.sh extract
-  manual:build:
-    desc: Build the repository manual tooling image
+  manual:setup:
+    desc: Install locked Python dependencies for building and browser-testing the manual
     cmds:
-      - bash tools/manual/container.sh build
+      - uv pip sync --system --require-hashes tools/manual/requirements.lock
   manual:verify:
-    desc: Generate and browser-test the repository manual in its tooling container
+    desc: Generate and browser-test the repository manual
     cmds:
-      - bash tools/manual/container.sh verify
+      - bash tools/manual/verify.sh

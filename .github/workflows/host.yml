@@ -32,10 +32,7 @@ jobs:
         run: task host:build
       - if: ${{ !cancelled() && steps.host_build.outcome == 'success' }}
         run: task host:test
-      - id: tooling_build
-        if: ${{ !cancelled() }}
-        run: task container:build
-      - if: ${{ !cancelled() && steps.tooling_build.outcome == 'success' }}
+      - if: ${{ !cancelled() }}
         run: task container:test
       - if: ${{ !cancelled() }}
         run: task host:consumer

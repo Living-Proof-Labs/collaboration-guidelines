@@ -11,29 +11,26 @@ The organization vision/directory stays at
 
 ## Preview and validation
 
-The host needs Docker and Task 3.54.0. Run:
+Inside the pinned `browser-development` image (or a prepared Python 3.12, `uv`,
+Playwright, and Task 3.54.0 environment), install the locked Python dependencies,
+stage the released stylesheet, and run verification:
 
 ```sh
-task manual:build
+task manual:setup
+export MANUAL_BRAND_SHA256="$(python tools/manual/brand.py)"
 task manual:verify
 python3 -m http.server --directory artifacts/manual/html 8000
 ```
 
-The pinned tooling container generates HTML and runs document and Chromium browser
-checks without network access. `artifacts/manual/html/index.html` is the preview;
+Verification generates HTML and runs document and Chromium browser checks
+without network access. `artifacts/manual/html/index.html` is the preview;
 `artifacts/manual/tests.xml` records individual checks. Review downloads retain
 14 days. The durable [published manual](https://docs.livingprooflabs.com/collaboration-guidelines/)
 is separate from these temporary review downloads.
 
-Verification rebuilds the source snapshot using cached dependency layers and
-embeds its identity in the image. Prior local manual output is retained in a
-separate `artifacts/manual-previous.*` directory; failed generation cannot silently
-reuse it as the current manual. Hosted review downloads include only current output.
-
-In an already prepared environment with the locked Python tools and Task, run
-`export MANUAL_BRAND_SHA256="$(python tools/manual/brand.py)"` to stage the
-released stylesheet, then `bash tools/manual/verify.sh` to render and test
-offline. The container uses the same script and project sources.
+Prior local manual output is retained in a separate `artifacts/manual-previous.*`
+directory; failed generation cannot silently reuse it as the current manual.
+Hosted review downloads include only current output.
 
 The generated Task reference comes from native `task --list --json` and
 `task --summary`; it does not execute task bodies. Only this repository's reviewed
@@ -89,8 +86,8 @@ to public issues.
 [Pull requests produce read-only previews](documentation-recipe.md#pull-request-manual-preview),
 published under `pr/<number>/` beside main for open same-repository pull requests.
 The normal release workflow can
-publish the versioned manual only after its matching immutable release and tooling
-evidence exist. See [manual delivery and retry](releases.md#deliver-this-repositorys-manual)
+publish the versioned manual only after its matching immutable release exists.
+See [manual delivery and retry](releases.md#deliver-this-repositorys-manual)
 for the two separate workflows. Inside the deployment lock, a read-only
 `gh api` check with `GH_TOKEN` confirms that the tag still points to current main.
 An anonymous check can hit the shared rate limit and leave the previous release
