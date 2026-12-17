@@ -91,7 +91,7 @@ test('tooling recovery stays in release.yml and only the docs workflow exposes e
   assert.deepEqual(deploy.permissions, expectedScopes);
   assert.equal(deploy.environment.name, 'github-pages');
   assert.match(deploy.steps.at(-2).run, /git\/ref\/heads\/main/);
-  assert.match(deploy.steps.at(-1).uses, /^actions\/deploy-pages@/);
+  assert.match(deploy.steps.at(-1).uses, /^Living-Proof-Labs\/living-proof-labs\.github\.io\/\.github\/actions\/deploy-pages@/);
 });
 
 const command = (cwd, name, args) => execFileSync(name, args, { cwd, encoding: 'utf8' }).trim();
