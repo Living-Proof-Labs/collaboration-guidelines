@@ -16,7 +16,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/living-proof-labs/collaboration-guidelines/tooling:v10.0.32@sha256:584de5cd6f6e3d5b1cf33f4fba55c5aaa77930bb158addc9454bb7113d528229
+      image: ghcr.io/living-proof-labs/collaboration-guidelines/tooling:v10.0.33@sha256:fe84bc624a4505d5b6b469187b15e9e4d4b3217274b2d9a96cc4de31bca179a6
     permissions:
       contents: read
     outputs:
