@@ -32,14 +32,13 @@ and plugin traffic through a local credential-injecting proxy.
   repositories.
 - **Observed simulation and rendering limits:**
   - **No Docker daemon:** Containerized `task verify` wrappers, release-image
-    builds, and `livingproof-verification` devcontainer runs cannot execute
+    builds, and verification devcontainers cannot execute
     here.
   - **No `libosmesa6`:** `libEGL.so.1` is installed on the virtual machine (so
     `MUJOCO_GL=egl` tests pass), but `libosmesa6` is absent and cannot be
     installed without root. Any command that imports `mujoco` with
     `MUJOCO_GL=osmesa` (such as `livingproof-sim-mujoco`
-    `tests/test_world_parity.py` or `livingproof-verification`
-    `livingproof capability verify run`) fails with
+    `tests/test_world_parity.py`) fails with
     `AttributeError: 'NoneType' object has no attribute 'glGetError'` and must
     be reported as blocked rather than worked around.
   - **Direct `uv` release-wheel `HEAD` limit:** When a lockfile references a

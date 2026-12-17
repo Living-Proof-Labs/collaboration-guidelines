@@ -57,17 +57,13 @@ upstream merge or release directly affects customers, verify that boundary
 there too. Use the existing required checks and release protections; don't
 repeat the whole downstream suite for every upstream patch.
 
-For robot reports, the pin change can land in
-[livingproof-verification](https://github.com/Living-Proof-Labs/livingproof-verification).
-Renovate or a developer opens the adoption PR against an existing release.
-
-For example, a verifier release reaches the robot reports when a pull request
-in livingproof-verification moves the verifier pin to that released tag. The
-pull request run stores the report as a GitHub Actions artifact. After the pull
-request merges, the report is published on GitHub Pages. Each component repo
-(evaluators, reporter, verifier, Action) may publish reports from mock or
-fixture runs that demonstrate its own part, clearly labelled as demo data.
-Robot repos' reports remain real runs only.
+For robot reports, update the pin in the maintained repository that runs and
+publishes those reports. Renovate or a developer opens an adoption PR against
+an existing release. Its verification run stores a report as a GitHub Actions
+artifact; the publishing workflow decides when to deploy to GitHub Pages.
+Component repositories may publish reports from mock or fixture runs that
+demonstrate their own part, clearly labelled as demo data. Robot repositories'
+reports remain real runs only.
 
 Aaron loosened the demo report rule and set the pull request artifact rule on
 2026-11-30: each repo has a purpose to show its results, and mocks avoid
@@ -78,8 +74,8 @@ Those component repositories cut releases with the shared
 in `release-action`. Every commit uses a type from the [Policy](#policy)
 list, because the release is cut from the commits.
 
-Aaron set this rule on 2026-11-13. The design discussion is
-[livingproof-verification issue 40](https://github.com/Living-Proof-Labs/livingproof-verification/issues/40).
+Aaron set this rule on 2026-11-13. The historical design discussion is
+[archived verification issue 40](https://github.com/Living-Proof-Labs/livingproof-verification/issues/40).
 
 ## Call after verification
 
