@@ -35,6 +35,8 @@ jobs:
       contents: read
     uses: Living-Proof-Labs/release-action/.github/workflows/semantic-release-candidate.yml@v1.5.0
   release-candidate-contract:
+    # Lightweight output/regex check with no checkout; runs on the host runner so
+    # it stays independent of tooling container availability.
     if: always() && github.event_name == 'pull_request' && github.base_ref == 'main'
     needs: release-candidate
     permissions: {}
@@ -93,7 +95,8 @@ jobs:
             "$CANDIDATE_VERSION" "$CANDIDATE_TAG" "$CANDIDATE_COMMIT" "$SEMVER_VERSION"
   verification-gate:
     name: Repository verification gate
-    # Always runs, so a failed or cancelled job still reports this required check.
+    # Always runs on the host runner (no container pull or checkout) so a failed
+    # or cancelled job—including container setup failure—still reports this check.
     # Only the skips listed per event in ALLOWED_SKIPS pass; every other job must succeed.
     # Adding a verification job to this workflow requires adding it to `needs` here.
     if: always()

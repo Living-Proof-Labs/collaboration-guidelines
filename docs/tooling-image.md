@@ -36,10 +36,10 @@ multiarchitecture index digest, with Renovate maintaining those references. The
 change only those self-tooling container pins, preventing an infinite release
 loop. Docker-building and Docker-host checks (`tooling-image`, `shared-host`,
 and `renovate`) remain on Docker-capable hosts because they build or invoke
-container images; moving their upstream base images to cached GHCR copies and
-moving the manual build to `browser-development` are tracked in
-[issue #276][issue-276]. Later releases still build from the `Dockerfile`, not
-from the prior tooling image.
+container images; moving their upstream base images to cached GitHub Container
+Registry copies and moving the manual build to `browser-development` are
+tracked in [issue #276][issue-276]. Later releases still build from the
+`Dockerfile`, not from the prior tooling image.
 
 [issue-47]: https://github.com/Living-Proof-Labs/collaboration-guidelines/issues/47
 [issue-276]: https://github.com/Living-Proof-Labs/collaboration-guidelines/issues/276

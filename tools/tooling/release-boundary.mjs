@@ -24,6 +24,10 @@ function git(args, cwd) {
   return execFileSync("git", args, { cwd, encoding: "utf8" }).trimEnd();
 }
 
+function gitShow(revSpec, cwd) {
+  return execFileSync("git", ["show", revSpec], { cwd, encoding: "utf8" });
+}
+
 export function pinOnly(before, after) {
   const oldLines = before.split("\n");
   const newLines = after.split("\n");
@@ -68,8 +72,8 @@ export function classify({ head = "HEAD", cwd = process.cwd() } = {}) {
         return result;
       }
       for (const path of paths) {
-        const before = git(["show", `${parent}:${path}`], cwd);
-        const after = git(["show", `${commit}:${path}`], cwd);
+        const before = gitShow(`${parent}:${path}`, cwd);
+        const after = gitShow(`${commit}:${path}`, cwd);
         if (!pinOnly(before, after)) {
           result.reason = `Changes in ${path} extend beyond the self-tooling container image pin.`;
           return result;

@@ -262,7 +262,7 @@ test('deploy-manual takes the sealed attempt from manual-build, not the current 
 const hasPython = spawnSync('python3', ['--version'], { encoding: 'utf8' }).status === 0;
 
 test('delivery.py accepts a manual sealed at attempt 1 when the job is on attempt 2', {
-  skip: hasPython ? false : 'python3 is not installed in the tooling image; the host verify job runs this',
+  skip: hasPython ? false : 'python3 is not installed in the tooling image; tests/manual/test_manual.py runs this',
 }, () => {
   const sandbox = mkdtempSync(join(tmpdir(), 'guidelines-sealed-attempt-'));
   try {

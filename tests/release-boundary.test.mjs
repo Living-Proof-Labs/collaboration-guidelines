@@ -119,6 +119,16 @@ test("any non-pin edit or extra file triggers normal release handling", (t) => {
   const dir2 = makeRepo(t);
   commitChange(dir2, "docs/update", { "README.md": "updated\n" }, "docs: update");
   assert.equal(classify({ cwd: dir2 }).release_needed, true);
+
+  const dir3 = makeRepo(t);
+  const verify3 = readFileSync(join(dir3, ".github/workflows/verify.yml"), "utf8");
+  commitChange(
+    dir3,
+    "renovate/pin-plus-eof",
+    { ".github/workflows/verify.yml": verify3.replace(PIN_A, PIN_B) + "\n" },
+    "chore: trailing newline",
+  );
+  assert.equal(classify({ cwd: dir3 }).release_needed, true);
 });
 
 test("pin bump followed by a real commit releases all unreleased changes", (t) => {
