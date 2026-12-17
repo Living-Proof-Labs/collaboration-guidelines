@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { publishDraftRelease, resolveAssets } from '../.github/actions/publish-draft-release/publish.mjs';
+import { isTransientGhError, publishDraftRelease, resolveAssets } from '../.github/actions/publish-draft-release/publish.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
@@ -513,3 +513,402 @@ for (const defect of ['public-url', 'release-id', 'tag']) {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 }
+
+test('isTransientGhError matches 5xx and connection errors and rejects 4xx and non-transient errors', () => {
+  for (const err of [
+    new Error('Command failed: gh release edit v2.2.0 --draft=false\nHTTP 503: No server is currently available to service your request'),
+    Object.assign(new Error('Command failed'), { stderr: Buffer.from('HTTP 502: Bad Gateway\n') }),
+    new Error('HTTP 500: Internal Server Error'),
+    new Error('HTTP 504: Gateway Timeout'),
+    new Error('HTTP/2 503'),
+    new Error('read tcp 10.0.0.1:12345->140.82.114.6:443: connection reset by peer'),
+    new Error('dial tcp 140.82.114.6:443: i/o timeout'),
+    Object.assign(new Error('socket failed'), { code: 'ECONNRESET' }),
+    new Error('TLS handshake timeout'),
+    new Error('Post "https://api.github.com/graphql": EOF'),
+    new Error('context deadline exceeded (Client.Timeout exceeded while awaiting headers)'),
+    new Error('http2: server sent GOAWAY and closed the connection'),
+  ]) {
+    assert.equal(isTransientGhError(err), true, `Expected transient: ${err.message}`);
+  }
+
+  for (const err of [
+    new Error('Command failed: gh release edit\nHTTP 403: Resource not accessible by integration'),
+    new Error('HTTP 404: Not Found'),
+    new Error('HTTP 422: Validation Failed'),
+    new Error('HTTP 429: Too Many Requests'),
+    Object.assign(new Error('Command failed'), { stderr: Buffer.from('HTTP 401: Bad credentials') }),
+    new Error('release not found'),
+    new Error(''),
+    null,
+  ]) {
+    assert.equal(isTransientGhError(err), false, `Expected non-transient: ${err?.message}`);
+  }
+});
+
+test('publishDraftRelease retries transient 503 on gh release edit --draft=false and verifies publication', async () => {
+  const dir = makeFixtureDir();
+  const output = join(dir, 'output');
+  const sleeps = [];
+  const calls = [];
+  let published = false;
+  let editAttempts = 0;
+
+  try {
+    const result = await publishDraftRelease({
+      tag: 'v1.0.0',
+      assetsInput: 'dist/SHA256SUMS',
+      repository: 'Living-Proof-Labs/example',
+      token: 'tok',
+      verifyDownload: 'false',
+      cwd: dir,
+      githubOutputPath: output,
+      sleep: async ms => { sleeps.push(ms); },
+      gh(args) {
+        calls.push(args);
+        if (args[1] === 'view') {
+          return JSON.stringify({
+            isDraft: !published,
+            url: 'https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0',
+          });
+        }
+        if (args[1] === 'upload') return '';
+        if (args[1] === 'edit') {
+          editAttempts += 1;
+          if (editAttempts < 3) {
+            throw new Error('HTTP 503: No server is currently available to service your request');
+          }
+          published = true;
+          return '';
+        }
+        throw new Error(`Unexpected gh call: ${args.join(' ')}`);
+      },
+    });
+
+    assert.equal(editAttempts, 3);
+    assert.deepEqual(sleeps, [1000, 2000]);
+    assert.equal(result.releaseUrl, 'https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0');
+    assert.equal(readFileSync(output, 'utf8'), 'release-url=https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0\n');
+    assert.deepEqual(calls.map(c => c[1]), ['view', 'upload', 'edit', 'view', 'edit', 'view', 'edit', 'view']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('publishDraftRelease stops retrying gh release edit after bounded 5xx failures without writing output', async () => {
+  const dir = makeFixtureDir();
+  const output = join(dir, 'output');
+  const sleeps = [];
+  let editAttempts = 0;
+
+  try {
+    await assert.rejects(
+      () => publishDraftRelease({
+        tag: 'v1.0.0',
+        assetsInput: 'dist/SHA256SUMS',
+        repository: 'Living-Proof-Labs/example',
+        token: 'tok',
+        verifyDownload: 'false',
+        cwd: dir,
+        githubOutputPath: output,
+        sleep: async ms => { sleeps.push(ms); },
+        gh(args) {
+          if (args[1] === 'view') {
+            return JSON.stringify({ isDraft: true, url: 'https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0' });
+          }
+          if (args[1] === 'upload') return '';
+          if (args[1] === 'edit') {
+            editAttempts += 1;
+            throw new Error('HTTP 503: No server is currently available to service your request');
+          }
+          throw new Error(`Unexpected gh call: ${args.join(' ')}`);
+        },
+      }),
+      /HTTP 503/,
+    );
+    assert.equal(editAttempts, 3);
+    assert.deepEqual(sleeps, [1000, 2000]);
+    const { existsSync } = await import('node:fs');
+    assert.ok(!existsSync(output));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('publishDraftRelease fails immediately on 4xx errors without retrying', async () => {
+  const dir = makeFixtureDir();
+  const sleeps = [];
+  let editAttempts = 0;
+
+  try {
+    await assert.rejects(
+      () => publishDraftRelease({
+        tag: 'v1.0.0',
+        assetsInput: 'dist/SHA256SUMS',
+        repository: 'Living-Proof-Labs/example',
+        token: 'tok',
+        verifyDownload: 'false',
+        cwd: dir,
+        sleep: async ms => { sleeps.push(ms); },
+        gh(args) {
+          if (args[1] === 'view') {
+            return JSON.stringify({ isDraft: true, url: 'https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0' });
+          }
+          if (args[1] === 'upload') return '';
+          if (args[1] === 'edit') {
+            editAttempts += 1;
+            throw new Error('HTTP 403: Resource not accessible by integration');
+          }
+          throw new Error(`Unexpected gh call: ${args.join(' ')}`);
+        },
+      }),
+      /HTTP 403/,
+    );
+    assert.equal(editAttempts, 1);
+    assert.deepEqual(sleeps, []);
+
+    let viewAttempts = 0;
+    await assert.rejects(
+      () => publishDraftRelease({
+        tag: 'v1.0.0',
+        assetsInput: 'dist/SHA256SUMS',
+        repository: 'Living-Proof-Labs/example',
+        token: 'tok',
+        verifyDownload: 'false',
+        cwd: dir,
+        sleep: async ms => { sleeps.push(ms); },
+        gh() {
+          viewAttempts += 1;
+          throw new Error('HTTP 404: Not Found');
+        },
+      }),
+      /HTTP 404/,
+    );
+    assert.equal(viewAttempts, 1);
+    assert.deepEqual(sleeps, []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('publishDraftRelease retries transient 5xx/connection errors on view, upload, notes lookup, and post-edit re-check', async () => {
+  const dir = makeFixtureDir();
+  writeFileSync(join(dir, 'extra.md'), 'Extra notes.\n');
+  const sleeps = [];
+  let published = false;
+  const counts = { beforeView: 0, upload: 0, notesView: 0, afterView: 0 };
+
+  try {
+    const result = await publishDraftRelease({
+      tag: 'v1.0.0',
+      assetsInput: 'dist/SHA256SUMS',
+      repository: 'Living-Proof-Labs/example',
+      token: 'tok',
+      notesAppendFile: 'extra.md',
+      verifyDownload: 'false',
+      cwd: dir,
+      sleep: async ms => { sleeps.push(ms); },
+      gh(args) {
+        if (args[1] === 'view' && args.includes('--jq')) {
+          counts.notesView += 1;
+          if (counts.notesView === 1) throw new Error('HTTP 502: Bad Gateway');
+          return 'Initial notes\n';
+        }
+        if (args[1] === 'view' && !published) {
+          counts.beforeView += 1;
+          if (counts.beforeView === 1) throw new Error('dial tcp: i/o timeout');
+          return JSON.stringify({ isDraft: true, url: 'https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0' });
+        }
+        if (args[1] === 'upload') {
+          counts.upload += 1;
+          if (counts.upload === 1) throw new Error('HTTP 500: Internal Server Error');
+          return '';
+        }
+        if (args[1] === 'edit') {
+          published = true;
+          return '';
+        }
+        if (args[1] === 'view' && published) {
+          counts.afterView += 1;
+          if (counts.afterView === 1) throw new Error('HTTP 504: Gateway Timeout');
+          return JSON.stringify({ isDraft: false, url: 'https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0' });
+        }
+        throw new Error(`Unexpected gh call: ${args.join(' ')}`);
+      },
+    });
+
+    assert.equal(result.releaseUrl, 'https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0');
+    assert.deepEqual(counts, { beforeView: 2, upload: 2, notesView: 2, afterView: 2 });
+    assert.deepEqual(sleeps, [1000, 1000, 1000, 1000]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('actual CLI retries a transient 503 stderr failure from gh release edit --draft=false', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { chmodSync } = await import('node:fs');
+  const dir = makeFixtureDir();
+  try {
+    const ghPath = join(dir, 'gh');
+    writeFileSync(ghPath, `#!/usr/bin/env node
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+fs.appendFileSync('calls.jsonl', JSON.stringify(args)+'\\n');
+const published = fs.existsSync('published');
+if (args[0] === 'release' && args[1] === 'view') {
+  console.log(JSON.stringify({isDraft:!published,url:'https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0'}));
+} else if (args[0] === 'release' && args[1] === 'upload') {
+  process.exit(0);
+} else if (args[0] === 'release' && args[1] === 'edit' && args.includes('--draft=false')) {
+  if (!fs.existsSync('edit_failed_once')) {
+    fs.writeFileSync('edit_failed_once', '1');
+    console.error('HTTP 503: No server is currently available to service your request');
+    process.exit(1);
+  }
+  fs.writeFileSync('published', 'yes');
+} else { throw new Error('Unexpected command: '+args); }
+`);
+    chmodSync(ghPath, 0o755);
+    execFileSync(process.execPath, [join(ROOT, '.github/actions/publish-draft-release/publish.mjs')], {
+      cwd: dir,
+      env: {
+        ...process.env,
+        PATH: `${dir}:${process.env.PATH}`,
+        GH_TOKEN: 'fixture-token',
+        PUBLISH_TAG: 'v1.0.0',
+        PUBLISH_REPOSITORY: 'Living-Proof-Labs/example',
+        PUBLISH_ASSETS: 'dist/SHA256SUMS',
+        PUBLISH_VERIFY_DOWNLOAD: 'false',
+        PUBLISH_NOTES_APPEND_FILE: '',
+        GITHUB_OUTPUT: join(dir, 'output'),
+      },
+    });
+    assert.equal(readFileSync(join(dir, 'output'), 'utf8'), 'release-url=https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0\n');
+    const calls = readFileSync(join(dir, 'calls.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+    assert.equal(calls.filter(args => args[1] === 'edit').length, 2);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('publishDraftRelease does not re-edit an already-published release when edit fails transiently after publishing', async () => {
+  const dir = makeFixtureDir();
+  const output = join(dir, 'output');
+  const sleeps = [];
+  let published = false;
+  let editCalls = 0;
+
+  try {
+    const result = await publishDraftRelease({
+      tag: 'v1.0.0',
+      assetsInput: 'dist/SHA256SUMS',
+      repository: 'Living-Proof-Labs/example',
+      token: 'tok',
+      verifyDownload: 'false',
+      cwd: dir,
+      githubOutputPath: output,
+      sleep: async ms => { sleeps.push(ms); },
+      gh(args) {
+        if (args[1] === 'view') {
+          return JSON.stringify({
+            isDraft: !published,
+            url: 'https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0',
+          });
+        }
+        if (args[1] === 'upload') return '';
+        if (args[1] === 'edit') {
+          editCalls += 1;
+          if (editCalls === 1) {
+            // Simulate GitHub publishing the release before returning a transient 503.
+            published = true;
+            throw new Error('HTTP 503: Service Unavailable');
+          }
+          throw new Error('HTTP 422: Release is immutable once published');
+        }
+        throw new Error(`Unexpected gh call: ${args.join(' ')}`);
+      },
+    });
+
+    assert.equal(editCalls, 1);
+    assert.deepEqual(sleeps, [1000]);
+    assert.equal(result.releaseUrl, 'https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0');
+    assert.equal(readFileSync(output, 'utf8'), 'release-url=https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0\n');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('strict refreshes missing assets on transient upload failure and skips re-edit if already published', async () => {
+  const dir = makeFixtureDir();
+  const sleeps = [];
+  let published = false;
+  let uploadCalls = 0;
+  let editCalls = 0;
+  let paginateFailures = 1;
+
+  try {
+    const store = strictFixture(dir, { names: ['SHA256SUMS'] });
+    const originalGh = store.gh;
+    const result = await publishDraftRelease(strictOptions(dir, store, {
+      sleep: async ms => { sleeps.push(ms); },
+      gh(args, options) {
+        if (args[0] === 'api' && args.includes('--paginate') && paginateFailures-- > 0) {
+          throw new Error('HTTP 502: Bad Gateway');
+        }
+        if (args[1] === 'upload') {
+          uploadCalls += 1;
+          if (uploadCalls === 1) {
+            // Simulate uploading one of the two remaining assets before a transient 503.
+            const firstPath = args[3];
+            const asset = { id: store.assets.length + 1, name: firstPath.split('/').at(-1), state: 'uploaded' };
+            store.assets.push(asset);
+            store.bytes.set(asset.id, readFileSync(firstPath));
+            throw new Error('HTTP 503: Service Unavailable');
+          }
+          // Retry must only upload the single remaining missing asset (never re-uploading existing ones).
+          const uploadedPaths = args.slice(3, args.indexOf('--repo'));
+          assert.equal(uploadedPaths.length, 1);
+          return originalGh(args, options);
+        }
+        if (args[1] === 'edit') {
+          editCalls += 1;
+          if (editCalls === 1) {
+            originalGh(args, options);
+            published = true;
+            throw new Error('HTTP 504: Gateway Timeout');
+          }
+          throw new Error('HTTP 422: Release is immutable once published');
+        }
+        const out = originalGh(args, options);
+        if (args[1] === 'view' && published) {
+          const parsed = JSON.parse(out);
+          parsed.isDraft = false;
+          return JSON.stringify(parsed);
+        }
+        return out;
+      },
+    }));
+
+    assert.equal(uploadCalls, 2);
+    assert.equal(editCalls, 1);
+    assert.deepEqual(sleeps, [1000, 1000, 1000]);
+    assert.equal(result.releaseUrl, 'https://github.com/Living-Proof-Labs/example/releases/tag/v1.0.0');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('strict fails immediately on 4xx during asset re-download without retrying', async () => {
+  const dir = makeFixtureDir();
+  const sleeps = [];
+  let assetCalls = 0;
+
+  try {
+    const store = strictFixture(dir);
+    const originalGh = store.gh;
+    await assert.rejects(
+      () => publishDraftRelease(strictOptions(dir, store, {
+        sleep: async ms => { sleeps.push(ms); },
+        gh(args, options) {
+          if (args[0] === 'api' && !args.includes('--paginate')) {
+            assetCalls += 1;
+            throw new Error('HTTP 403: Resource not accessible by integration');
+          }
+          return originalGh(args, options);
+        },
+      })),
+      /HTTP 403/,
+    );
+    assert.equal(assetCalls, 1);
+    assert.deepEqual(sleeps, []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+
