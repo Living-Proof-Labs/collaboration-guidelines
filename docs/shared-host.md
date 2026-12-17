@@ -40,7 +40,8 @@ task host:evidence
 The default host image remains Ubuntu 24.04. Set `HOST_DISTRO=debian13` for
 `task host:build` to test the same installer on the pinned Debian 13 base.
 The installer detects an existing host's distribution rather than using this
-image-build selection. Continuous integration builds and tests both variants.
+image-build selection. Continuous integration builds and tests both variants as
+an optional check outside the required verification gate.
 
 `host:check` checks tools, contacts the daemon, and executes a container.
 `host:test` checks the selected disposable host image, verifies configuration
@@ -65,10 +66,11 @@ own issues track adoption separately.
 Reports and package inventories are written under ignored `artifacts/`.
 `host:evidence` records the source commit, image identifiers, Docker server
 version, and GitHub run when applicable, without dumping configuration or secrets.
-[GitHub verification](../.github/workflows/host.yml) publishes individual cases,
-summary, and raw reports for 14 days, including after test failure. Restricted
-forks retain summaries and artifacts but cannot publish write-permission Checks.
-No historical trend service is implied.
+[GitHub verification](../.github/workflows/host.yml) runs outside the required
+gate (`continue-on-error: true` on the optional matrix job) and publishes
+individual cases, summary, and raw reports for 14 days, including after test
+failure. Restricted forks retain summaries and artifacts but cannot publish
+write-permission Checks. No historical trend service is implied.
 
 If a provider already supplies `SSL_CERT_FILE`, build/test commands reuse that
 existing certificate trust bundle. `HOST_BUILD_CA_FILE` takes precedence when an

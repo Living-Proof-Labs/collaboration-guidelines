@@ -6,6 +6,10 @@ permissions:
   contents: read
 jobs:
   host:
+    name: Optional shared-host installer test (${{ matrix.distro }})
+    # Clean-image installer verification may pull Ubuntu or Debian bases from Docker Hub;
+    # keep it non-blocking so upstream registry outages do not fail verify or releases.
+    continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:

@@ -6,9 +6,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const WORKFLOW = new URL("../.github/workflows/verify.yml", import.meta.url);
-const GATE_NEEDS = ["verify", "shared-host", "tooling-image", "release-candidate", "release-candidate-contract"];
-// Jobs that deliberately sit outside the gate: they run only after a merge to main.
-const OUTSIDE_GATE = [];
+const GATE_NEEDS = ["verify", "tooling-image", "release-candidate", "release-candidate-contract"];
+// Jobs that deliberately sit outside the gate: optional clean-image installer checks or post-merge only.
+const OUTSIDE_GATE = ["shared-host"];
 
 const text = () => readFileSync(WORKFLOW, "utf8");
 const jobs = (source) => [...source.split("\njobs:\n")[1].matchAll(/^ {2}([\w-]+):\s*$/gm)].map((m) => m[1]);
@@ -41,7 +41,15 @@ test("the gate needs every verification job", () => {
   const declared = gateBlock(source).match(/needs: \[([^\]]+)\]/)[1].split(",").map((s) => s.trim()).sort();
   assert.deepEqual(declared, [...GATE_NEEDS].sort());
   const others = jobs(source).filter((j) => j !== "verification-gate" && !OUTSIDE_GATE.includes(j));
-  assert.deepEqual(others.sort(), [...GATE_NEEDS].sort(), "a new job must join the gate or be listed as post-merge only");
+  assert.deepEqual(others.sort(), [...GATE_NEEDS].sort(), "a new job must join the gate or be listed outside it");
+});
+
+test("optional shared-host installer test stays outside the gate and non-blocking", () => {
+  const declared = gateBlock(text()).match(/needs: \[([^\]]+)\]/)[1].split(",").map((s) => s.trim());
+  assert.ok(!declared.includes("shared-host"));
+  const hostWorkflow = readFileSync(new URL("../.github/workflows/host.yml", import.meta.url), "utf8");
+  const hostJob = hostWorkflow.split("\n  host:\n")[1];
+  assert.match(hostJob, /^ {4}continue-on-error: true$/m);
 });
 
 test("the gate passes only on complete success", () => {
