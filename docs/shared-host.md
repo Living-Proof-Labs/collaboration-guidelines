@@ -33,7 +33,7 @@ task host:build
 task host:test
 task container:build
 task container:test
-task host:reporter
+task host:consumer
 task host:evidence
 ```
 
@@ -54,12 +54,13 @@ inside its Node tooling image. The existing `setup`, `check`, and `test` tasks
 remain direct commands for prepared Node environments. Normal shared-host users
 use the container commands and do not install Node on the host.
 
-`host:reporter` clones the published reporter
-[v6.0.1](https://github.com/Living-Proof-Labs/livingproof-capability-report/tree/v6.0.1),
-verifies commit `87a0af24ad9021a4d0a76d701c290fca8e6e5574`, builds its documented
-`development` target, and executes `task setup` and `task test` inside it. The
-checkout is disposable; this validation does not adopt changes in the reporter.
-Its own issue tracks adoption separately.
+`host:consumer` clones the published `livingproof-common`
+[v1.2.16](https://github.com/Living-Proof-Labs/livingproof-common/tree/v1.2.16),
+verifies commit `415bd081e6528aa29f92889fb41aa34ecdae9676`, builds its
+documented `development` target, and executes `task -t Taskfile.runtime.yml
+setup` and `task -t Taskfile.runtime.yml test` inside it. The checkout is
+disposable; this validation does not adopt changes in `livingproof-common`. Its
+own issues track adoption separately.
 
 Reports and package inventories are written under ignored `artifacts/`.
 `host:evidence` records the source commit, image identifiers, Docker server
@@ -72,7 +73,7 @@ No historical trend service is implied.
 If a provider already supplies `SSL_CERT_FILE`, build/test commands reuse that
 existing certificate trust bundle. `HOST_BUILD_CA_FILE` takes precedence when an
 explicit existing provider bundle is required. Builds receive it
-as a BuildKit secret; the reporter runtime receives a read-only mount. Do not
+as a BuildKit secret; the consumer runtime receives a read-only mount. Do not
 turn off certificate verification, install new trust, or copy credentials into an
 image.
 Unreadable configured bundles fail explicitly. A read-only
