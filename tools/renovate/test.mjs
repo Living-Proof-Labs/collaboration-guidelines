@@ -168,11 +168,11 @@ test('the local rule disables only the Guidelines preset self-update', async () 
 });
 
 test('native Docker extraction retains readable tag and existing digest', async () => {
-  const dockerfile = read('Dockerfile');
-  const source = dockerfile.match(/^FROM node:([^@\s]+)@(sha256:[a-f0-9]{64})\b/m);
-  assert.ok(source, 'expected a readable tag and digest on the Node base image');
-  const result = await dockerExtract(dockerfile, 'Dockerfile', {});
-  const dep = result.deps.find(d => d.depName === 'node');
+  const dockerfile = read('environments/host/Dockerfile');
+  const source = dockerfile.match(/^ARG HOST_BASE=ubuntu:([^@\s]+)@(sha256:[a-f0-9]{64})\b/m);
+  assert.ok(source, 'expected a readable tag and digest on the Ubuntu base image');
+  const result = await dockerExtract(dockerfile, 'environments/host/Dockerfile', {});
+  const dep = result.deps.find(d => d.depName === 'ubuntu');
   assert.equal(dep.currentValue, source[1]);
   assert.equal(dep.currentDigest, source[2]);
 });

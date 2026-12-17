@@ -203,18 +203,25 @@ test("missing tags fail safe to release_needed=true and CLI writes outputs", (t)
   assert.match(readFileSync(summary, "utf8"), /"release_needed": false/);
 });
 
+const BROWSER_DEVELOPMENT_IMAGE =
+  /^ghcr\.io\/living-proof-labs\/browser-development:(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)@sha256:[0-9a-f]{64}$/;
+
 test("routine CI workflows pin GHCR images instead of host setup or Docker Hub renovate", () => {
   const verify = readFileSync(join(ROOT, ".github/workflows/verify.yml"), "utf8");
   const verifyJob = verify.split("\n  verify:\n")[1].split("\n  shared-host:\n")[0];
   const verifyImage = verifyJob.match(/image:\s*(\S+)/)?.[1] ?? "";
-  assert.match(verifyImage, SELF_TOOLING_IMAGE);
+  assert.match(verifyImage, BROWSER_DEVELOPMENT_IMAGE);
   assert.doesNotMatch(verifyJob, /setup-node|setup-task|issues\/47/);
 
   const release = readFileSync(join(ROOT, ".github/workflows/release.yml"), "utf8");
   const boundaryJob = release.split("\n  release-boundary:\n")[1].split("\n  release:\n")[0];
   const boundaryImage = boundaryJob.match(/image:\s*(\S+)/)?.[1] ?? "";
-  assert.match(boundaryImage, SELF_TOOLING_IMAGE);
+  assert.match(boundaryImage, BROWSER_DEVELOPMENT_IMAGE);
   assert.match(release, /needs\.release-boundary\.outputs\.release-needed == 'true'/);
+
+  const manualBuild = readFileSync(join(ROOT, ".github/workflows/manual-build.yml"), "utf8");
+  const manualImage = manualBuild.match(/image:\s*(\S+)/)?.[1] ?? "";
+  assert.match(manualImage, BROWSER_DEVELOPMENT_IMAGE);
 
   const renovateImage = readFileSync(join(ROOT, "tools/renovate/image.txt"), "utf8").trim();
   assert.match(renovateImage, /^ghcr\.io\/renovatebot\/renovate:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/);

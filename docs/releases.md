@@ -332,15 +332,6 @@ atomic compare-and-publish operation. A failed post-publication public download
 check cannot undo publication. The default `clobber` policy remains unchanged.
 Adopt strict mode only from a released shared action tag containing this input.
 
-This repository opts into draft creation. Its tooling publisher first checks
-that the release is still a draft, publishes the tested `amd64` and `arm64`
-images and their index, validates the index, and uploads `tooling-index.json`
-and `tooling-image.json`. Only a successful upload permits final publication.
-A registry, validation, upload, or finalization failure fails the job and leaves
-the release unpublished unless publication itself completed. Inspect the remote
-state before recovery: existing image tags are never overwritten, including
-partial publications. Historical immutable releases are not repaired or retagged.
-
 GitHub locks assets when an immutable release becomes public. Uploading assets
 after publication fails; do not disable immutability to work around that failure.
 See [GitHub immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases).

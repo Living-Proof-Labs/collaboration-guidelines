@@ -16,6 +16,5 @@ case ${1:-} in
       *) echo 'HOST_DISTRO must be ubuntu24.04 or debian13.' >&2; exit 2 ;;
     esac
     docker build "${args[@]}" -f environments/host/Dockerfile -t living-proof-host:local . ;;
-  tooling) docker build "${args[@]}" --target tooling -t collaboration-tooling:local . ;;
-  *) echo 'Usage: build.sh host|tooling' >&2; exit 2 ;;
+  *) echo 'Usage: build.sh host' >&2; exit 2 ;;
 esac

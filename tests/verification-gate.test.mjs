@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const WORKFLOW = new URL("../.github/workflows/verify.yml", import.meta.url);
-const GATE_NEEDS = ["verify", "tooling-image", "release-candidate", "release-candidate-contract"];
+const GATE_NEEDS = ["verify", "release-candidate", "release-candidate-contract"];
 // Jobs that deliberately sit outside the gate: optional clean-image installer checks or post-merge only.
 const OUTSIDE_GATE = ["shared-host"];
 

@@ -31,7 +31,6 @@ From this repository, with Task and an authorized Docker daemon available:
 task host:check
 task host:build
 task host:test
-task container:build
 task container:test
 task host:consumer
 task host:evidence
@@ -51,9 +50,10 @@ nested daemon can start. It requires permission already granted to use that
 Docker socket.
 
 `container:test` runs this repository's documentation and release-policy tests
-inside its Node tooling image. The existing `setup`, `check`, and `test` tasks
-remain direct commands for prepared Node environments. Normal shared-host users
-use the container commands and do not install Node on the host.
+inside the pinned shared `browser-development` image. The existing `setup`,
+`check`, and `test` tasks remain direct commands for prepared Node environments.
+Normal shared-host users use the container commands and do not install Node on
+the host.
 
 `host:consumer` clones the published `livingproof-common`
 [v1.2.16](https://github.com/Living-Proof-Labs/livingproof-common/tree/v1.2.16),

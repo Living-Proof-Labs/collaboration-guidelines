@@ -42,22 +42,22 @@ test('normal push releases first and builds and deploys the manual from release 
   const r = wf('release').jobs;
   assert.equal(r.version, undefined);
   assert.deepEqual(r.release.needs, ['verify', 'release-boundary']);
-  assert.equal(r.release.with['expected-version'], undefined);
-  assert.equal(r.release.with['expected-commit'], undefined);
+  assert.equal(r.release.with?.['expected-version'], undefined);
+  assert.equal(r.release.with?.['expected-commit'], undefined);
   assert.match(r.release.if, /vars\.RELEASES_ENABLED != 'false'/);
   assert.match(r.release.if, /needs\.release-boundary\.outputs\.release-needed == 'true'/);
   assert.equal(r.manual.needs, 'release');
-  assert.match(r.manual.if, /needs\.release\.outputs\.draft-created == 'true'/);
+  assert.match(r.manual.if, /needs\.release\.outputs\.published == 'true'/);
   assert.equal(r.manual.with.version, '${{ needs.release.outputs.version }}');
   assert.equal(r.manual.with.commit, '${{ needs.release.outputs.commit }}');
-  assert.deepEqual(r['deploy-manual'].needs, ['release', 'publish-tooling', 'manual']);
+  assert.deepEqual(r['deploy-manual'].needs, ['release', 'manual']);
   assert.match(r['deploy-manual'].if, /github.event_name == 'push'/);
-  assert.match(r['deploy-manual'].if, /needs\.publish-tooling\.result == 'success'/);
+  assert.match(r['deploy-manual'].if, /needs\.release\.outputs\.published == 'true'/);
   assert.match(r['deploy-manual'].if, /needs\.manual\.outputs\.artifact-id != ''/);
   assert.equal(r['deploy-manual'].with.artifact_id, '${{ needs.manual.outputs.artifact-id }}');
   const build = wf('manual-build').jobs.build;
   assert.deepEqual(build.permissions, { contents: 'read' });
-  assert.deepEqual(build.steps.map(step => step.run).filter(run => run?.includes('task manual:')), ['task manual:verify']);
+  assert.deepEqual(build.steps.map(step => step.run).filter(run => run?.includes('task manual:')), ['task manual:setup', 'task manual:verify']);
   const theme = build.steps.findIndex(step => step.id === 'brand');
   const render = build.steps.findIndex(step => step.run === 'task manual:verify');
   assert.ok(theme >= 0 && theme < render);
@@ -96,69 +96,20 @@ test('tooling recovery stays in release.yml and only the docs workflow exposes e
 
 const command = (cwd, name, args) => execFileSync(name, args, { cwd, encoding: 'utf8' }).trim();
 
-test('host passes the planned identity and branded bytes into one offline, credential-free manual container', () => {
-  const sandbox = mkdtempSync(join(tmpdir(), 'guidelines-manual-docker-'));
-  try {
-    mkdirSync(join(sandbox, 'tools/manual'), { recursive: true });
-    copyFileSync(join(root, 'tools/manual/container.sh'), join(sandbox, 'tools/manual/container.sh'));
-    command(sandbox, 'git', ['init', '-q']);
-    command(sandbox, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '--allow-empty', '-m', 'fixture']);
-    const bin = join(sandbox, 'bin');
-    mkdirSync(bin);
-    writeFileSync(join(bin, 'docker'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "$LOG"\n[ "$1" != create ] || printf "%s\\n" fixture\n', { mode: 0o755 });
-    const log = join(sandbox, 'test.log');
-    const css = '/* staged docs theme fixture */\n';
-    const staged = join(realpathSync(sandbox), 'brand.css');
-    writeFileSync(staged, css);
-    const result = spawnSync('bash', ['tools/manual/container.sh', 'verify'], { cwd: sandbox, env: {
-      PATH: `${bin}:${process.env.PATH}`, LOG: log, GITHUB_RUN_ID: '901', GITHUB_RUN_ATTEMPT: '2', MANUAL_VERSION: '9.9.3-pr.132.15.2',
-      MANUAL_BRAND_STAGED: staged, GH_TOKEN: 'not-forwarded', GITHUB_TOKEN: 'not-forwarded',
-    }, encoding: 'utf8' });
-    assert.equal(result.status, 0, result.stderr);
-    const commands = readFileSync(log, 'utf8').split('\n');
-    const builds = commands.filter(line => line.startsWith('build '));
-    assert.equal(builds.length, 1);
-    assert.match(builds[0], /--build-arg PREPARE_MANUAL_BRAND=false /);
-    const creates = commands.filter(line => line.startsWith('create '));
-    assert.equal(creates.length, 1);
-    const [create] = creates;
-    assert.match(create, /(?:^| )--network none(?: |$)/);
-    assert.ok(create.includes(`--mount type=bind,src=${realpathSync(staged)},dst=/tmp/manual-brand.css,readonly `));
-    assert.match(create, /-e MANUAL_BRAND_PATH=\/tmp\/manual-brand\.css /);
-    assert.doesNotMatch(create, /MANUAL_BRAND_SHA256/);
-    assert.match(create, /-e GITHUB_RUN_ID=901 -e GITHUB_RUN_ATTEMPT=2 -e MANUAL_VERSION=9\.9\.3-pr\.132\.15\.2 /);
-    assert.doesNotMatch(create, /GH_TOKEN|GITHUB_TOKEN|not-forwarded/);
-
-    writeFileSync(log, '');
-    const local = spawnSync('bash', ['tools/manual/container.sh', 'verify'], {
-      cwd: sandbox,
-      env: { PATH: `${bin}:${process.env.PATH}`, LOG: log },
-      encoding: 'utf8',
-    });
-    assert.equal(local.status, 0, local.stderr);
-    const localCommands = readFileSync(log, 'utf8').split('\n');
-    const localBuilds = localCommands.filter(line => line.startsWith('build '));
-    assert.equal(localBuilds.length, 1);
-    assert.match(localBuilds[0], /--build-arg PREPARE_MANUAL_BRAND=true /);
-    const localCreates = localCommands.filter(line => line.startsWith('create '));
-    assert.equal(localCreates.length, 1);
-    assert.match(localCreates[0], /(?:^| )--network none(?: |$)/);
-    assert.doesNotMatch(localCreates[0], /--mount|MANUAL_BRAND_PATH/);
-  } finally {
-    rmSync(sandbox, { recursive: true, force: true });
-  }
-});
-
 test('offline renderer captures the staged stylesheet digest before build and tests', () => {
   const sandbox = mkdtempSync(join(tmpdir(), 'guidelines-manual-digest-'));
   try {
     const digest = createHash('sha256').update('/* fixture */\n').digest('hex');
     const bin = join(sandbox, 'bin');
     mkdirSync(bin);
+    const staged = join(sandbox, 'staged-brand.css');
+    writeFileSync(staged, '/* fixture */\n');
     writeFileSync(join(bin, 'python'), [
       '#!/bin/sh',
       'case "$*" in',
-      '  "tools/manual/brand.py --digest") printf "%s\\n" "$FIXTURE_DIGEST" ;;',
+      '  "tools/manual/brand.py --digest")',
+      '    [ "$MANUAL_BRAND_PATH" = "$EXPECTED_STAGED" ] || exit 18',
+      '    printf "%s\\n" "$FIXTURE_DIGEST" ;;',
       '  "tools/manual/build.py" | "-m pytest "*)',
       '    [ "$MANUAL_BRAND_SHA256" = "$FIXTURE_DIGEST" ] || exit 19 ;;',
       '  *) exit 20 ;;',
@@ -167,7 +118,12 @@ test('offline renderer captures the staged stylesheet digest before build and te
     ].join('\n'), { mode: 0o755 });
     const result = spawnSync('bash', [join(root, 'tools/manual/verify.sh')], {
       cwd: sandbox,
-      env: { PATH: `${bin}:${process.env.PATH}`, FIXTURE_DIGEST: digest },
+      env: {
+        PATH: `${bin}:${process.env.PATH}`,
+        FIXTURE_DIGEST: digest,
+        MANUAL_BRAND_STAGED: staged,
+        EXPECTED_STAGED: staged,
+      },
       encoding: 'utf8',
     });
     assert.equal(result.status, 0, result.stderr);
@@ -176,13 +132,11 @@ test('offline renderer captures the staged stylesheet digest before build and te
   }
 });
 
-const assetNames = ['tooling-index.json', 'tooling-image.json'];
 const goodRelease = {
   tag_name: 'v9.9.3', draft: false, prerelease: false, immutable: true, published_at: 'fixture',
-  assets: assetNames.map(name => ({ name, state: 'uploaded' })),
 };
 
-test('production shell gate requires exact verified tag and existing tooling release without writing', () => {
+test('production shell gate requires exact verified tag and existing release without writing', () => {
   const sandbox = mkdtempSync(join(tmpdir(), 'guidelines-manual-release-'));
   try {
     const git = (...args) => command(sandbox, 'git', args);
@@ -224,9 +178,7 @@ test('production shell gate requires exact verified tag and existing tooling rel
     }, encoding: 'utf8' });
     const allowed = rebuild(goodRelease);
     assert.equal(allowed.status, 0, allowed.stderr);
-    for (const body of [{draft: true}, {prerelease: true}, {immutable: false}, {tag_name: 'v9.9.2'}, {assets: []},
-      {assets: [...goodRelease.assets, goodRelease.assets[0]]},
-      {assets: [goodRelease.assets[0], {...goodRelease.assets[1], state: 'new'}]}]) {
+    for (const body of [{draft: true}, {prerelease: true}, {immutable: false}, {tag_name: 'v9.9.2'}]) {
       const invalid = { ...goodRelease, ...body };
       assert.notEqual(result({ FIXTURE_BODY: JSON.stringify(invalid) }).status, 0);
       assert.notEqual(rebuild(invalid).status, 0);

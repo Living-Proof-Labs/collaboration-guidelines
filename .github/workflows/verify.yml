@@ -12,7 +12,7 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/living-proof-labs/collaboration-guidelines/tooling:v10.0.34@sha256:6defa7b6d2b7e6fa196442d53e0e644ec1792a6125d87a8e186c6076be5f6a87
+      image: ghcr.io/living-proof-labs/browser-development:1.0.0@sha256:aa708cf799bdf204b32305d888f8880992f13428ea51bdca03fa06126070ccb4
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -27,10 +27,6 @@ jobs:
     permissions:
       contents: read
       checks: write
-  tooling-image:
-    uses: ./.github/workflows/tooling-image.yml
-    permissions:
-      contents: read
   release-candidate:
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     permissions:
@@ -101,7 +97,7 @@ jobs:
     # Adding a required verification job to this workflow requires adding it to `needs` here;
     # optional clean-image installer checks (`shared-host`) sit outside the gate.
     if: always()
-    needs: [verify, tooling-image, release-candidate, release-candidate-contract]
+    needs: [verify, release-candidate, release-candidate-contract]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions: {}

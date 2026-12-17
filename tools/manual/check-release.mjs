@@ -14,11 +14,3 @@ if (!(
 )) {
   throw new Error('Expected the exact immutable published stable guidelines release');
 }
-const assets = Array.isArray(release.assets)
-  ? release.assets.filter(asset => asset?.state === 'uploaded').map(asset => asset.name)
-  : [];
-for (const name of ['tooling-index.json', 'tooling-image.json']) {
-  if (assets.filter(asset => asset === name).length !== 1) {
-    throw new Error('Expected both published tooling evidence assets');
-  }
-}
