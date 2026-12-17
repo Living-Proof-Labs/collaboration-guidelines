@@ -5,6 +5,9 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
+import sys
+import tarfile
 import threading
 from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -481,3 +484,47 @@ def test_hidden_provenance_and_ordinary_words_are_not_commit_identity(wrapper):
     assert inspector.docs_links == [
         ("Docs: development", f"https://github.com/example/repo/tree/{commit}", commit)
     ]
+
+
+def test_delivery_accepts_attempt_one_sealed_manual_during_attempt_two(tmp_path):
+    version = "9.9.3"
+    commit = "0123456789abcdef0123456789abcdef01234567"
+    run = "32"
+    html = tmp_path / "html"
+    html.mkdir()
+    build_json = html / "build.json"
+    build_json.write_text(
+        json.dumps(
+            {
+                "version": version,
+                "edition": "release",
+                "source_ref": f"v{version}",
+                "source_commit": commit,
+                "source_dirty": False,
+                "run_id": run,
+                "run_attempt": "1",
+            }
+        )
+    )
+    archive = tmp_path / "artifact.tar"
+    with tarfile.open(archive, "w") as tar:
+        tar.add(build_json, arcname="build.json")
+
+    env = dict(os.environ, GITHUB_RUN_ID=run, GITHUB_RUN_ATTEMPT="2")
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "tools/manual/delivery.py"),
+            "archive",
+            str(archive),
+            version,
+            commit,
+            run,
+            "1",
+        ],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr

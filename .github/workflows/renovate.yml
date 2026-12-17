@@ -6,6 +6,8 @@ permissions:
   contents: read
 jobs:
   renovate:
+    # Runs on a Docker-capable host because task renovate:* executes the pinned
+    # ghcr.io/renovatebot/renovate image (tools/renovate/image.txt) via docker run.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

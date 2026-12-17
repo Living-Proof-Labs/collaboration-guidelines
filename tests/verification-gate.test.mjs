@@ -16,10 +16,10 @@ const gateBlock = (source) => source.split("\n  verification-gate:\n")[1].split(
 
 function runGate(results, event) {
   const gate = gateBlock(text());
-  const script = gate.match(/python3 - <<'PYTHON'\n([\s\S]*?)\n\s*PYTHON/)[1].replace(/^ {10}/gm, "");
+  const script = gate.match(/node - <<'NODE'\n([\s\S]*?)\n\s*NODE/)[1].replace(/^ {10}/gm, "");
   const allowed = gate.match(/ALLOWED_SKIPS: '([^']*)'/)[1];
   const needs = Object.fromEntries(Object.entries(results).map(([k, v]) => [k, { result: v }]));
-  return spawnSync("python3", ["-c", script], {
+  return spawnSync(process.execPath, ["-e", script], {
     env: { ...process.env, NEEDS_JSON: JSON.stringify(needs), ALLOWED_SKIPS: allowed, GITHUB_EVENT_NAME: event },
     encoding: "utf8",
   });
@@ -44,9 +44,7 @@ test("the gate needs every verification job", () => {
   assert.deepEqual(others.sort(), [...GATE_NEEDS].sort(), "a new job must join the gate or be listed as post-merge only");
 });
 
-const HAS_PYTHON = spawnSync("python3", ["--version"], { encoding: "utf8" }).status === 0;
-
-test("the gate passes only on complete success", { skip: HAS_PYTHON ? false : "python3 is not installed in the tooling image; the host verify job runs this" }, () => {
+test("the gate passes only on complete success", () => {
   const allowedFor = (event) => JSON.parse(gateBlock(text()).match(/ALLOWED_SKIPS: '([^']*)'/)[1])[event] ?? [];
   for (const event of ["pull_request", "merge_group", "push"]) {
     assert.equal(runGate(Object.fromEntries(GATE_NEEDS.map((j) => [j, "success"])), event).status, 0);

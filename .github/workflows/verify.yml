@@ -10,17 +10,14 @@ permissions:
   contents: read
 jobs:
   verify:
-    # Runs on the host until the tooling image is published; tracked in
-    # https://github.com/Living-Proof-Labs/collaboration-guidelines/issues/47
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/living-proof-labs/collaboration-guidelines/tooling:v10.0.31@sha256:e8bb1261945080e7ef80f98915a438447595ad2db7e6abd79304368dd912d4a4
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '24.24.0'
-      - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
-        with:
-          version: '3.54.0'
+          persist-credentials: false
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: task setup
       - run: task verify
   shared-host:
@@ -110,25 +107,28 @@ jobs:
     steps:
       - name: Require complete successful verification evidence
         run: |
-          python3 - <<'PYTHON'
-          import json
-          import os
-          import sys
-
-          needs = json.loads(os.environ["NEEDS_JSON"])
-          event = os.environ["GITHUB_EVENT_NAME"]
-          if event not in {"pull_request", "merge_group", "push", "workflow_dispatch", "schedule"}:
-              sys.exit("Unsupported verification event: " + event)
-          allowed = set(json.loads(os.environ["ALLOWED_SKIPS"]).get(event, []))
-          problems = []
-          for job, data in sorted(needs.items()):
-              result = data.get("result")
-              if result == "success" or (result == "skipped" and job in allowed):
-                  continue
-              problems.append(job + ": " + str(result))
-          if not needs:
-              problems.append("no verification jobs")
-          if problems:
-              sys.exit("Incomplete verification: " + ", ".join(problems))
-          print("All verification jobs passed: " + ", ".join(sorted(needs)))
-          PYTHON
+          node - <<'NODE'
+          const needs = JSON.parse(process.env.NEEDS_JSON);
+          const event = process.env.GITHUB_EVENT_NAME;
+          if (!['pull_request', 'merge_group', 'push', 'workflow_dispatch', 'schedule'].includes(event)) {
+            console.error('Unsupported verification event: ' + event);
+            process.exit(1);
+          }
+          const allowed = new Set(JSON.parse(process.env.ALLOWED_SKIPS)[event] ?? []);
+          const problems = [];
+          for (const [job, data] of Object.entries(needs).sort(([a], [b]) => a.localeCompare(b))) {
+            const result = data.result;
+            if (result === 'success' || (result === 'skipped' && allowed.has(job))) {
+              continue;
+            }
+            problems.push(job + ': ' + String(result));
+          }
+          if (!Object.keys(needs).length) {
+            problems.push('no verification jobs');
+          }
+          if (problems.length) {
+            console.error('Incomplete verification: ' + problems.join(', '));
+            process.exit(1);
+          }
+          console.log('All verification jobs passed: ' + Object.keys(needs).sort().join(', '));
+          NODE
