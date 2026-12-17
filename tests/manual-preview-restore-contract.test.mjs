@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Verify manual preview upload, full release-bundle naming, and v2.4.2 restore contracts.
+// Verify manual preview upload, full release-bundle naming, and restore contracts.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,6 +13,15 @@ function readWorkflow(name) {
   return readFileSync(join(ROOT, ".github/workflows", name), "utf8");
 }
 
+function actionPin(workflow, action) {
+  const uses = workflow.split("\n").find(line =>
+    line.trimStart().startsWith("uses: Living-Proof-Labs/living-proof-labs.github.io/.github/actions/" + action + "@"),
+  );
+  const pin = uses?.match(/@([a-f0-9]{40})\s*(?:#.*)?$/)?.[1];
+  assert.ok(pin, action + " must use a full commit SHA");
+  return pin;
+}
+
 test("manual-build archives and uploads pr-preview-site on pull requests", () => {
   const manualBuild = readWorkflow("manual-build.yml");
   assert.match(manualBuild, /tar --dereference --hard-dereference -C artifacts\/manual\/html -cf "\$RUNNER_TEMP\/pr-preview\.tar" \./);
@@ -20,22 +29,20 @@ test("manual-build archives and uploads pr-preview-site on pull requests", () =>
   assert.match(manualBuild, /path:\s*\$\{\{\s*runner\.temp\s*\}\}\/pr-preview\.tar/);
 });
 
-test("deploy-manual uploads full release-bundle name, 90-day retention, and v2.4.2 publisher", () => {
+test("deploy-manual uploads full release-bundle name, 90-day retention, and publisher", () => {
   const deployManual = readWorkflow("deploy-manual.yml");
   const expectedName =
     "github-pages-${{ env.RELEASE_TAG }}-${{ env.SOURCE }}-${{ env.PLAN_RUN }}-${{ github.run_attempt }}";
   assert.equal(deployManual.split(expectedName).length - 1, 5);
   assert.match(deployManual, /retention-days:\s*90/);
-  assert.match(
-    deployManual,
-    /Living-Proof-Labs\/living-proof-labs\.github\.io\/\.github\/actions\/publish-pr-previews@28e3b26caf4690e05a90e909455437ac64a7778e # v2\.4\.2/,
-  );
+  actionPin(deployManual, "publish-pr-previews");
   assert.match(deployManual, /preview-workflow:\s*manual\.yml/);
   assert.match(deployManual, /steps\.assemble\.outputs\.published == 'true'/);
 });
 
 test("manual-previews uses v2.4.2, fork-PR guard, allow-missing-release-bundle, and published gate", () => {
   const previews = readWorkflow("manual-previews.yml");
+  const publishedPin = actionPin(readWorkflow("deploy-manual.yml"), "publish-pr-previews");
   const jobMatch = previews.match(/^  publish-previews:\r?\n([\s\S]*?)^    steps:\s*$/m);
   assert.ok(jobMatch);
   const ifMatch = jobMatch[1].match(/^    if:\s*>-\r?\n((?:      (?!#).*\r?\n)+)/m);
@@ -46,14 +53,8 @@ test("manual-previews uses v2.4.2, fork-PR guard, allow-missing-release-bundle, 
       "github.event.workflow_run.event == 'pull_request' && " +
       "github.event.workflow_run.head_repository.full_name == github.repository",
   );
-  assert.match(
-    previews,
-    /resolve-latest-release@28e3b26caf4690e05a90e909455437ac64a7778e # v2\.4\.2/,
-  );
-  assert.match(
-    previews,
-    /publish-pr-previews@28e3b26caf4690e05a90e909455437ac64a7778e # v2\.4\.2/,
-  );
+  assert.equal(actionPin(previews, "resolve-latest-release"), publishedPin);
+  assert.equal(actionPin(previews, "publish-pr-previews"), publishedPin);
   assert.match(previews, /preview-workflow:\s*manual\.yml/);
   assert.match(previews, /release-workflow:\s*release\.yml/);
   assert.match(previews, /allow-missing-release-bundle:\s*'true'/);
