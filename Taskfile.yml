@@ -13,7 +13,7 @@ tasks:
   test:
     desc: Test release policy, engine, contracts, and docs deploy authentication
     cmds:
-      - node --test tests/pip-compile-header.test.mjs tests/retired-settings-references.test.mjs tests/guidelines-pins.test.mjs tests/docs-brand-lock.test.mjs tests/docs-brand-check.test.mjs tools/docs-brand/test.mjs tests/action-sha-pins.test.mjs tests/guidelines-self-pin-review.test.mjs tests/deploy-freshness-auth.test.mjs tests/gemini-setup.test.mjs tests/tooling-image.test.mjs tests/doc-links-and-depth.test.mjs tests/manual-release-tag.test.mjs tests/apache-only-license.test.mjs tests/routine-check-blockers.test.mjs tests/team-decisions.test.mjs tests/verification-gate.test.mjs tests/publish-draft-release.test.mjs tests/host-apt-resilience.test.mjs tests/manual-preview-standard.test.mjs tests/manual-preview-restore-contract.test.mjs
+      - node --test tests/pip-compile-header.test.mjs tests/retired-settings-references.test.mjs tests/guidelines-pins.test.mjs tests/docs-brand-lock.test.mjs tests/docs-brand-check.test.mjs tools/docs-brand/test.mjs tests/action-sha-pins.test.mjs tests/guidelines-self-pin-review.test.mjs tests/deploy-freshness-auth.test.mjs tests/gemini-setup.test.mjs tests/tooling-image.test.mjs tests/doc-links-and-depth.test.mjs tests/manual-release-tag.test.mjs tests/apache-only-license.test.mjs tests/routine-check-blockers.test.mjs tests/team-decisions.test.mjs tests/verification-gate.test.mjs tests/publish-draft-release.test.mjs tests/host-apt-resilience.test.mjs tests/manual-preview-standard.test.mjs tests/manual-preview-restore-contract.test.mjs tests/release-boundary.test.mjs
   verify:
     desc: Run checks and tests
     cmds:
@@ -39,10 +39,10 @@ tasks:
     desc: Run checks and individual tests inside the tooling container
     cmds:
       - bash tools/host/container-test.sh
-  host:reporter:
-    desc: Validate the pinned reporter's documented development container
+  host:consumer:
+    desc: Validate the pinned public consumer's documented development container
     cmds:
-      - bash tools/host/reporter.sh
+      - bash tools/host/consumer.sh
   host:evidence:
     desc: Retain source, execution, and image identities without configuration or secrets
     cmds:

@@ -34,7 +34,7 @@ jobs:
       - if: ${{ !cancelled() && steps.tooling_build.outcome == 'success' }}
         run: task container:test
       - if: ${{ !cancelled() }}
-        run: task host:reporter
+        run: task host:consumer
       - name: Individual test summary
         id: summary
         if: ${{ !cancelled() }}
@@ -88,7 +88,7 @@ jobs:
           if [ "$FORK" = true ]; then echo 'Restricted fork: Checks publication skipped; see individual summary and artifacts.' >> "$GITHUB_STEP_SUMMARY"; fi
           test -s artifacts/guidelines.xml
           test -s artifacts/host.xml
-          test -s artifacts/reporter.xml
+          test -s artifacts/consumer.xml
           for count in "$REPORTED_PASSED" "$REPORTED_FAILED" "$REPORTED_SKIPPED"; do [[ $count =~ ^[0-9]+$ ]]; done
           raw=$(grep -ho '<testcase[[:space:]>]' artifacts/*.xml | wc -l)
           reported=$((REPORTED_PASSED + REPORTED_FAILED + REPORTED_SKIPPED))

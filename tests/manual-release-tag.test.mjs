@@ -27,12 +27,13 @@ test('manual candidate accepts stable SemVer pins without padded components', ()
   }
 });
 
-test('release is the first job after verify and every other job needs it', () => {
+test('release is the first job after verify and release-boundary and every other job needs it', () => {
   const jobs = wf('release').jobs;
   const needs = job => [jobs[job].needs ?? []].flat();
   assert.deepEqual(needs('verify'), []);
-  assert.deepEqual(needs('release'), ['verify']);
-  for (const job of Object.keys(jobs).filter(j => !['verify', 'release'].includes(j))) {
+  assert.deepEqual(needs('release-boundary'), []);
+  assert.deepEqual(needs('release'), ['verify', 'release-boundary']);
+  for (const job of Object.keys(jobs).filter(j => !['verify', 'release-boundary', 'release'].includes(j))) {
     assert.ok(needs(job).includes('release'), `${job} must need release`);
   }
 });
@@ -40,10 +41,11 @@ test('release is the first job after verify and every other job needs it', () =>
 test('normal push releases first and builds and deploys the manual from release outputs', () => {
   const r = wf('release').jobs;
   assert.equal(r.version, undefined);
-  assert.equal(r.release.needs, 'verify');
+  assert.deepEqual(r.release.needs, ['verify', 'release-boundary']);
   assert.equal(r.release.with['expected-version'], undefined);
   assert.equal(r.release.with['expected-commit'], undefined);
   assert.match(r.release.if, /vars\.RELEASES_ENABLED != 'false'/);
+  assert.match(r.release.if, /needs\.release-boundary\.outputs\.release-needed == 'true'/);
   assert.equal(r.manual.needs, 'release');
   assert.match(r.manual.if, /needs\.release\.outputs\.draft-created == 'true'/);
   assert.equal(r.manual.with.version, '${{ needs.release.outputs.version }}');
@@ -260,7 +262,7 @@ test('deploy-manual takes the sealed attempt from manual-build, not the current 
 const hasPython = spawnSync('python3', ['--version'], { encoding: 'utf8' }).status === 0;
 
 test('delivery.py accepts a manual sealed at attempt 1 when the job is on attempt 2', {
-  skip: hasPython ? false : 'python3 is not installed in the tooling image; the host verify job runs this',
+  skip: hasPython ? false : 'python3 is not installed in the tooling image; tests/manual/test_manual.py runs this',
 }, () => {
   const sandbox = mkdtempSync(join(tmpdir(), 'guidelines-sealed-attempt-'));
   try {

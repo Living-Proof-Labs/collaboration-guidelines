@@ -28,13 +28,21 @@ adopt the reference; this workflow does not change package visibility settings.
 
 ## First publication and adoption
 
-This is the publication slice of [issue #47](https://github.com/Living-Proof-Labs/collaboration-guidelines/issues/47),
-not its completion. Until a real release has published both architectures, CI
-retains its documented host fallback. After inspecting the release evidence,
-make a separate PR that pins the CI verification container and development
-container to the same published index digest, with Renovate maintaining that
-reference. Do not invent a digest or make a release depend on its own unpublished
-image. Later releases build from the Dockerfile, not from the prior tooling image.
+After [issue #47][issue-47] published the initial multiarchitecture tooling
+image, routine verification (`verify` and `release-boundary`) now runs inside
+`ghcr.io/living-proof-labs/collaboration-guidelines/tooling` pinned by its
+multiarchitecture index digest, with Renovate maintaining those references. The
+`release-boundary` job skips cutting a new release when unreleased commits
+change only those self-tooling container pins, preventing an infinite release
+loop. Docker-building and Docker-host checks (`tooling-image`, `shared-host`,
+and `renovate`) remain on Docker-capable hosts because they build or invoke
+container images; moving their upstream base images to cached GitHub Container
+Registry copies and moving the manual build to `browser-development` are
+tracked in [issue #276][issue-276]. Later releases still build from the
+`Dockerfile`, not from the prior tooling image.
+
+[issue-47]: https://github.com/Living-Proof-Labs/collaboration-guidelines/issues/47
+[issue-276]: https://github.com/Living-Proof-Labs/collaboration-guidelines/issues/276
 
 ## Failures and recovery
 

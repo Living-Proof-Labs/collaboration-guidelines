@@ -12,12 +12,32 @@ jobs:
       contents: read
       checks: write
     uses: ./.github/workflows/verify.yml
+  release-boundary:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/living-proof-labs/collaboration-guidelines/tooling:v10.0.31@sha256:e8bb1261945080e7ef80f98915a438447595ad2db7e6abd79304368dd912d4a4
+    permissions:
+      contents: read
+    outputs:
+      release-needed: ${{ steps.classify.outputs.release-needed }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - id: classify
+        run: node tools/tooling/release-boundary.mjs
   release:
-    needs: verify
+    needs: [verify, release-boundary]
     # Keep the existing no-input dispatch for tooling release recovery.
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' &&
-      vars.RELEASES_ENABLED != 'false' && needs.verify.result == 'success'
+      vars.RELEASES_ENABLED != 'false' && needs.verify.result == 'success' &&
+      needs.release-boundary.outputs.release-needed == 'true'
     permissions:
       contents: write
     uses: Living-Proof-Labs/release-action/.github/workflows/semantic-release.yml@v1.5.0
