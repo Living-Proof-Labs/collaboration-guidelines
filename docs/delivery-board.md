@@ -114,9 +114,14 @@ The Owner field is one accountable contributor per item. Use the board's
 current Owner options. Assigning someone in GitHub can record a helper or
 notify them, but does not replace board ownership.
 
-Priority is **P0 - High**, **P1 - Medium**, or **P2 - Low**. Aaron or Keel
-set it, except when the status check first adds a Renovate pull request. See
-[Renovate updates](#renovate-updates).
+Priority is **P0 - High**, **P1 - Medium**, or **P2 - Low**. Owners adjust
+priorities as they feel appropriate, and add a comment to justify anything
+higher than **P2 - Low** (for Renovate pull requests, see
+[Renovate updates](#renovate-updates)):
+
+- **P0 - High**: urgent fix for a workflow or action failure on `main`.
+- **P1 - Medium**: work on next.
+- **P2 - Low**: regular work, equivalent to backlog without a higher priority.
 
 Every post an agent writes carries its signature, so two instances of one role
 are visible on the board. See the
@@ -150,24 +155,6 @@ working on the same issue or branch; don't send the same task to two workers.
 
 Assign the weekly drift check to an available verifier. File a `drift` issue
 per failure in the affected repository.
-
-## Health
-
-Health is Keel's area. Keel owns the Health repositories
-([livingproof-health][health-repo] and
-[livingproof-evaluator-health][evaluator-health-repo])
-and the Health web views, and merges Health pull requests himself,
-with Codex. A review from Keel's Codex counts as
-[independent review](independent-review.md). The rest of the team stays
-out of those Health repositories and Health web views.
-
-The
-[verification-reports-action][reports-action-repo]
-repository only bumps its Health evaluator reference; it does not
-change Health itself. The team still owns everything else on a
-published report: the Action, the report pages, and the other
-evaluators. A Health card on a published report, for example a G1
-report, does not make that report Keel-only.
 
 ## Decisions for Aaron
 
@@ -221,7 +208,3 @@ and stalls, including items that are not moving.
 For the restart checklist and dispatch, collect, and checkpoint loop, use
 the [portable routine-check runbook](routine-check.md). It applies these roles
 and statuses without changing their authority.
-
-[health-repo]: https://github.com/Living-Proof-Labs/livingproof-health
-[evaluator-health-repo]: https://github.com/Living-Proof-Labs/livingproof-evaluator-health
-[reports-action-repo]: https://github.com/Living-Proof-Labs/verification-reports-action

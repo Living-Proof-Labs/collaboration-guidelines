@@ -272,9 +272,8 @@ Record per-repository coverage gaps and retry them at an explicit next check;
 do not advance the last successful checkpoint past uninspected work. Preserve
 successful coverage separately so an outage does not force repeated full sweeps.
 Avoid repeating unchanged outage notices. Separate fleet dependency remediation,
-security-audit, Health, and project-specific watches retain their own scopes and
+security-audit, and project-specific watches retain their own scopes and
 checkpoints; this pass links their findings without taking over those watches.
-Health is Keel's area; see [Health](delivery-board.md#health).
 
 ## Keep coordination cheap
 
