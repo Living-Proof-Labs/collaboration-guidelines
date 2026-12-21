@@ -186,13 +186,42 @@ test('repeatable checks run in CI and manual testing focuses on experience', () 
 test('customer-facing Done means merged into verification-report-template', () => {
   const board = read('docs/delivery-board.md');
   const status = section(board, 'Status');
+  const bullet = (text, label) => {
+    const match = text.match(new RegExp(`^- \\*\\*${label}:\\*\\*[\\s\\S]*?(?=\\n- \\*\\*|\\n\\n)`, 'm'));
+    assert.ok(match, `missing bullet: ${label}`);
+    return match[0];
+  };
+  const inReview = bullet(status, 'In Review');
+  assert.match(inReview, /verifiable on its origin repository/);
+  assert.match(inReview, /\[release-qualification\]\[release-qualification-repo\]/);
+  assert.match(inReview, /release notes of a\s+\[verification-report-template\]\[template-repo\] pull request with direct links\s+to the live qualification report demonstrating it/);
+
+  const verifyingBullet = bullet(status, 'Verifying after Merge');
+  assert.match(verifyingBullet, /work that does not ship\s+through \[verification-report-template\]\[template-repo\]/);
+  assert.match(verifyingBullet, /\[verification-report-template\]\[template-repo\] pull request has merged/);
+
+  const done = bullet(status, 'Done');
+  assert.match(done, /merged\s+into \[verification-report-template\]\[template-repo\] heading to customers/);
+  assert.match(done, /not\s+merely merged or released in its origin repository/);
+  assert.match(done, /verified on the\s+template merge/);
+  assert.match(done, /For internal work that does not ship through\s+\[verification-report-template\]\[template-repo\]/);
+
+  assert.match(status, /origin repository merge or release\s+alone does not mark the work \*\*Done\*\*/);
+  assert.match(status, /Blocker detection/);
+  assert.match(status, /always a yes\. Do not ask Aaron whether to qualify it or open a\s+template pull request/);
+  assert.match(status, /intentionally not\s+enabled in \[verification-report-template\]\[template-repo\] yet, file a\s+follow-up issue/);
+  assert.match(status, /\*\*stacked draft pull requests\*\*\s+opened early rather than filing a separate\s+template tracking issue/);
+  assert.match(status, /Multiple stacked draft pull requests may be open at\s+once for logical release groups, even before final image versions are known/);
+  assert.match(status, /from origin repository, to\s+the `livingproof` image, to\s+\[release-qualification\]\[release-qualification-repo\]/);
+  assert.match(status, /flip it from draft\s+to ready for review once exact versions pass\s+\[release-qualification\]\[release-qualification-repo\], with direct links to the\s+live qualification reports and proof/);
+
+  const mergeFromReview = section(board, 'Merge from In Review');
+  assert.match(mergeFromReview, /keep the item in \*\*In Review\*\* until it is merged into\s+\[verification-report-template\]\[template-repo\]/);
+
   const verifying = section(board, 'Verifying after Merge');
-  assert.match(status, /\*\*In Review:\*\*[\s\S]+?release-qualification[\s\S]+?verification-report-template/);
-  assert.match(status, /\*\*Done:\*\*[\s\S]+?merged into\s+\[verification-report-template\]/);
-  assert.match(status, /not\s+merely merged or released in its origin repository/);
-  assert.match(verifying, /origin\s+repository merge or release alone does not mark the work \*\*Done\*\*/);
-  assert.match(verifying, /Do not ask Aaron whether to qualify it or open a\s+template pull request/);
-  assert.match(verifying, /file a\s+follow-up issue/);
-  assert.match(verifying, /\*\*stacked Draft PRs\*\*\s+opened early/);
-  assert.match(verifying, /flip it from Draft to Ready for review once\s+exact versions pass `release-qualification`/);
+  assert.match(verifying, /keep\s+the item in \*\*In Review\*\*/);
+  assert.match(verifying, /Once internal work merges to `main`, or once a customer-facing change merges\s+into \[verification-report-template\]\[template-repo\]/);
+
+  const statusCheck = section(board, 'Status check');
+  assert.match(statusCheck, /Keep customer-facing features and fixes in \*\*In Review\*\* until they are\s+merged into \[verification-report-template\]\[template-repo\]/);
 });
