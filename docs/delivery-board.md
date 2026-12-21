@@ -73,23 +73,24 @@ Use these statuses for the delivery flow:
   saying what is blocking it and what is needed.
   For a decision only Aaron can make, see
   [Decisions for Aaron](#decisions-for-aaron).
-- **In Review:** A pull request is open. Review, verification, and merge happen
-  from this status; use Owner and a PR note for any actual handoff. For a
-  customer-facing feature or fix, **In Review** also covers the stage where the
-  work is verifiable on its origin repository, ready to be deployed to and
-  reviewed on [release-qualification][release-qualification-repo], and once
-  accepted, included in the release notes of a
+- **In Review:** A pull request is open, or a customer-facing feature or fix is
+  verifiable on its origin repository, ready to be deployed to and reviewed on
+  [release-qualification][release-qualification-repo], and once accepted,
+  included in the release notes of a
   [verification-report-template][template-repo] pull request with direct links
-  to the live qualification report demonstrating it.
-- **Verifying after Merge:** The change is on `main`; the assigned contributor
-  is checking the integrated outcome and, for customer-facing work, carrying it
-  forward through [release-qualification][release-qualification-repo] and
-  [verification-report-template][template-repo].
-- **Done:** For a customer-facing feature or fix, Done means it is merged into
-  [verification-report-template][template-repo] heading to customers (not
-  merely merged or released in its origin repository) and verified there. For
-  internal work that does not ship through
-  [verification-report-template][template-repo], Done means the integrated
+  to the live qualification report demonstrating it. Review, verification,
+  merge, and qualification through the template happen from this status; use
+  Owner and a pull request note for any actual handoff.
+- **Verifying after Merge:** The change is on `main` for work that does not ship
+  through [verification-report-template][template-repo], or the
+  [verification-report-template][template-repo] pull request has merged and
+  the assigned contributor is checking the integrated outcome heading to
+  customers.
+- **Done:** For a customer-facing feature or fix, **Done** means it is merged
+  into [verification-report-template][template-repo] heading to customers (not
+  merely merged or released in its origin repository) and verified on the
+  template merge. For internal work that does not ship through
+  [verification-report-template][template-repo], **Done** means the integrated
   outcome on `main` or in the release was checked.
 
 **Blocked** is a side state, not a step in the happy path. Use **In Progress**
@@ -100,30 +101,13 @@ current work, ordinarily **In Review** if its pull request is open.
 
 Revisit stale items instead of leaving an outdated status in place.
 
-## Merge from In Review
+### Customer delivery through the template
 
-A developer can take their own branch to main. If another developer accepts
-review, they improve the branch directly and merge it, or bring in someone
-who can help. Return work only when the author is needed.
-
-- **Approve and merge:** Prefer auto-merge or the configured queue. Required
-  checks must pass on the exact head, with no material blocker or explicit
-  hold. The approving reviewer follows CI and fixes failures until the PR
-  passes and merges, or hands off a concrete blocker. Then move straight to
-  **Verifying after Merge**.
-- **Changes needed:** Return to **In Progress** with an Owner and a short note.
-
-## Verifying after Merge
-
-Check the outcome on `main`, in the release, or in the deployment, whichever
-the PR was meant to change. Reuse the pipeline evidence; a brief smoke check
-is usually enough. Keep failed delivery open, and track unrelated improvements
-in a linked follow-up.
-
-For internal work that does not ship through
-[verification-report-template][template-repo], mark **Done** when the
-integrated outcome worked. For a customer-facing feature or fix, an origin
-repository merge or release alone does not mark the work **Done**:
+For a customer-facing feature or fix, an origin repository merge or release
+alone does not mark the work **Done**. Keep the item open and in **In Review**
+so [Blocker detection](routine-check.md#blocker-detection) continues to watch
+it until it is merged into [verification-report-template][template-repo]
+heading to customers:
 
 - **Qualify and open a template pull request without asking:** Opening a
   [release-qualification][release-qualification-repo] update and a
@@ -138,18 +122,56 @@ repository merge or release alone does not mark the work **Done**:
   enabled in [verification-report-template][template-repo] yet, file a
   follow-up issue so the board still shows that the epic, feature, or fix is
   being delivered to the template.
-- **Track upcoming template releases as stacked Draft PRs:** Track upcoming
-  [verification-report-template][template-repo] releases directly as
-  **stacked Draft PRs** opened early rather than filing a separate template
-  tracking issue. Multiple stacked Draft PRs may be open at once for logical
-  release groups, even before final image versions are known.
-- **Promote Draft PRs when qualified:** Keep each Draft PR's description
-  updated as items progress (origin repository, `livingproof` image,
-  `release-qualification`), then flip it from Draft to Ready for review once
-  exact versions pass `release-qualification`, with direct links to the live
-  qualification reports and proof. Mark the work **Done** only once it is
-  merged into [verification-report-template][template-repo] heading to
-  customers.
+- **Track upcoming template releases as stacked draft pull requests:** Track
+  upcoming releases of ready features in
+  [verification-report-template][template-repo] directly as
+  **stacked draft pull requests** opened early rather than filing a separate
+  template tracking issue. Multiple stacked draft pull requests may be open at
+  once for logical release groups, even before final image versions are known.
+- **Promote draft pull requests when qualified:** Keep each draft pull
+  request's description updated as items progress (from origin repository, to
+  the `livingproof` image, to
+  [release-qualification][release-qualification-repo]), then flip it from draft
+  to ready for review once exact versions pass
+  [release-qualification][release-qualification-repo], with direct links to the
+  live qualification reports and proof. Merge it into
+  [verification-report-template][template-repo] heading to customers, verify
+  the integrated template outcome, and then mark the work **Done**.
+
+[release-qualification-repo]: https://github.com/Living-Proof-Labs/release-qualification
+[template-repo]: https://github.com/Living-Proof-Labs/verification-report-template
+
+## Merge from In Review
+
+A developer can take their own branch to main. If another developer accepts
+review, they improve the branch directly and merge it, or bring in someone
+who can help. Return work only when the author is needed.
+
+- **Approve and merge:** Prefer auto-merge or the configured queue. Required
+  checks must pass on the exact head, with no material blocker or explicit
+  hold. The approving reviewer follows CI and fixes failures until the PR
+  passes and merges, or hands off a concrete blocker. For internal work or a
+  merged [verification-report-template][template-repo] pull request, move
+  straight to **Verifying after Merge**. For customer-facing work merged into
+  its origin repository, keep the item in **In Review** until it is merged into
+  [verification-report-template][template-repo].
+- **Changes needed:** Return to **In Progress** with an Owner and a short note.
+
+## Verifying after Merge
+
+For customer-facing work that has only merged into its origin repository, keep
+the item in **In Review** following
+[Customer delivery through the template][customer-delivery]
+rather than moving it here early.
+
+[customer-delivery]: #customer-delivery-through-the-template
+
+Once internal work merges to `main`, or once a customer-facing change merges
+into [verification-report-template][template-repo], check the outcome on
+`main`, in the release, or in the deployment, whichever the pull request was
+meant to change. Reuse the pipeline evidence; a brief smoke check is usually
+enough. Mark **Done** when it worked. Keep failed delivery open, and track
+unrelated improvements in a linked follow-up.
 
 ## Owner and Priority
 
@@ -241,8 +263,11 @@ A developer doesn't wait for this check to fix or merge an eligible PR.
    [Decisions for Aaron](#decisions-for-aaron), and read his comments for
    answers.
 2. **Merges.** Merge eligible items [from In Review](#merge-from-in-review).
-   Move merged work to **Verifying after Merge** with its verification owner.
-   If changes are needed, return it to **In Progress** with a PR note.
+   Keep customer-facing features and fixes in **In Review** until they are
+   merged into [verification-report-template][template-repo]. For internal work
+   or a merged [verification-report-template][template-repo] pull request, move
+   merged work to **Verifying after Merge** with its verification owner. If
+   changes are needed, return it to **In Progress** with a pull request note.
 3. **Queues.** Fill empty queues and wake idle agents, as described in
    [Roles and queues](#roles-and-queues).
 4. **Renovate.** Add open Renovate pull requests that are missing from the
@@ -268,5 +293,3 @@ and statuses without changing their authority.
 [health-repo]: https://github.com/Living-Proof-Labs/livingproof-health
 [evaluator-health-repo]: https://github.com/Living-Proof-Labs/livingproof-evaluator-health
 [reports-action-repo]: https://github.com/Living-Proof-Labs/verification-reports-action
-[release-qualification-repo]: https://github.com/Living-Proof-Labs/release-qualification
-[template-repo]: https://github.com/Living-Proof-Labs/verification-report-template
