@@ -182,3 +182,17 @@ test('repeatable checks run in CI and manual testing focuses on experience', () 
   assert.match(dev, /deterministic pull request CI the default/);
   assert.match(dev, /fail without the fix and pass with it/);
 });
+
+test('customer-facing Done means merged into verification-report-template', () => {
+  const board = read('docs/delivery-board.md');
+  const status = section(board, 'Status');
+  const verifying = section(board, 'Verifying after Merge');
+  assert.match(status, /\*\*In Review:\*\*[\s\S]+?release-qualification[\s\S]+?verification-report-template/);
+  assert.match(status, /\*\*Done:\*\*[\s\S]+?merged into\s+\[verification-report-template\]/);
+  assert.match(status, /not\s+merely merged or released in its origin repository/);
+  assert.match(verifying, /origin\s+repository merge or release alone does not mark the work \*\*Done\*\*/);
+  assert.match(verifying, /Do not ask Aaron whether to qualify it or open a\s+template pull request/);
+  assert.match(verifying, /file a\s+follow-up issue/);
+  assert.match(verifying, /\*\*stacked Draft PRs\*\*\s+opened early/);
+  assert.match(verifying, /flip it from Draft to Ready for review once\s+exact versions pass `release-qualification`/);
+});
