@@ -74,11 +74,23 @@ Use these statuses for the delivery flow:
   For a decision only Aaron can make, see
   [Decisions for Aaron](#decisions-for-aaron).
 - **In Review:** A pull request is open. Review, verification, and merge happen
-  from this status; use Owner and a PR note for any actual handoff.
+  from this status; use Owner and a PR note for any actual handoff. For a
+  customer-facing feature or fix, **In Review** also covers the stage where the
+  work is verifiable on its origin repository, ready to be deployed to and
+  reviewed on [release-qualification][release-qualification-repo], and once
+  accepted, included in the release notes of a
+  [verification-report-template][template-repo] pull request with direct links
+  to the live qualification report demonstrating it.
 - **Verifying after Merge:** The change is on `main`; the assigned contributor
-  is checking the integrated outcome.
-- **Done:** The work is finished. Done means verified after
-  integration: the relevant outcome on `main` or in the release was checked.
+  is checking the integrated outcome and, for customer-facing work, carrying it
+  forward through [release-qualification][release-qualification-repo] and
+  [verification-report-template][template-repo].
+- **Done:** For a customer-facing feature or fix, Done means it is merged into
+  [verification-report-template][template-repo] heading to customers (not
+  merely merged or released in its origin repository) and verified there. For
+  internal work that does not ship through
+  [verification-report-template][template-repo], Done means the integrated
+  outcome on `main` or in the release was checked.
 
 **Blocked** is a side state, not a step in the happy path. Use **In Progress**
 while the current owner can keep working on the item, and **Blocked** only when
@@ -105,8 +117,39 @@ who can help. Return work only when the author is needed.
 
 Check the outcome on `main`, in the release, or in the deployment, whichever
 the PR was meant to change. Reuse the pipeline evidence; a brief smoke check
-is usually enough. Mark **Done** when it worked. Keep failed delivery open,
-and track unrelated improvements in a linked follow-up.
+is usually enough. Keep failed delivery open, and track unrelated improvements
+in a linked follow-up.
+
+For internal work that does not ship through
+[verification-report-template][template-repo], mark **Done** when the
+integrated outcome worked. For a customer-facing feature or fix, an origin
+repository merge or release alone does not mark the work **Done**:
+
+- **Qualify and open a template pull request without asking:** Opening a
+  [release-qualification][release-qualification-repo] update and a
+  [verification-report-template][template-repo] pull request for a ready
+  feature is always a yes. Do not ask Aaron whether to qualify it or open a
+  template pull request.
+- **Link qualification proof in release notes:** Once accepted on
+  [release-qualification][release-qualification-repo], include the change in
+  the release notes of a [verification-report-template][template-repo] pull
+  request with direct links to the live qualification report demonstrating it.
+- **Track intentionally disabled features:** If a feature is intentionally not
+  enabled in [verification-report-template][template-repo] yet, file a
+  follow-up issue so the board still shows that the epic, feature, or fix is
+  being delivered to the template.
+- **Track upcoming template releases as stacked Draft PRs:** Track upcoming
+  [verification-report-template][template-repo] releases directly as
+  **stacked Draft PRs** opened early rather than filing a separate template
+  tracking issue. Multiple stacked Draft PRs may be open at once for logical
+  release groups, even before final image versions are known.
+- **Promote Draft PRs when qualified:** Keep each Draft PR's description
+  updated as items progress (origin repository, `livingproof` image,
+  `release-qualification`), then flip it from Draft to Ready for review once
+  exact versions pass `release-qualification`, with direct links to the live
+  qualification reports and proof. Mark the work **Done** only once it is
+  merged into [verification-report-template][template-repo] heading to
+  customers.
 
 ## Owner and Priority
 
@@ -225,3 +268,5 @@ and statuses without changing their authority.
 [health-repo]: https://github.com/Living-Proof-Labs/livingproof-health
 [evaluator-health-repo]: https://github.com/Living-Proof-Labs/livingproof-evaluator-health
 [reports-action-repo]: https://github.com/Living-Proof-Labs/verification-reports-action
+[release-qualification-repo]: https://github.com/Living-Proof-Labs/release-qualification
+[template-repo]: https://github.com/Living-Proof-Labs/verification-report-template
