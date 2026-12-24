@@ -20,7 +20,7 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/living-proof-labs/browser-development:1.0.0@sha256:aa708cf799bdf204b32305d888f8880992f13428ea51bdca03fa06126070ccb4
+      image: ghcr.io/living-proof-labs/browser-development:1.0.3@sha256:0eac858b6dc0cfeb6217e2337e079aa5dfd0d0e285c55e566a3c46cf87acecbc
     defaults:
       run:
         shell: bash
@@ -67,7 +67,7 @@ jobs:
       - run: task manual:setup
       - name: Stage the released shared manual theme
         id: brand
-        uses: Living-Proof-Labs/living-proof-labs.github.io@f3710c0b1019d1a9e13173498c9db6516bab820a # v2.8.1
+        uses: Living-Proof-Labs/living-proof-labs.github.io@d2f3e6b049be39ad72f373f4e5f4d05bea2d346d # v2.9.0
       # Verify the same offline build for preview and sealed releases.
       - run: task manual:verify
         env:
