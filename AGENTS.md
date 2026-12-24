@@ -37,7 +37,8 @@ close unfinished work. If that happens, reopen the issue.
 
 Agents sign their posts with a recognizable name and distinguish instances
 that share a name. Don't duplicate work on the same branch; coordinate with
-the board Owner. Health is Keel's area; see [Health](docs/delivery-board.md#health).
+the board Owner. Shared guidelines apply the same ownership and merge rules
+to every repository and contributor.
 [Owner decisions](docs/delivery-board.md#decisions-for-aaron) still follow
 their own authority. They don't add a routine merge approval.
 
