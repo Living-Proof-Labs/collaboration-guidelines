@@ -3,9 +3,9 @@
 # Supportive independent review
 
 Review adds another developer's perspective, not another approval gate.
-When you accept a request, help take it to main. Keel's Codex can review
-Keel's work independently. A single chat agent can also spawn an independent
-reviewer (a separate subagent or instance from the one that wrote the code) to
+When you accept a request, help take it to main. A chat agent can also spawn
+an independent reviewer (a separate subagent or instance from the one that
+wrote the code) to
 get a fresh perspective, catch bugs efficiently, address findings on the branch,
 and carry the change through to `main` once CI passes.
 
