@@ -31,7 +31,7 @@ jobs:
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     permissions:
       contents: read
-    uses: Living-Proof-Labs/release-action/.github/workflows/semantic-release-candidate.yml@v1.5.25
+    uses: Living-Proof-Labs/release-action/.github/workflows/semantic-release-candidate.yml@v1.5.26
   release-candidate-contract:
     # Lightweight output/regex check with no checkout; runs on the host runner so
     # it stays independent of tooling container availability.
