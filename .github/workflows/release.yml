@@ -40,7 +40,7 @@ jobs:
       needs.release-boundary.outputs.release-needed == 'true'
     permissions:
       contents: write
-    uses: Living-Proof-Labs/release-action/.github/workflows/semantic-release.yml@v1.5.26
+    uses: Living-Proof-Labs/release-action/.github/workflows/semantic-release.yml@v1.5.27
   manual:
     needs: release
     if: >-
