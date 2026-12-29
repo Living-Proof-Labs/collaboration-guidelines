@@ -67,7 +67,7 @@ jobs:
       - run: task manual:setup
       - name: Stage the released shared manual theme
         id: brand
-        uses: Living-Proof-Labs/living-proof-labs.github.io@37c3ee136592e4c90a84a5059c25f2008efd2008 # v2.9.7
+        uses: Living-Proof-Labs/living-proof-labs.github.io@05bf8df31bf9a999aa0a72944fe9f7c33650cf68 # v2.9.8
       # Verify the same offline build for preview and sealed releases.
       - run: task manual:verify
         env:
