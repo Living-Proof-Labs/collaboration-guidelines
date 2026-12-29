@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import pytest
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "artifacts/manual/html"
@@ -183,8 +183,13 @@ def test_hourly_preflight_decisions_are_visible(browser, base_url, required):
 def test_browser_mobile_navigation_and_theme(browser, base_url):
     page = browser.new_page(viewport={"width": 390, "height": 844})
     page.goto(base_url)
-    page.locator('label.md-header__button[for="__drawer"]').click()
-    page.get_by_role("link", name="Contribute", exact=True).first.click()
+    drawer = page.locator('button[data-md-component="drawer"]')
+    expect(drawer).to_have_attribute("aria-expanded", "false")
+    drawer.click()
+    expect(drawer).to_have_attribute("aria-expanded", "true")
+    page.get_by_role("navigation", name="Navigation", exact=True).get_by_role(
+        "link", name="Contribute", exact=True
+    ).click()
     page.wait_for_url("**/CONTRIBUTING.html")
     page.locator("h1").filter(has_text="Contributing and releases").wait_for(
         state="visible"
