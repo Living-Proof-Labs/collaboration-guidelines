@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Render allowlisted repository Markdown and actual Task information."""
 import hashlib
+from importlib import metadata
 import json
 import os
 from pathlib import Path
@@ -78,7 +79,8 @@ def build():
               'run_id': os.environ.get('GITHUB_RUN_ID') or None,
               'run_attempt': os.environ.get('GITHUB_RUN_ATTEMPT') or None,
               'guidelines_baseline': BASELINE,
-              'guidelines_baseline_commit': BASELINE_SHA, 'docs_brand': brand_record, 'generator': 'zensical==0.0.73',
+              'guidelines_baseline_commit': BASELINE_SHA, 'docs_brand': brand_record,
+              'generator': f'zensical=={metadata.version("zensical")}',
               'workflow_run': (REPO + '/actions/runs/' + os.environ['GITHUB_RUN_ID']
                                if os.environ.get('GITHUB_RUN_ID') else None), 'sources': {}}
     record['sources'][brand.WORKFLOW] = hashlib.sha256(
