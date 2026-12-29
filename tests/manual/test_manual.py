@@ -11,6 +11,7 @@ import tarfile
 import threading
 from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from importlib.metadata import version
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -73,6 +74,7 @@ def test_source_identity_and_actual_tasks():
         assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
     tasks = (SITE / "tasks.html").read_text()
     assert "manual:verify" in tasks and "tools/manual/verify.sh" in tasks
+    assert record["generator"] == f"zensical=={version('zensical')}"
     assert record["guidelines_baseline"] == "v7.10.9"
     home = (SITE / "index.html").read_text()
     assert f"/tree/{record['source_ref']}" in home
