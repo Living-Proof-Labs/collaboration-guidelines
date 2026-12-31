@@ -55,12 +55,13 @@ test("manual-previews uses v2.4.2, fork-PR guard, allow-missing-release-bundle, 
   );
   assert.equal(actionPin(readWorkflow("deploy-manual.yml"), "deploy-pages"), publishedPin);
   assert.equal(actionPin(previews, "resolve-latest-release"), publishedPin);
+  assert.equal(actionPin(previews, "build-manual"), publishedPin);
   assert.equal(actionPin(previews, "publish-pr-previews"), publishedPin);
   assert.equal(actionPin(previews, "deploy-pages"), publishedPin);
   assert.match(previews, /preview-workflow:\s*manual\.yml/);
-  assert.match(previews, /release-workflow:\s*release\.yml/);
-  assert.match(previews, /allow-missing-release-bundle:\s*'true'/);
-  assert.match(previews, /if:\s*steps\.assemble\.outputs\.published == 'true'/);
+  assert.match(previews, /main-dir:\s*artifacts\/manual\/html/);
+  assert.doesNotMatch(previews, /release-workflow:/);
+  assert.match(previews, /steps\.assemble\.outputs\.published == 'true'/);
 });
 
 test("delivery and build metadata stamp edition=release, version, and source_commit for restore_release", () => {
