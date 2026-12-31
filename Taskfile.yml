@@ -55,6 +55,10 @@ tasks:
     desc: Install locked Python dependencies for building and browser-testing the manual
     cmds:
       - uv pip sync --system --require-hashes tools/manual/requirements.lock
+  manual:build:
+    desc: Generate and browser-test the repository manual (same as manual:verify, which builds it)
+    cmds:
+      - task: manual:verify
   manual:verify:
     desc: Generate and browser-test the repository manual
     cmds:
